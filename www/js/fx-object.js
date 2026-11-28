@@ -221,7 +221,7 @@ void main(){
   vec4 c = uMVP * vec4(aPos, 1.0);
   c.xy += aOff * 2.0 / uCss * vec2(1.0, -1.0) * c.w;
   vec3 n = normalize(mat3(uMV) * aNor);
-  float lit = 0.62 + 0.45 * max(dot(n, normalize(vec3(-0.5, 0.7, 0.6))), 0.0) + 0.12 * pow(1.0 - abs(n.z), 2.0);
+  float lit = 0.6 + 0.42 * max(dot(n, normalize(vec3(-0.5, 0.7, 0.6))), 0.0) + 0.06 * pow(1.0 - abs(n.z), 2.0);   // без пересвета: кремовый фетр не уходит в белый
   vCol = clamp(aCol * lit, 0.0, 1.0);
   gl_Position = c;
   gl_PointSize = uSize * uDpr * (1.0 + (aRand - 0.5) * uVar);

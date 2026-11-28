@@ -579,17 +579,22 @@ void main(){
   if (a <= 0.0) discard;
   if (uShadow > 0.5) { o = vec4(0.0, 0.0, 0.0, uShadowAmt * 0.35 * a * clamp(-vDepth / 40.0, 0.0, 1.0)); return; }
   vec3 col = uHas > 0.5 ? texture(uContent, vUv).rgb : vec3(0.96);
+  // проекция переворачивает Y, и обход треугольников меняется: лицо ткани для GL — «задняя» грань,
+  // изнанка (складка, перевернувшаяся к зрителю) — «передняя»
+  bool face = !gl_FrontFacing;
   vec3 N = normalize(vNor);
-  if (!gl_FrontFacing) N = -N;
+  if (face) N = -N;
   vec3 L = normalize(vec3(-0.35, -0.55, -0.75));
   float diff = clamp(dot(N, L), 0.0, 1.0);
   float flat0 = clamp(dot(vec3(0.0, 0.0, -1.0), L), 0.0, 1.0);
-  col *= mix(1.0, 0.55 + 0.45 * diff / max(flat0, 1e-3), uLight);       // плоская ткань — как страница
+  // свет — отклонение от плоской ткани: складка к свету светлее, от света темнее, средний тон как у страницы
+  // (прежнее «0,55 + 0,45·diff» тянуло всё полотно в серый на любом ветру)
+  col *= 1.0 + clamp((diff - flat0) * 1.15, -0.3, 0.22) * uLight;
   vec3 H = normalize(L + vec3(0.0, 0.0, -1.0));
   col += pow(clamp(dot(N, H), 0.0, 1.0), 24.0) * uSheen * 0.35 * (1.0 - abs(N.z) * 0.6);
   float weave = sin(px.x * 1.7) * sin(px.y * 1.7);
   col *= 1.0 + weave * uWeave * 0.05;
-  if (!gl_FrontFacing) col *= 0.82;                                       // изнанка темнее
+  if (!face) col *= 0.88;                                                 // изнанка темнее (раньше темнело лицо — всё полотно серело)
   o = vec4(col, a);
 }`;
 

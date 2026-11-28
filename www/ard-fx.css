@@ -64,6 +64,9 @@
 .ard-fx--object canvas { pointer-events: auto; cursor: grab; }
 .ard-fx__tip { position: absolute; z-index: 2; top: 14px; left: 50%; transform: translateX(-50%); margin: 0; font-size: 12px; color: #6b7080; pointer-events: none; white-space: nowrap; }
 .ard-fx[data-fx="glass-object"] .ard-fx__tip { color: rgba(255, 255, 255, .82); }
+/* Тёмная сцена (как у героя главной): кремовый фетр и шалфей читаются, на белом они пропадают */
+.ard-fx--object.ard-fx--dark { background: #141412; }
+.ard-fx--dark .ard-fx__tip { color: rgba(244, 244, 241, .62); }
 .ard-fx__bar { position: absolute; z-index: 2; left: 50%; bottom: 14px; transform: translateX(-50%); display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(238, 240, 243, .92); font-size: 13px; }
 .ard-fx__bar button { font: inherit; border: 0; background: none; cursor: pointer; padding: 6px 14px; border-radius: 999px; color: #5b6070; }
 .ard-fx__bar button.on { background: #fff; color: #16181d; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
@@ -138,10 +141,17 @@
 .ard-fx-matrix .ard-fx-demo__chip { padding: 5px 12px; border: 1px solid; border-radius: 999px; font-size: 12px; line-height: 16px; border-color: rgba(198, 240, 78, .35); background: rgba(198, 240, 78, .08); color: #c6f04e; font-family: "JetBrains Mono", ui-monospace, monospace; }
 /* Скриншот в своих цветах — без синего тона демо-картинок */
 .ard-fx-demo__art.ard-fx-demo__art--raw { filter: none; }
+.ard-fx-demo .ard-fx-demo__credit { margin: -4px 0 0; font-size: 11px; line-height: 1.4; color: #8a8f9c; }
 /* Демо со своей прокруткой (песок): рамка — маленькая страница */
 .ard-fx__content.ard-fx__content--scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .ard-fx__content--scroll::-webkit-scrollbar { display: none; }
 .ard-fx-demo.ard-fx-demo--long { height: auto; padding-bottom: 26px; }
+/* Рамка по картинке: эффект живёт только в кадре, пропорции — как у снимка, без обрезки (VHS) */
+.ard-fx.ard-fx--image { height: auto; aspect-ratio: var(--ard-fx-ratio, 16 / 9); border: 0; box-shadow: 0 6px 18px -10px rgba(0, 0, 0, .35); }
+.ard-fx--image .ard-fx__image { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Карточка вокруг такой рамки: заголовок и текст снаружи эффекта */
+.ard-fx-demo.ard-fx-card { height: auto; padding: 26px; border-radius: var(--ard-r-lg, 18px); border: 1px solid var(--glass-card-border, rgba(255, 255, 255, .14)); }
+.ard-fx-card > .ard-fx { margin-top: 6px; }
 .ard-fx-demo--long .ard-fx-demo__art { flex: none; height: 300px; border-radius: 18px; }
 /* Демо-сцены эффектов по образцу canvasui: светлая сцена и белая карточка интерфейса по центру */
 .ard-fx-stage { box-sizing: border-box; height: 100%; display: grid; place-items: center; padding: 24px; background: #f7f7f8; color: #16181d; font-size: 14px; }

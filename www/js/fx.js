@@ -287,6 +287,116 @@ addEventListener("pointerdown", e => { px = e.clientX; py = e.clientY; down = tr
 addEventListener("pointerup", () => { down = false; }, { passive: true });
 addEventListener("pointercancel", () => { down = false; }, { passive: true });
 
+/**
+ * Прокрутка контента внутри холста. Потомки холста получают клики, но колесо, тачпад и свайп браузер
+ * прокручивает мимо них: крутится окно, а вложенный скроллер стоит. Пересылаем сами: колесо (с плавным
+ * доводом для «щелчков» мыши), касание с инерцией и клавиши. Уважаем overscroll-behavior: при contain
+ * окно не прокручивается и на краю. Возвращает функцию отписки.
+ */
+export function fxForwardScroll(output, content) {
+  const scrollsY = el => {
+    const cs = getComputedStyle(el);
+    return /(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1;
+  };
+  const room = (el, dy) => dy > 0 ? el.scrollHeight - el.clientHeight - el.scrollTop > 0.5 : el.scrollTop > 0.5;
+  /** Ближайший скроллер от цели события до контента: { el — кто прокрутится, keep — гасить ли прокрутку окна }. */
+  function pick(target, dy) {
+    let el = target && content.contains(target) ? target : content;      // у «Отклейки» на холсте два слоя
+    for (; el && el.nodeType === 1; el = el.parentElement) {
+      if (scrollsY(el)) {
+        if (room(el, dy)) return { el, keep: true };
+        if (/(contain|none)/.test(getComputedStyle(el).overscrollBehaviorY)) return { el: null, keep: true };
+      }
+      if (el === content) break;
+    }
+    return { el: null, keep: false };
+  }
+  // плавный довод: щелчок колеса — 100 px, без него страница в рамке прыгает
+  let anim = null;
+  const clampTop = (el, v) => Math.max(0, Math.min(el.scrollHeight - el.clientHeight, v));
+  function tick() {
+    const a = anim, cur = a.el.scrollTop, d = a.target - cur;
+    if (Math.abs(d) < 1.5) { a.el.scrollTop = a.target; a.raf = 0; return; }
+    a.el.scrollTop = cur + d * 0.28;
+    // scrollTop округляется: если шаг не сдвинул — доводим сразу, иначе цикл тянул бы контент вечно
+    if (a.el.scrollTop === cur) { a.el.scrollTop = a.target; a.raf = 0; return; }
+    a.raf = requestAnimationFrame(tick);
+  }
+  const halt = () => { if (anim?.raf) { cancelAnimationFrame(anim.raf); anim.raf = 0; } };
+  function scrollBy(el, dy, smooth) {
+    if (!anim || anim.el !== el) { if (anim?.raf) cancelAnimationFrame(anim.raf); anim = { el, target: el.scrollTop, raf: 0 }; }
+    if (!anim.raf) anim.target = el.scrollTop;
+    anim.target = clampTop(el, anim.target + dy);
+    if (smooth) { if (!anim.raf) anim.raf = requestAnimationFrame(tick); }
+    else { if (anim.raf) { cancelAnimationFrame(anim.raf); anim.raf = 0; } el.scrollTop = anim.target; }
+  }
+  const onWheel = e => {
+    if (e.ctrlKey || e.defaultPrevented) return;                       // ctrl + колесо — масштаб страницы
+    const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? content.clientHeight : 1, dy = e.deltaY * k;
+    if (!dy || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const { el, keep } = pick(e.target, dy);
+    if (keep) e.preventDefault();
+    if (el) scrollBy(el, dy, Math.abs(dy) >= 40);
+  };
+  // касание: тянем пальцем, отпустили — докатывается по инерции
+  let touch = null, fling = 0;
+  const onTouchStart = e => {
+    if (e.touches.length !== 1) { touch = null; return; }
+    cancelAnimationFrame(fling); halt();
+    touch = { y: e.touches[0].clientY, x: e.touches[0].clientX, t: performance.now(), v: 0, target: e.target, el: null, axis: null };
+  };
+  const onTouchMove = e => {
+    if (!touch || e.touches.length !== 1 || e.defaultPrevented) return;
+    const p = e.touches[0], dy = touch.y - p.clientY, dx = touch.x - p.clientX, now = performance.now();
+    if (!touch.axis) { if (Math.abs(dy) < 4 && Math.abs(dx) < 4) return; touch.axis = Math.abs(dy) >= Math.abs(dx) ? "y" : "x"; }
+    if (touch.axis !== "y") return;
+    const { el, keep } = pick(touch.target, dy);
+    if (keep && e.cancelable) e.preventDefault();
+    if (el) { el.scrollTop = clampTop(el, el.scrollTop + dy); touch.el = el; }
+    const dt = Math.max(now - touch.t, 1);
+    touch.v = touch.v * 0.6 + dy / dt * 0.4;
+    touch.y = p.clientY; touch.x = p.clientX; touch.t = now;
+  };
+  const onTouchEnd = () => {
+    const t = touch; touch = null;
+    if (!t?.el || Math.abs(t.v) < 0.05) return;
+    let v = t.v * 16, last = performance.now();                        // px за кадр 60 Гц
+    const run = now => {
+      const f = Math.min((now - last) / 16.7, 3); last = now;
+      const before = t.el.scrollTop;
+      t.el.scrollTop = clampTop(t.el, before + v * f);
+      v *= Math.pow(0.95, f);
+      if (Math.abs(v) > 0.3 && t.el.scrollTop !== before) fling = requestAnimationFrame(run);
+    };
+    fling = requestAnimationFrame(run);
+  };
+  // клавиши: стрелки, PageUp/PageDown, Home/End, пробел — когда фокус внутри контента и не в поле ввода
+  const onKey = e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target;
+    if (!content.contains(t) || t.closest?.("input, textarea, select, [contenteditable]")) return;
+    if (e.key === " " && t.closest?.("button, a, [role=button], summary")) return;
+    const page = content.clientHeight * 0.9;
+    const map = { ArrowDown: 48, ArrowUp: -48, PageDown: page, PageUp: -page, " ": e.shiftKey ? -page : page, End: 1e7, Home: -1e7 };
+    if (!(e.key in map)) return;
+    const { el, keep } = pick(t, map[e.key]);
+    if (keep) e.preventDefault();
+    if (el) scrollBy(el, map[e.key], true);
+  };
+  output.addEventListener("wheel", onWheel, { passive: false });
+  output.addEventListener("touchstart", onTouchStart, { passive: true });
+  output.addEventListener("touchmove", onTouchMove, { passive: false });
+  output.addEventListener("touchend", onTouchEnd, { passive: true });
+  output.addEventListener("touchcancel", onTouchEnd, { passive: true });
+  output.addEventListener("keydown", onKey);
+  return () => {
+    if (anim?.raf) cancelAnimationFrame(anim.raf); cancelAnimationFrame(fling);
+    output.removeEventListener("wheel", onWheel); output.removeEventListener("touchstart", onTouchStart);
+    output.removeEventListener("touchmove", onTouchMove); output.removeEventListener("touchend", onTouchEnd);
+    output.removeEventListener("touchcancel", onTouchEnd); output.removeEventListener("keydown", onKey);
+  };
+}
+
 /** Помощник «контент → текстура»: живой захват или снимок; возвращает { tex, upload(), live, img }. */
 export function fxContentTexture(ctx, output, content) {
   const { gl } = ctx;
@@ -299,6 +409,7 @@ export function fxContentTexture(ctx, output, content) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
   let live = fxLiveCapture() && !!content && !!output;
   let dirty = true, img = null, retries = 0, failed = false, uploadedOnce = false, fresh = false, size = [0, 0], misses = 0;
+  let unscroll = null;
   if (live) {
     // Содержимое переезжает внутрь холста эффекта: браузер раскладывает его и оставляет интерактивным,
     // но не рисует — рисуем мы, через текстуру. Холст получает события указателя, чтобы до кнопок можно было дотянуться.
@@ -306,6 +417,7 @@ export function fxContentTexture(ctx, output, content) {
     content.setAttribute("drawable", "");
     output.classList.add("ard-fx__live");
     output.appendChild(content);
+    unscroll = fxForwardScroll(output, content);   // колесо и свайп иначе крутят окно мимо контента в холсте
     // Один обработчик на холст: у «Отгиба» два снимаемых слоя (лицо и изнанка)
     const layers = output.__ardFxLayers || (output.__ardFxLayers = new Set());
     layers.add(paintLayer);
@@ -322,7 +434,7 @@ export function fxContentTexture(ctx, output, content) {
         // Первый кадр может прийти раньше отрисовки элемента (картинка грузится) — ждём следующий
         if (error?.name === "InvalidStateError" && ++misses < 40) { output.requestPaint(); return; }
         console.warn("Atomic RD FX: живой захват недоступен", error);
-        live = false; layers.delete(paintLayer);
+        live = false; layers.delete(paintLayer); unscroll?.(); unscroll = null;
         if (!layers.size) { output.onpaint = null; output.removeAttribute("content"); output.classList.remove("ard-fx__live"); }
         content.removeAttribute("drawable");
         output.parentElement?.insertBefore(content, output);
@@ -360,7 +472,7 @@ export function fxContentTexture(ctx, output, content) {
       return changed;
     },
     destroy() {
-      gl.deleteTexture(tex);
+      gl.deleteTexture(tex); unscroll?.();
       if (live) {
         const layers = output.__ardFxLayers; layers?.forEach(f => { if (f.content === content) layers.delete(f); });
         output.parentElement?.insertBefore(content, output); content.removeAttribute("drawable");

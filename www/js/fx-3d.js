@@ -33,9 +33,11 @@ export const m4 = {
 
 /* ================================ модели ================================ */
 
-// Профиль матрёшки (радиус, высота) снизу вверх; сглаживается Катмуллом — Ромом
-const MATRYOSHKA = [[0, -1], [0.36, -1], [0.5, -0.96], [0.59, -0.8], [0.63, -0.55], [0.6, -0.25], [0.52, 0.02],
-  [0.44, 0.2], [0.42, 0.36], [0.43, 0.52], [0.4, 0.7], [0.31, 0.86], [0.17, 0.96], [0, 1]];
+// Профиль матрёшки-маскота витрины (assets/matryoshka.png; радиус, высота) снизу вверх: подставка-кольцо,
+// широкий низ, плечи под шалью, большая голова в капюшоне. Сглаживается Катмуллом — Ромом.
+const MATRYOSHKA = [[0, -1], [0.43, -1], [0.45, -0.985], [0.455, -0.95], [0.455, -0.915], [0.5, -0.895], [0.535, -0.85],
+  [0.565, -0.72], [0.578, -0.52], [0.572, -0.3], [0.555, -0.12], [0.53, 0.02], [0.49, 0.12], [0.455, 0.22], [0.445, 0.34],
+  [0.448, 0.5], [0.44, 0.64], [0.415, 0.76], [0.37, 0.86], [0.29, 0.93], [0.17, 0.98], [0, 1]];
 
 function catmull(pts, n) {
   const out = [];
@@ -50,14 +52,29 @@ function catmull(pts, n) {
   return out;
 }
 
-/** Тело вращения: u — по кругу (0,5 — лицом к камере), v — по высоте снизу вверх. */
-function lathe(profile, seg = 96) {
-  const prof = catmull(profile, 8);
+/** Сглаженный профиль и длина дуги: из неё v текстуры, чтобы роспись не тянулась. */
+function smoothProfile(profile) {
+  const prof = catmull(profile, 8), len = [0];
+  for (let i = 1; i < prof.length; i++) len.push(len[i - 1] + Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1]));
+  const L = len[len.length - 1];
+  // высота → (радиус, v) на боковой стенке: ищем сверху, чтобы дно (y = −1) не мешало
+  function at(y) {
+    for (let i = prof.length - 1; i > 0; i--) {
+      const a = prof[i - 1], b = prof[i];
+      if (y >= Math.min(a[1], b[1]) && y <= Math.max(a[1], b[1])) {
+        const t = b[1] === a[1] ? 0 : (y - a[1]) / (b[1] - a[1]);
+        return { r: a[0] + (b[0] - a[0]) * t, v: (len[i - 1] + (len[i] - len[i - 1]) * t) / L };
+      }
+    }
+    return y > 0 ? { r: 0, v: 1 } : { r: prof[1][0], v: len[1] / L };
+  }
+  return { prof, len, L, at };
+}
+
+/** Тело вращения: u — по кругу (0,5 — лицом к камере), v — по высоте снизу вверх (до vMax). */
+function lathe(profile, seg = 96, vMax = 1) {
+  const { prof, len, L } = smoothProfile(profile);
   const rows = prof.length;
-  // длина дуги профиля — для v, чтобы текстура не тянулась
-  const len = [0];
-  for (let i = 1; i < rows; i++) len.push(len[i - 1] + Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1]));
-  const L = len[rows - 1];
   const pos = [], nor = [], uv = [], idx = [];
   for (let i = 0; i < rows; i++) {
     const [r, y] = prof[i];
@@ -68,12 +85,53 @@ function lathe(profile, seg = 96) {
       const u = j / seg, f = (u - 0.5) * Math.PI * 2;
       pos.push(r * Math.sin(f), y, r * Math.cos(f));
       nor.push(nr * Math.sin(f), ny, nr * Math.cos(f));
-      uv.push(u, len[i] / L);
+      uv.push(u, len[i] / L * vMax);
     }
   }
   for (let i = 0; i < rows - 1; i++) for (let j = 0; j < seg; j++) {
     const a = i * (seg + 1) + j, b = a + seg + 1;
     idx.push(a, a + 1, b, a + 1, b + 1, b);
+  }
+  return { pos, nor, uv, idx };
+}
+
+const V3 = {
+  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  mid: (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  norm: a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+  len: a => Math.hypot(...a),
+};
+
+/** Эллипсоид вдоль оси: ra — поперёк (в плоскости экрана), rb — вдоль оси, rc — к зрителю; цвет — одна точка текстуры. */
+function blob(c, axis, [ra, rb, rc], [pu, pv], lat = 14, lon = 22) {
+  const n = V3.norm(axis);
+  let e1 = V3.cross(n, [0, 0, 1]); if (V3.len(e1) < 1e-3) e1 = V3.cross(n, [1, 0, 0]);
+  e1 = V3.norm(e1); const e3 = V3.cross(e1, n);
+  const pos = [], nor = [], uv = [], idx = [];
+  for (let i = 0; i <= lat; i++) {
+    const ph = i / lat * Math.PI, sy = -Math.cos(ph), sr = Math.sin(ph);
+    for (let j = 0; j <= lon; j++) {
+      const th = j / lon * Math.PI * 2, sx = sr * Math.cos(th), sz = sr * Math.sin(th);
+      for (let k = 0; k < 3; k++) pos.push(c[k] + e1[k] * ra * sx + n[k] * rb * sy + e3[k] * rc * sz);
+      const nn = V3.norm([0, 1, 2].map(k => e1[k] * sx / ra + n[k] * sy / rb + e3[k] * sz / rc));
+      nor.push(...nn); uv.push(pu, pv);
+    }
+  }
+  for (let i = 0; i < lat; i++) for (let j = 0; j < lon; j++) {
+    const a = i * (lon + 1) + j, b = a + lon + 1;
+    idx.push(a, b, a + 1, a + 1, b, b + 1);
+  }
+  return { pos, nor, uv, idx };
+}
+
+/** Склейка сеток в одну (один вызов отрисовки). */
+function merge(parts) {
+  const pos = [], nor = [], uv = [], idx = [];
+  for (const m of parts) {
+    const base = pos.length / 3;
+    pos.push(...m.pos); nor.push(...m.nor); uv.push(...m.uv);
+    for (const i of m.idx) idx.push(i + base);
   }
   return { pos: new Float32Array(pos), nor: new Float32Array(nor), uv: new Float32Array(uv), idx: new Uint32Array(idx) };
 }
@@ -127,47 +185,180 @@ function extrude(poly, depth = 0.34) {
   return { pos: new Float32Array(pos), nor: new Float32Array(nor), uv: new Float32Array(uv), idx: new Uint32Array(idx) };
 }
 
-/** Роспись матрёшки: платок, лицо, фартук с цветком, золотые полосы, горошек на спине. */
-function paintMatryoshka(W = 1024, H = 512) {
+/* Матрёшка — по образу маскота витрины (assets/matryoshka.png): капюшон и тело из светлого фетра, шаль и подол
+ * цвета шалфея, лицо с большими зелёными глазами и чёлкой на прямой пробор, лаймовые бант и атом, оранжевые бусины,
+ * ручки в рукавах с лаймовыми манжетами — левая машет. Роспись задаётся в координатах вида спереди (x — смещение
+ * по экрану, y — высота модели) и переводится в развёртку тела вращения; руки, бант и бусины — объёмные детали. */
+const MASCOT = {
+  cream: "#f7e9cf", creamShade: "#e4d1ae", sage: "#9fb8a2", sageShade: "#86a08b", hair: "#8f5233", hairDark: "#673419",
+  hairLight: "#b67b52", skin: "#fcd8b4", skinShade: "#f0b98f", lime: "#d2df46", limeFelt: "#bdc83e", orange: "#ff9d36",
+  iris: "#a3c13a", irisDark: "#5f7f1d", pupil: "#24180e", brow: "#8a4b2b", mouth: "#c95c4b", nose: "#f2a184",
+};
+// однотонные заплатки в верхней полосе текстуры: цвет объёмных деталей
+const PATCHES = ["cream", "skin", "orange", "lime", "limeFelt"];
+const BODY_V = 0.9;                                   // тело вращения занимает v 0…0,9, выше — заплатки
+const patch = name => [PATCHES.indexOf(name) / 8 + 1 / 16, 0.965];
+const clamp1 = x => Math.max(-1, Math.min(1, x));
+
+function paintMatryoshka(map, W = 1024, H = 1024) {
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const g = c.getContext("2d");
-  const X = u => u * W, Y = v => (1 - v) * H;
-  g.fillStyle = "#c9342c"; g.fillRect(0, 0, W, H);
-  // горошек и мелкие цветы по спине
-  g.fillStyle = "rgba(255,236,214,.85)";
-  for (let i = 0; i < 90; i++) {
-    const u = (i * 0.137) % 1, v = 0.08 + ((i * 0.293) % 1) * 0.5;
-    if (Math.abs(u - 0.5) < 0.2) continue;
-    g.beginPath(); g.arc(X(u), Y(v), 5, 0, 7); g.fill();
+  const TAU = Math.PI * 2;
+  const Y = y => (1 - map.at(y).v * BODY_V) * H;
+  const P = (x, y) => { const { r, v } = map.at(y); return [(0.5 + Math.asin(clamp1(x / Math.max(r, 1e-3))) / TAU) * W, (1 - v * BODY_V) * H]; };
+  const path = (fn, n = 96, close = true) => {
+    g.beginPath();
+    for (let i = 0; i <= n; i++) { const [X, Yp] = P(...fn(i / n)); i ? g.lineTo(X, Yp) : g.moveTo(X, Yp); }
+    if (close) g.closePath();
+  };
+  const oval = (cx, cy, rx, ry, rot = 0) => path(t => {
+    const a = t * TAU, ex = Math.cos(a) * rx, ey = Math.sin(a) * ry;
+    return [cx + ex * Math.cos(rot) - ey * Math.sin(rot), cy + ex * Math.sin(rot) + ey * Math.cos(rot)];
+  });
+  const fill = (col, f) => { f(); g.fillStyle = col; g.fill(); };
+  const stroke = (col, w, f) => { f(); g.strokeStyle = col; g.lineWidth = w; g.lineCap = "round"; g.lineJoin = "round"; g.stroke(); };
+  const quad = (a, b, cc) => path(t => [0, 1].map(k => (1 - t) * (1 - t) * a[k] + 2 * (1 - t) * t * b[k] + t * t * cc[k]), 24, false);
+  // полоса по всей окружности: для столбца с углом θ — от y0(θ) до y1(θ)
+  const band = (col, y0, y1) => {
+    g.fillStyle = col;
+    for (let X = 0; X < W; X += 2) {
+      const th = Math.abs(((X + 1) / W - 0.5) * TAU), top = Y(y1(th)), bot = Y(y0(th));
+      if (bot > top) g.fillRect(X, top, 2, bot - top);
+    }
+  };
+  const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+  g.fillStyle = MASCOT.cream; g.fillRect(0, 0, W, H);
+  // подол цвета шалфея: спереди светлый фартук спускается овалом
+  const bandTop = th => -0.43 - 0.24 * Math.pow(Math.max(0, Math.cos(th)), 1.6);
+  band(MASCOT.sage, () => -0.895, bandTop);
+  band(MASCOT.sageShade, () => -0.895, () => -0.87);
+  band(MASCOT.creamShade, () => -0.915, () => -0.895);                       // ступенька к подставке
+  // шаль под капюшоном: на плечах, сзади ниже; спереди уходит под бант
+  const hoodLow = th => 0.2 + 0.23 * ss(0.35, 1.15, th) - 0.08 * ss(1.9, Math.PI, th);
+  const shawlLow = th => th < 1.2 ? 0.14 - 0.14 * ss(0.2, 1.2, th) : -0.2 * ss(1.2, Math.PI, th);
+  band(MASCOT.sage, shawlLow, hoodLow);
+  band(MASCOT.sageShade, shawlLow, th => shawlLow(th) + 0.025);
+
+  // лицо в овале капюшона, сверху — волосы на прямой пробор
+  const FX = 0, FY = 0.555, FW = 0.34, FH = 0.313;
+  const face = () => oval(FX, FY, FW, FH);
+  stroke("rgba(255,252,244,.9)", 10, () => oval(FX, FY, FW + 0.02, FH + 0.02));   // светлый край капюшона
+  fill(MASCOT.skin, face);
+  g.save(); face(); g.clip();
+  const [gx, gy] = P(0, 0.47), gr = g.createRadialGradient(gx, gy, 20, gx, gy, 150);
+  gr.addColorStop(0, "rgba(255,226,196,0)"); gr.addColorStop(1, "rgba(232,168,120,.55)");
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const hairline = x => 0.715 - 0.27 * Math.pow(Math.min(Math.abs(x) / FW, 1), 2.2);
+  fill(MASCOT.hair, () => path(t => {
+    if (t < 0.8) { const x = -0.4 + t / 0.8 * 0.8; return [x, hairline(x)]; }
+    const k = (t - 0.8) / 0.2; return [0.4 - k * 0.8, 0.95];
+  }, 120));
+  for (let k = 0; k < 7; k++) {                                              // пряди от пробора
+    for (const s of [-1, 1]) {
+      const x1 = s * (0.04 + k * 0.05), y1 = hairline(x1) + 0.02;
+      stroke(k % 2 ? MASCOT.hairDark : MASCOT.hairLight, k % 2 ? 4 : 3, () => quad([s * 0.012, 0.87], [s * (0.03 + k * 0.045), 0.84 - k * 0.005], [x1, y1]));
+    }
   }
-  // золотые полосы: подол и кайма платка
-  g.fillStyle = "#e7b53c"; g.fillRect(0, Y(0.07), W, 10); g.fillRect(0, Y(0.6), W, 12);
-  g.fillStyle = "#8a1f1a"; g.fillRect(0, Y(0.585), W, 3); g.fillRect(0, Y(0.055), W, 3);
-  // фартук
-  g.fillStyle = "#f6ecd6";
-  g.beginPath(); g.ellipse(X(0.5), Y(0.31), W * 0.12, H * 0.23, 0, 0, 7); g.fill();
-  g.strokeStyle = "#e7b53c"; g.lineWidth = 6; g.stroke();
-  // цветок на фартуке
-  const fx = X(0.5), fy = Y(0.3);
-  g.fillStyle = "#3f8f4a";
-  [[-1, 1], [1, 1], [-1.2, -0.2], [1.2, -0.2]].forEach(([a, b]) => { g.beginPath(); g.ellipse(fx + a * 34, fy + b * 30, 22, 9, a * b * 0.6, 0, 7); g.fill(); });
-  g.fillStyle = "#e9582e";
-  for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; g.beginPath(); g.ellipse(fx + Math.cos(a) * 24, fy + Math.sin(a) * 24, 17, 11, a, 0, 7); g.fill(); }
-  g.fillStyle = "#f6c544"; g.beginPath(); g.arc(fx, fy, 15, 0, 7); g.fill();
-  g.fillStyle = "#c9342c"; g.beginPath(); g.arc(fx, fy, 6, 0, 7); g.fill();
-  // лицо
-  const cx = X(0.5), cy = Y(0.76);
-  g.fillStyle = "#f7dcc6"; g.beginPath(); g.ellipse(cx, cy, W * 0.075, H * 0.1, 0, 0, 7); g.fill();
-  g.fillStyle = "#4a2a1c"; g.beginPath(); g.ellipse(cx, cy - H * 0.075, W * 0.07, H * 0.035, 0, Math.PI, 0); g.fill();
-  g.fillStyle = "#2a1a14";
-  g.beginPath(); g.ellipse(cx - 24, cy - 2, 6, 7.5, 0, 0, 7); g.fill();
-  g.beginPath(); g.ellipse(cx + 24, cy - 2, 6, 7.5, 0, 0, 7); g.fill();
-  g.fillStyle = "rgba(233,88,76,.55)";
-  g.beginPath(); g.arc(cx - 38, cy + 18, 12, 0, 7); g.fill(); g.beginPath(); g.arc(cx + 38, cy + 18, 12, 0, 7); g.fill();
-  g.fillStyle = "#c22a2a"; g.beginPath(); g.ellipse(cx, cy + 26, 9, 5, 0, 0, 7); g.fill();
-  // узелок платка под лицом
-  g.fillStyle = "#a82621"; g.beginPath(); g.ellipse(cx, Y(0.635), 26, 14, 0, 0, 7); g.fill();
+  stroke(MASCOT.hairDark, 4, () => quad([0, 0.88], [0, 0.8], [0, 0.73]));      // пробор
+  stroke("rgba(110,60,30,.28)", 16, face);                                    // лицо утоплено в капюшон
+  g.restore();
+  // щёки
+  for (const s of [-1, 1]) {
+    const [cx, cy] = P(s * 0.18, 0.405), rg = g.createRadialGradient(cx, cy, 2, cx, cy, 34);
+    rg.addColorStop(0, "rgba(246,138,116,.62)"); rg.addColorStop(1, "rgba(246,138,116,0)");
+    g.fillStyle = rg; g.fillRect(cx - 40, cy - 40, 80, 80);
+  }
+  // глаза: белок, зелёная радужка, зрачок, блики, верхнее веко с ресницами, бровь
+  for (const s of [-1, 1]) {
+    const ex = s * 0.157, ey = 0.512;
+    fill("#fffaf2", () => oval(ex, ey, 0.077, 0.068));
+    const [ix, iy] = P(ex - s * 0.008, ey - 0.004), ig = g.createLinearGradient(ix, iy - 20, ix, iy + 20);
+    ig.addColorStop(0, MASCOT.irisDark); ig.addColorStop(1, MASCOT.iris);
+    fill(ig, () => oval(ex - s * 0.008, ey - 0.004, 0.06, 0.06));
+    fill(MASCOT.pupil, () => oval(ex - s * 0.008, ey - 0.004, 0.036, 0.037));
+    fill("#ffffff", () => oval(ex - s * 0.008 - 0.022, ey + 0.022, 0.016, 0.016));
+    fill("rgba(255,255,255,.85)", () => oval(ex - s * 0.008 + 0.02, ey - 0.024, 0.008, 0.008));
+    stroke(MASCOT.pupil, 5, () => path(t => { const a = Math.PI * (0.08 + t * 0.84); return [ex + Math.cos(a) * 0.08, ey + Math.sin(a) * 0.07]; }, 24, false));
+    for (let k = 0; k < 3; k++) {
+      const a = Math.PI * (s > 0 ? 0.08 + k * 0.09 : 0.92 - k * 0.09), bx = ex + Math.cos(a) * 0.08, by = ey + Math.sin(a) * 0.07;
+      stroke(MASCOT.pupil, 3, () => quad([bx, by], [bx + s * 0.02, by + 0.012], [bx + s * 0.03, by + 0.03 - k * 0.004]));
+    }
+    stroke(MASCOT.brow, 6, () => quad([s * 0.09, 0.64], [s * 0.15, 0.685], [s * 0.215, 0.655]));
+  }
+  // нос и улыбка
+  fill(MASCOT.nose, () => oval(0, 0.445, 0.022, 0.02));
+  fill("rgba(255,255,255,.6)", () => oval(-0.006, 0.452, 0.007, 0.006));
+  stroke(MASCOT.mouth, 4, () => quad([-0.04, 0.39], [0, 0.35], [0.04, 0.39]));
+
+  // атом на животе: три орбиты (электроны и ядро — объёмные)
+  for (const a of ATOM.orbits) stroke(MASCOT.lime, 9, () => oval(ATOM.x, ATOM.y, ATOM.a, ATOM.b, a));
+  fill(MASCOT.limeFelt, () => oval(ATOM.x, ATOM.y, 0.08, 0.08));
+
+  // фетр: мелкое зерно по всей росписи
+  const img = g.getImageData(0, 0, W, H), d = img.data;
+  let seed = 11;
+  for (let i = 0; i < d.length; i += 4) {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    const n = ((seed >> 8) % 17) - 8;
+    d[i] += n; d[i + 1] += n; d[i + 2] += n;
+  }
+  g.putImageData(img, 0, 0);
+  // заплатки для объёмных деталей — после зерна, однотонные
+  PATCHES.forEach((name, k) => { g.fillStyle = MASCOT[name]; g.fillRect(k * W / 8, 0, W / 8, H * 0.07); });
   return c;
+}
+
+const ATOM = { x: 0.007, y: -0.325, a: 0.28, b: 0.098, orbits: [Math.PI / 2, Math.PI / 6, -Math.PI / 6] };
+const atomPoint = (rot, t) => {
+  const ex = Math.cos(t) * ATOM.a, ey = Math.sin(t) * ATOM.b;
+  return [ATOM.x + ex * Math.cos(rot) - ey * Math.sin(rot), ATOM.y + ex * Math.sin(rot) + ey * Math.cos(rot)];
+};
+
+/** Объёмные детали маскота: руки (одна машет), бант с бусинами, ядро и электроны атома. */
+function mascotParts(map) {
+  const on = (x, y, out = 0) => {
+    const r = map.at(y).r, th = Math.asin(clamp1(x / Math.max(r, 1e-3)));
+    return [(r + out) * Math.sin(th), y, (r + out) * Math.cos(th)];
+  };
+  // рука: пухлый рукав, фетровая манжета, ладонь с четырьмя пальцами веером и большим пальцем
+  const arm = (sh, cuff, dir, spread) => {
+    const ax = V3.sub(cuff, sh), d = V3.norm(dir), side = V3.norm(V3.cross(d, [0, 0, 1]));
+    const at = (o, k, s) => [0, 1, 2].map(i => o[i] + d[i] * k + side[i] * s);
+    const turn = a => V3.norm([0, 1, 2].map(i => d[i] * Math.cos(a) + side[i] * Math.sin(a)));
+    const palm = at(cuff, 0.115, 0);
+    const out = [
+      blob(V3.mid(sh, cuff), ax, [0.105, V3.len(ax) / 2 + 0.04, 0.1], patch("cream")),
+      blob(at(cuff, 0.012, 0), ax, [0.116, 0.05, 0.112], patch("limeFelt")),
+      blob(palm, d, [0.086, 0.074, 0.044], patch("skin")),
+    ];
+    [-1.5, -0.5, 0.5, 1.5].forEach((k, i) => {
+      const f = turn(k * spread), base = at(palm, 0.05 - Math.abs(k) * 0.01, k * 0.032);
+      out.push(blob(base.map((v, j) => v + f[j] * 0.042), f, [0.021, 0.052 - (i === 3 ? 0.01 : 0), 0.021], patch("skin")));
+    });
+    const tf = turn(1.15), tb = at(palm, -0.012, 0.068);
+    out.push(blob(tb.map((v, j) => v + tf[j] * 0.036 + (j === 2 ? 0.014 : 0)), tf, [0.025, 0.044, 0.025], patch("skin")));
+    return out;
+  };
+  const parts = [
+    ...arm([-0.42, -0.04, 0.22], [-0.585, 0.19, 0.2], [-0.25, 1, 0], 0.2),       // машет: ладонь вверх, пальцы веером
+    ...arm([0.44, 0.0, 0.18], [0.63, -0.23, 0.13], [0.3, -1, 0.05], 0.08),         // опущена
+  ];
+  // бант под подбородком: две петли, узел, хвосты к бусинам
+  const knot = on(0, 0.165, 0.035);
+  parts.push(blob(knot, [0, 1, 0], [0.05, 0.048, 0.04], patch("lime")));
+  for (const s of [-1, 1]) {
+    parts.push(blob(on(s * 0.125, 0.175, 0.03), [s, 0.06, 0], [0.072, 0.118, 0.045], patch("lime")));
+    parts.push(blob(on(s * 0.09, 0.085, 0.02), [s, -1, 0], [0.03, 0.075, 0.022], patch("lime")));
+    parts.push(blob(on(s * 0.17, 0.005, 0.025), [0, 1, 0], [0.042, 0.042, 0.042], patch("orange")));
+  }
+  // атом: ядро и три электрона на орбитах
+  parts.push(blob(on(ATOM.x, ATOM.y, -0.02), [0, 1, 0], [0.075, 0.075, 0.06], patch("lime")));
+  [[ATOM.orbits[0], -Math.PI * 0.98], [ATOM.orbits[2], Math.PI + 0.5], [ATOM.orbits[2], 0.45]].forEach(([rot, t]) => {
+    const [x, y] = atomPoint(rot, t);
+    parts.push(blob(on(x, y, 0.005), [0, 1, 0], [0.032, 0.032, 0.026], patch("orange")));
+  });
+  return parts;
 }
 
 function paintBolt(W = 256, H = 256) {
@@ -180,7 +371,10 @@ function paintBolt(W = 256, H = 256) {
 }
 
 const MODELS = {
-  matryoshka: () => ({ mesh: lathe(MATRYOSHKA), paint: paintMatryoshka(), roughness: 0.38 }),
+  matryoshka: () => {
+    const map = smoothProfile(MATRYOSHKA);
+    return { mesh: merge([lathe(MATRYOSHKA, 96, BODY_V), ...mascotParts(map)]), paint: paintMatryoshka(map), roughness: 0.55 };
+  },
   bolt: () => ({ mesh: extrude(BOLT), paint: paintBolt(), roughness: 0.3 }),
 };
 
@@ -263,7 +457,10 @@ export function fxObjectScene(ctx, canvas, cfg) {
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.mesh.idx, gl.STATIC_DRAW); bufs.push(ib);
     gl.bindVertexArray(null);
     tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    // роспись рисуется низом вниз (v = 0 — нижняя строка холста), без переворота модель выходила вверх ногами
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, m.paint);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
