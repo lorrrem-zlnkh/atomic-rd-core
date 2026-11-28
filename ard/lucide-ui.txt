@@ -1,0 +1,23 @@
+# Иконки Lucide, которые продукты используют постоянно, хотя в компонентах системы их нет.
+# Попадают в лёгкий набор dist/lucide-ui.json вместе с иконками из страниц витрины (build.sh) —
+# иначе atomic-rd.js на первом входе тянет полный lucide.json (418 КБ). Одна иконка — одна строка, после # — чья.
+# HomeBuild (dom.lorrrem.ru), 09.10.2026
+sun
+hammer
+circle
+sofa
+box
+image-plus
+repeat
+cloud-off
+user-minus
+house-plus
+scan-text
+bed-double
+cooking-pot
+bath
+lamp-desk
+door-open
+fence
+armchair
+maximize-2

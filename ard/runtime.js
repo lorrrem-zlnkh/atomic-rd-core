@@ -1,0 +1,35 @@
+
+/* ---------- Atomic RD: запуск ---------- */
+// Иконки: <span data-icon="имя"></span> → SVG. Интерфейсные — сразу из I; остальные — из лёгкого набора lucide-ui.json
+// (иконки компонентов системы, ≈55 КБ), и только если нет и там — из полного lucide.json (418 КБ). Оба лежат рядом со скриптом
+let LUCIDE = null, FULL = false;
+const get = name => fetch(new URL(name, import.meta.url)).then(r => r.json()).catch(() => ({}));
+async function lucide(names) {
+  if (!LUCIDE) LUCIDE = await get("lucide-ui.json");
+  if (!FULL && names.some(n => !LUCIDE[n])) { FULL = true; LUCIDE = { ...(await get("lucide.json")), ...LUCIDE }; }
+  return LUCIDE;
+}
+export async function fillIcons(root = document) {
+  const els = [...root.querySelectorAll("[data-icon]")];
+  const miss = els.map(el => el.dataset.icon).filter(n => !I[n]);
+  if (miss.length) await lucide(miss);
+  els.forEach(el => {
+    const n = el.dataset.icon;
+    const html = I[n] || (LUCIDE?.[n] && `<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-${n}">${LUCIDE[n]}</svg>`);
+    if (!html) return;
+    const t = document.createElement("template"); t.innerHTML = html;
+    const node = t.content.firstChild, cls = el.getAttribute("class");
+    if (cls) node.setAttribute("class", `${node.getAttribute("class") || ""} ${cls}`.trim());
+    node.setAttribute("fill", "none"); node.setAttribute("stroke", "currentColor"); node.setAttribute("stroke-width", "2");
+    node.setAttribute("stroke-linecap", "round"); node.setAttribute("stroke-linejoin", "round"); node.setAttribute("width", "1em"); node.setAttribute("height", "1em");
+    el.replaceWith(node);
+  });
+}
+// Тема: "light", "dark" или "system"
+export function setTheme(v) {
+  v === "system" ? delete document.documentElement.dataset.theme : (document.documentElement.dataset.theme = v);
+}
+export function init() { fillIcons(); startGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); }
+// Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
+globalThis.AtomicRD = { startPageScrollbar, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, startAdaptiveCalendars };
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

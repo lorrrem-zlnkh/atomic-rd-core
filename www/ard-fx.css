@@ -1,0 +1,189 @@
+/* ======================= Atomic RD FX — раздел «Эффекты» =======================
+   Художественные WebGL-эффекты поверх контента. Раздел демонстрационный:
+   эффекты — веб-only, в Flutter не переносятся (там нет html-in-canvas).
+   Разметка демо:
+     <div class="ard-fx" data-fx="frost" style="--ard-fx-h:340px">
+       <div class="ard-fx__content">…живой html…</div>
+     </div>
+   ui-kit/fx.js строит canvas поверх контента и заводит эффект. */
+
+.ard-fx {
+  position: relative;
+  height: var(--ard-fx-h, 340px);
+  border-radius: var(--ard-r-lg, 18px);
+  overflow: hidden;
+  border: 1px solid var(--glass-card-border, rgba(255, 255, 255, .14));
+  background: var(--glass-field, rgba(20, 20, 20, .05));
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, .25);
+  isolation: isolate;
+}
+.ard-fx__content { position: relative; z-index: 0; height: 100%; overflow: hidden; }
+.ard-fx canvas {
+  position: absolute; inset: 0; z-index: 1;
+  width: 100%; height: 100%; display: block;
+  pointer-events: none;
+}
+/* Живой html-in-canvas (Chrome 158+): содержимое лежит внутри холста, браузер его раскладывает и даёт нажимать,
+   а рисует эффект. Холсту нужны события указателя — иначе до кнопок под эффектом не дотянуться. */
+.ard-fx canvas.ard-fx__live { pointer-events: auto; }
+.ard-fx canvas.ard-fx__live > .ard-fx__content { width: 100%; height: 100%; }
+/* «Отклейка»: второй слой — сосед контента. Без живого захвата он прячется под контентом, в холсте лежит под ним,
+   а в поднятой части эффект поднимает его наверх, чтобы клики доходили. */
+.ard-fx > .ard-fx__under { position: absolute; inset: 0; z-index: -1; }
+/* Внутри холста браузер ставит детям position: static и раскладывает каждого от начала холста — слои и так лежат
+   друг на друге, но второй надо растянуть на всю рамку (иначе он сжимается по содержимому). */
+.ard-fx canvas.ard-fx__live > .ard-fx__under { width: 100%; height: 100%; box-sizing: border-box; }
+.ard-fx canvas.ard-fx__live > .ard-fx__content { z-index: 1; }
+/* Демо-контент внутри рамки эффекта */
+.ard-fx-demo {
+  height: 100%; box-sizing: border-box; padding: 22px;
+  display: grid; align-content: start; gap: 10px;
+  background:
+    radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, var(--accent, #c6f04e) 14%, transparent), transparent 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--ink, #1c1c1a) 92%, transparent), color-mix(in srgb, var(--ink, #1c1c1a) 78%, transparent));
+  color: #f4f4f1;
+}
+.ard-fx-demo .ard-fx-demo__title { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+.ard-fx-demo .ard-fx-demo__text { margin: 0; max-width: 46ch; font-size: 13px; line-height: 1.6; opacity: .78; }
+.ard-fx-demo .ard-fx-demo__row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.ard-fx-demo .ard-fx-demo__chip {
+  padding: 6px 12px; border-radius: 999px; font-size: 12px;
+  border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06);
+}
+.ard-fx-demo .ard-fx-demo__grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 6px;
+}
+.ard-fx-demo .ard-fx-demo__tile {
+  aspect-ratio: 1.6; border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .03));
+}
+/* Объектные эффекты: картинка на весь холст */
+/* Объектные эффекты: светлая студия, модель крутится мышью; поверх — подсказка и выбор модели */
+.ard-fx--object { background: #fff; }
+.ard-fx--object canvas { pointer-events: auto; cursor: grab; }
+.ard-fx__tip { position: absolute; z-index: 2; top: 14px; left: 50%; transform: translateX(-50%); margin: 0; font-size: 12px; color: #6b7080; pointer-events: none; white-space: nowrap; }
+.ard-fx[data-fx="glass-object"] .ard-fx__tip { color: rgba(255, 255, 255, .82); }
+.ard-fx__bar { position: absolute; z-index: 2; left: 50%; bottom: 14px; transform: translateX(-50%); display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(238, 240, 243, .92); font-size: 13px; }
+.ard-fx__bar button { font: inherit; border: 0; background: none; cursor: pointer; padding: 6px 14px; border-radius: 999px; color: #5b6070; }
+.ard-fx__bar button.on { background: #fff; color: #16181d; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.ard-fx__bar button:focus-visible { outline: 2px solid #3e6ff0; outline-offset: 1px; }
+
+/* Подпись под рамкой: как работает деградация */
+.ard-fx__note { margin-top: 8px; }
+/* Светлая «страница» под эффектом — как в демо canvasui: бумага, текст и картинка в синем тоне */
+.ard-fx-demo.ard-fx-demo--paper { background: #f5f6fa; color: #16181d; gap: 12px; padding: 26px 26px 0; }
+.ard-fx-demo--paper .ard-fx-demo__title { font-size: 30px; letter-spacing: -.03em; }
+.ard-fx-demo--paper .ard-fx-demo__text { color: #5b6170; opacity: 1; font-size: 15px; }
+.ard-fx-demo__art { display: block; width: 100%; min-height: 0; flex: 1; height: 100%; object-fit: cover; border-radius: 18px 18px 0 0;
+  filter: grayscale(1) sepia(1) hue-rotate(188deg) saturate(3.2) brightness(1.02) contrast(1.05); }
+.ard-fx-demo--paper { display: flex; flex-direction: column; }
+.ard-fx-demo--paper .ard-fx-demo__chip { border-color: #d9dce4; background: #eceef4; color: #3a3f4b; }
+/* Бумажное демо целиком: высоту рамки по содержимому ставит ui-kit/fx.js, картинка видна вся, со скруглением и полем снизу */
+.ard-fx--fit .ard-fx-demo.ard-fx-demo--paper { height: auto; padding-bottom: 26px; }
+.ard-fx--fit .ard-fx-demo--paper > .ard-fx-demo__art { flex: none; height: auto; border-radius: 18px; }
+/* «Частицы по прокрутке»: личный кабинет внутри рамки — свой демо-набор эффектов (компоненты «Кабинета» лежат в
+   закрытой части и на открытую страницу не попадают). Данные вымышленные. */
+.ard-fx-acc { gap: 14px; }
+.ard-fx-acc button { font: inherit; cursor: pointer; }
+.ard-fx-acc__head { display: flex; align-items: center; gap: 12px; }
+.ard-fx-acc__ava { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: #c6f04e; color: #141414; font-weight: 800; font-size: 15px; }
+.ard-fx-acc__who { display: grid; flex: 1; min-width: 0; }
+.ard-fx-acc__who b { font-size: 17px; line-height: 22px; }
+.ard-fx-acc__who small, .ard-fx-acc small { color: #6b7180; font-size: 12px; line-height: 16px; }
+.ard-fx-acc__bell { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #eb5757; color: #fff; font-weight: 800; }
+.ard-fx-acc__balance { display: grid; gap: 4px; padding: 20px; border-radius: 22px; background: #141414; color: #fff;
+  background-image: radial-gradient(90% 120% at 100% 0, rgba(198, 240, 78, .28), transparent 60%); }
+.ard-fx-acc__kicker { color: rgba(255, 255, 255, .6); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.ard-fx-acc__sum { font-size: 34px; line-height: 40px; letter-spacing: -.03em; }
+.ard-fx-acc__meta { color: rgba(255, 255, 255, .7); font-size: 13px; }
+.ard-fx-acc__actions { display: flex; gap: 8px; margin-top: 10px; }
+.ard-fx-acc__btn { padding: 9px 16px; border: 1px solid rgba(255, 255, 255, .3); border-radius: 999px; background: transparent; color: #fff; font-weight: 700; }
+.ard-fx-acc__btn--accent { border-color: #c6f04e; background: #c6f04e; color: #141414; }
+.ard-fx-acc__tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.ard-fx-acc__tile { display: grid; gap: 2px; padding: 14px; border-radius: 18px; background: #fff; color: #16181d; text-decoration: none; }
+.ard-fx-acc__tile i, .ard-fx-acc__list i { display: block; width: 30px; height: 30px; border-radius: 10px; background: var(--tone); margin-bottom: 6px; }
+.ard-fx-acc__tile b { font-size: 20px; line-height: 24px; }
+.ard-fx-acc__tile span { color: #6b7180; font-size: 13px; }
+.ard-fx-acc__h { margin: 8px 0 0; font-size: 16px; line-height: 22px; }
+.ard-fx-acc__list { display: grid; margin: 0; padding: 4px 16px; list-style: none; border-radius: 18px; background: #fff; }
+.ard-fx-acc__list li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eceef4; }
+.ard-fx-acc__list li:last-child { border-bottom: 0; }
+.ard-fx-acc__list li i { width: 36px; height: 36px; flex: none; margin: 0; border-radius: 50%; }
+.ard-fx-acc__list li > span { display: grid; flex: 1; min-width: 0; }
+.ard-fx-acc__amt { white-space: nowrap; }
+.ard-fx-acc__amt--in { color: #1f9d55; }
+.ard-fx-acc__subs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ard-fx-acc__sub { display: grid; gap: 4px; padding: 16px; border-radius: 18px; background: #fff; }
+.ard-fx-acc__bar { display: block; height: 8px; margin-top: 8px; border-radius: 99px; background: #eceef4; overflow: hidden; }
+.ard-fx-acc__bar i { display: block; width: calc(var(--v) * 100%); height: 100%; border-radius: inherit; background: var(--tone); }
+.ard-fx-acc__sw { position: relative; width: 44px; height: 26px; flex: none; border-radius: 99px; background: #d9dce4; }
+.ard-fx-acc__sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
+.ard-fx-acc__sw--on { background: #141414; }
+.ard-fx-acc__sw--on::after { left: 21px; background: #c6f04e; }
+@media (max-width: 640px) { .ard-fx-acc__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ard-fx-acc__subs { grid-template-columns: 1fr; } }
+/* «Глитч»: тёмный блок с матричным дождём — цвета и подложка как у блока «этот сайт тоже сделал ZDP» на лендинге ZDP:
+   фон #141414, лайм #c6f04e, моноширинный JetBrains Mono; под текстом — затемнение, края уходят в фон. */
+.ard-fx-matrix { position: relative; isolation: isolate; box-sizing: border-box; height: 100%; display: grid; place-items: center;
+  padding: 48px 24px; overflow: hidden; background: #141414; text-align: center; --fx-rain: #c6f04e; }
+.ard-fx-matrix__rain { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+.ard-fx-matrix__veil { position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(72% 80% at 50% 50%, rgba(20, 20, 20, .97) 0, rgba(20, 20, 20, .8) 46%, transparent 100%),
+    linear-gradient(180deg, #141414 0, transparent 20%, transparent 80%, #141414 100%); }
+.ard-fx-matrix__text { position: relative; z-index: 2; display: grid; gap: 14px; justify-items: center; width: min(100%, 720px); }
+.ard-fx-matrix__title { margin: 0; color: #c6f04e; font-size: clamp(26px, 4vw, 46px); line-height: 1.08; font-weight: 800; letter-spacing: -.04em; text-wrap: balance; }
+.ard-fx-matrix__sub { margin: 0; max-width: 46em; color: rgba(255, 255, 255, .72); font-size: 15px; line-height: 22px; }
+.ard-fx-matrix .ard-fx-demo__row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+.ard-fx-matrix .ard-fx-demo__chip { padding: 5px 12px; border: 1px solid; border-radius: 999px; font-size: 12px; line-height: 16px; border-color: rgba(198, 240, 78, .35); background: rgba(198, 240, 78, .08); color: #c6f04e; font-family: "JetBrains Mono", ui-monospace, monospace; }
+/* Скриншот в своих цветах — без синего тона демо-картинок */
+.ard-fx-demo__art.ard-fx-demo__art--raw { filter: none; }
+/* Демо со своей прокруткой (песок): рамка — маленькая страница */
+.ard-fx__content.ard-fx__content--scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ard-fx__content--scroll::-webkit-scrollbar { display: none; }
+.ard-fx-demo.ard-fx-demo--long { height: auto; padding-bottom: 26px; }
+.ard-fx-demo--long .ard-fx-demo__art { flex: none; height: 300px; border-radius: 18px; }
+/* Демо-сцены эффектов по образцу canvasui: светлая сцена и белая карточка интерфейса по центру */
+.ard-fx-stage { box-sizing: border-box; height: 100%; display: grid; place-items: center; padding: 24px; background: #f7f7f8; color: #16181d; font-size: 14px; }
+.ard-fx-ui { box-sizing: border-box; width: min(560px, 100%); display: grid; gap: 12px; padding: 18px; border-radius: 22px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 10px 30px -12px rgba(0,0,0,.12); }
+.ard-fx-ui__head { display: flex; align-items: center; gap: 12px; }
+.ard-fx-ui__head > div { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.ard-fx-ui b { font-weight: 700; font-size: 16px; letter-spacing: -.01em; }
+.ard-fx-ui small { color: #6b7080; font-size: 12px; }
+.ard-fx-ui__icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #f1f2f5; color: #1ea672; font-size: 18px; }
+.ard-fx-ui__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ard-fx-ui__box { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: #f4f5f7; }
+.ard-fx-ui__box p { margin: 0; line-height: 1.5; }
+.ard-fx-ui__box span { color: #6b7080; font-size: 12px; }
+.ard-fx-ui__btn { height: 44px; border: 0; border-radius: 999px; background: #121316; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.ard-fx-ui__ava { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; }
+.ard-fx-ui__ava--txt { display: grid; place-items: center; background: #eceef2; font-weight: 700; color: #2a2d35; }
+.ard-fx-ui__online { color: #1ea672; font-size: 13px; white-space: nowrap; }
+.ard-fx-ui__field { display: grid; gap: 6px; }
+.ard-fx-ui__field input, .ard-fx-ui__field textarea { box-sizing: border-box; width: 100%; padding: 11px 12px; border: 0; border-radius: 12px; background: #f4f5f7; color: #16181d; font: inherit; resize: none; }
+.ard-fx-ui__seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: #eef0f3; font-size: 13px; }
+.ard-fx-ui__seg i { font-style: normal; padding: 6px 12px; border-radius: 999px; color: #5b6070; }
+.ard-fx-ui__seg i:first-child, .ard-fx-ui__seg i.on { background: #fff; color: #16181d; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.ard-fx-ui__seg--center i:first-child:not(.on) { background: none; box-shadow: none; color: #5b6070; }
+.ard-fx-ui__seg button { font: inherit; border: 0; background: none; cursor: pointer; padding: 6px 14px; border-radius: 999px; color: #5b6070; }
+.ard-fx-ui__seg button.on { background: #fff; color: #16181d; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.ard-fx-ui__seg button:focus-visible { outline: 2px solid #4ade80; outline-offset: 1px; }
+.ard-fx-code[hidden] { display: none; }
+.ard-fx-code code { background: none; padding: 0; border: 0; border-radius: 0; font: inherit; color: inherit; }
+.ard-fx-ui--dash { width: min(760px, 100%); }
+.ard-fx-ui__kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ard-fx-ui__kpis b { font-size: 22px; }
+.ard-fx-ui .up { color: #1ea672; font-weight: 600; } .ard-fx-ui .down { color: #e0435f; font-weight: 600; }
+.ard-fx-ui__bars { display: flex; align-items: flex-end; gap: 6px; height: 90px; margin-top: 6px; }
+.ard-fx-ui__bars i { flex: 1; border-radius: 6px 6px 2px 2px; background: #454545; }
+.ard-fx-ui__list > div { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 6px 0; }
+.ard-fx-ui__list > div + div { border-top: 1px solid #e6e8ec; }
+.ard-fx-ui__list em { font-style: normal; font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid #dfe2e8; color: #4a4f5c; }
+.ard-fx-stage--under { background: #e9edf8; }
+.ard-fx-stage--flame { background: #fff; }
+.ard-fx-ui--note { width: min(440px, 100%); grid-template-columns: auto 1fr; align-items: center; gap: 14px; padding: 22px; border-radius: 40px; }
+.ard-fx-ui--note p { margin: 4px 0 0; color: #4a4f5c; line-height: 1.5; }
+.ard-fx-ui__row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.ard-fx-stage--code { background: #fff; align-content: start; justify-items: center; gap: 18px; padding-top: 22px; }
+.ard-fx-code { margin: 0; padding: 0; background: none; font: 500 15px/1.75 var(--mono, ui-monospace, monospace); color: #16181d; }
+.ard-fx-code span { display: inline-block; width: 2.2em; margin-right: 1.2em; text-align: right; color: #b0b4bd; }

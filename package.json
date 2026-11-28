@@ -1,0 +1,43 @@
+{
+  "name": "atomic-rd-core",
+  "version": "26.3.8.0",
+  "description": "Atomic RD — открытое ядро дизайн-системы Lorrrem: токены, стили, компоненты, эффекты и обёртки React",
+  "type": "module",
+  "main": "./dist/atomic-rd.js",
+  "exports": {
+    ".": "./dist/atomic-rd.js",
+    "./atomic-rd.css": "./dist/atomic-rd.css",
+    "./atomic-rd.js": "./dist/atomic-rd.js",
+    "./react": {
+      "types": "./packages/react/src/index.d.ts",
+      "default": "./packages/react/src/index.js"
+    },
+    "./tokens.json": "./tokens/tokens.json",
+    "./dist/*": "./dist/*"
+  },
+  "files": [
+    "dist",
+    "tokens/tokens.json",
+    "packages/react/src",
+    "LICENSE",
+    "README.md",
+    "VERSION"
+  ],
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lorrrem-zlnkh/atomic-rd-core.git"
+  },
+  "homepage": "https://ard.lorrrem.ru",
+  "license": "MIT"
+}
