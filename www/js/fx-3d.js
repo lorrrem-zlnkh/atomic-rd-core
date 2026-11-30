@@ -376,6 +376,8 @@ function paintBolt(W = 256, H = 256) {
    Пути — от страницы (document.baseURI): в витрине и на сайте файлы лежат в assets/fx/. */
 const FILE_MODELS = {
   rus: { mesh: "assets/fx/rus.bin", paint: "assets/fx/rus-paint.webp", roughness: 0.2, metal: 1 },
+  // НЛО «в стиле XX века» из Meshy: 914 тыс. треугольников → 46 тыс. (Decimate 0,05), вписано по наибольшему размеру
+  ufo: { mesh: "assets/fx/ufo.bin", paint: "assets/fx/ufo-paint.webp", roughness: 0.25, metal: 1 },
 };
 const fileModels = new Map();
 function parseARDM(buf) {
@@ -530,7 +532,8 @@ export function fxObjectScene(ctx, canvas, cfg) {
   load(cfg.model);
 
   // мышь: тянешь — крутится, отпустил — докручивается по инерции
-  const rot = { yaw: cfg.model === "bolt" ? -0.35 : -0.28, pitch: 0.12, vy: 0, vp: 0, drag: false, x: 0, y: 0, t: 0 };
+  // НЛО видно чуть сверху, остальные модели — почти анфас
+  const rot = { yaw: cfg.model === "bolt" ? -0.35 : -0.28, pitch: cfg.model === "ufo" ? 0.32 : 0.12, vy: 0, vp: 0, drag: false, x: 0, y: 0, t: 0 };
   const onDown = e => {
     rot.drag = true; rot.x = e.clientX; rot.y = e.clientY; rot.t = performance.now();
     canvas.setPointerCapture?.(e.pointerId); canvas.style.cursor = "grabbing";
