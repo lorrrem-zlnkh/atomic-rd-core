@@ -370,6 +370,47 @@ function paintBolt(W = 256, H = 256) {
   return c;
 }
 
+/* Модели из файла: сетка ARDM (tools/mesh/ardm-convert.py — позиции int16 по габариту, нормали int8, индексы uint16/32)
+   и окраска-развёртка по цилиндру (u — угол, 0,5 — перед +Z; v — высота). «Русь» — модель Meshy, упрощённая
+   в Blender до 59 тыс. треугольников (tools/mesh/blender-decimate.py), окраска — серебро с тёмными канавками гравировки.
+   Пути — от страницы (document.baseURI): в витрине и на сайте файлы лежат в assets/fx/. */
+const FILE_MODELS = {
+  rus: { mesh: "assets/fx/rus.bin", paint: "assets/fx/rus-paint.webp", roughness: 0.2, metal: 1 },
+};
+const fileModels = new Map();
+function parseARDM(buf) {
+  const dv = new DataView(buf);
+  if (String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== "ARDM") throw new Error("не ARDM");
+  const nv = dv.getUint32(8, true), ni = dv.getUint32(12, true), isz = dv.getUint32(16, true);
+  const mn = [0, 1, 2].map(i => dv.getFloat32(20 + i * 4, true)), sz = [0, 1, 2].map(i => dv.getFloat32(32 + i * 4, true));
+  let off = 44;
+  const qp = new Int16Array(buf, off, nv * 3); off += nv * 6;
+  const qn = new Int8Array(buf, off, nv * 3); off += nv * 3; off += (4 - off % 4) % 4;
+  const qi = isz === 4 ? new Uint32Array(buf, off, ni) : new Uint16Array(buf, off, ni);
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
+  for (let i = 0; i < nv; i++) {
+    for (let k = 0; k < 3; k++) { pos[i * 3 + k] = mn[k] + (qp[i * 3 + k] + 32768) / 65535 * sz[k]; nor[i * 3 + k] = qn[i * 3 + k] / 127; }
+    uv[i * 2] = Math.atan2(pos[i * 3], pos[i * 3 + 2]) / (2 * Math.PI) + 0.5; uv[i * 2 + 1] = (pos[i * 3 + 1] + 1) / 2;
+  }
+  return { pos, nor, uv, idx: Uint32Array.from(qi) };
+}
+function fileModel(name) {
+  if (fileModels.has(name)) return fileModels.get(name);
+  const spec = FILE_MODELS[name], base = document.baseURI;
+  const p = Promise.all([
+    fetch(new URL(spec.mesh, base)).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); }),
+    new Promise((ok, fail) => { const im = new Image(); im.onload = () => ok(im); im.onerror = fail; im.src = new URL(spec.paint, base).href; }),
+  ]).then(([buf, im]) => {
+    const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    c.getContext("2d").drawImage(im, 0, 0);
+    return { mesh: parseARDM(buf), paint: c, roughness: spec.roughness, metal: spec.metal, cyl: true };
+  });
+  fileModels.set(name, p); p.catch(() => fileModels.delete(name));
+  return p;
+}
+const EMPTY = () => ({ mesh: { pos: new Float32Array(9), nor: new Float32Array(9), uv: new Float32Array(6), idx: new Uint32Array(0) },
+  paint: Object.assign(document.createElement("canvas"), { width: 1, height: 1 }), roughness: 0.5 });
+
 const MODELS = {
   matryoshka: () => {
     const map = smoothProfile(MATRYOSHKA);
@@ -384,21 +425,22 @@ const VERT_SCENE = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec2 aUv;
 uniform mat4 uMVP, uMV;
-out vec3 vN, vP; out vec2 vUv;
+out vec3 vN, vP, vO; out vec2 vUv;
 void main(){
   vec4 p = uMV * vec4(aPos, 1.0);
-  vP = p.xyz; vN = mat3(uMV) * aNor; vUv = aUv;
+  vP = p.xyz; vN = mat3(uMV) * aNor; vUv = aUv; vO = aPos;
   gl_Position = uMVP * vec4(aPos, 1.0);
 }`;
 const FRAG_SCENE = `#version 300 es
 precision highp float;
-in vec3 vN, vP; in vec2 vUv;
-uniform sampler2D uTex; uniform float uEnv, uRough, uExpo;
+in vec3 vN, vP, vO; in vec2 vUv;
+uniform sampler2D uTex; uniform float uEnv, uRough, uExpo, uMetal, uCyl;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 void main(){
   vec3 N = normalize(vN);
   vec3 V = normalize(-vP);
-  vec3 base = texture(uTex, vUv).rgb;
+  // модели из файла: развёртка по цилиндру считается в точке — без шва на спине (без мип-уровней на стыке)
+  vec3 base = uCyl > 0.5 ? textureLod(uTex, vec2(atan(vO.x, vO.z) / 6.2831853 + 0.5, vO.y * 0.5 + 0.5), 0.0).rgb : texture(uTex, vUv).rgb;
   vec3 L1 = normalize(vec3(-0.55, 0.75, 0.65)), L2 = normalize(vec3(0.8, 0.15, 0.45)), L3 = normalize(vec3(0.2, 0.35, -1.0));
   float d1 = max(dot(N, L1), 0.0), d2 = max(dot(N, L2), 0.0);
   float sky = N.y * 0.5 + 0.5;
@@ -407,6 +449,15 @@ void main(){
   float s1 = pow(max(dot(N, normalize(L1 + V)), 0.0), sh) * (1.0 - uRough) * 0.9;
   float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * max(dot(N, L3) * 0.5 + 0.5, 0.0);
   vec3 col = base * (amb * 0.5 + d1 * 0.62 + d2 * 0.2) + vec3(s1) * 0.75 + rim * 0.2 * (0.4 + uEnv);   // свет без пересвета: роспись не выгорает
+  if (uMetal > 0.0) {
+    // серебро: отражает «студию» — светлый верх, тёмная полоса горизонта, светлый пол; канавки из окраски остаются тёмными
+    vec3 R = reflect(-V, N);
+    float e = R.y;
+    vec3 env = mix(vec3(0.30, 0.32, 0.36), vec3(0.97, 0.98, 1.0), smoothstep(-0.05, 0.55, e));
+    env = mix(env, vec3(0.12, 0.13, 0.15), exp(-pow((e - 0.02) * 9.0, 2.0)) * 0.7);
+    env += vec3(1.0) * pow(max(dot(R, L1), 0.0), 40.0) * 0.8;
+    col = mix(col, base * env * 1.08 + vec3(s1) * 0.6, uMetal * 0.85);
+  }
   o0 = vec4(clamp(col * uExpo, 0.0, 1.0), 1.0);
   o1 = vec4(N * 0.5 + 0.5, gl_FragCoord.z);
 }`;
@@ -445,9 +496,18 @@ function sceneTarget(gl, w, h) {
 export function fxObjectScene(ctx, canvas, cfg) {
   const { gl } = ctx;
   const prog = ctx.program(FRAG_SCENE, VERT_SCENE);
-  let model = null, vao = null, bufs = [], tex = null, count = 0, target = null;
+  let model = null, vao = null, bufs = [], tex = null, count = 0, target = null, readyCb = null, gone = false;
   function load(name) {
-    const m = (MODELS[name] || MODELS.matryoshka)();
+    if (FILE_MODELS[name]) {
+      // модель из файла: пока грузится, на сцене остаётся прежняя (или пусто), потом — замена и onReady для эффекта
+      fileModel(name).then(m => { if (gone || cfg.model !== name) return; apply(name, m); readyCb?.(); })
+        .catch(e => console.warn(`Atomic RD FX: модель ${name} не загрузилась`, e));
+      if (!model) apply("empty", EMPTY());
+      return;
+    }
+    apply(name, (MODELS[name] || MODELS.matryoshka)());
+  }
+  function apply(name, m) {
     bufs.forEach(b => gl.deleteBuffer(b)); if (vao) gl.deleteVertexArray(vao); if (tex) gl.deleteTexture(tex);
     vao = gl.createVertexArray(); gl.bindVertexArray(vao); bufs = [];
     [[m.mesh.pos, 3], [m.mesh.nor, 3], [m.mesh.uv, 2]].forEach(([data, n], loc) => {
@@ -536,6 +596,8 @@ export function fxObjectScene(ctx, canvas, cfg) {
     if (program.u.uEnv) gl.uniform1f(program.u.uEnv, cfg.environment);
     if (program.u.uRough) gl.uniform1f(program.u.uRough, cfg.roughness < 0 ? model.roughness : cfg.roughness);
     if (program.u.uExpo) gl.uniform1f(program.u.uExpo, cfg.exposure ?? 1);
+    if (program.u.uMetal) gl.uniform1f(program.u.uMetal, model.metal || 0);
+    if (program.u.uCyl) gl.uniform1f(program.u.uCyl, model.cyl ? 1 : 0);
     gl.bindVertexArray(vao);
     gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
     gl.bindVertexArray(null);
@@ -567,7 +629,8 @@ export function fxObjectScene(ctx, canvas, cfg) {
         P[i * 3 + k] = ids.reduce((s, id, j) => s + pos[id * 3 + k] * w[j], 0);
         N[i * 3 + k] = ids.reduce((s, id, j) => s + nor[id * 3 + k] * w[j], 0);
       }
-      const u = ids.reduce((s, id, j) => s + uv[id * 2] * w[j], 0), v = ids.reduce((s, id, j) => s + uv[id * 2 + 1] * w[j], 0);
+      let u = ids.reduce((s, id, j) => s + uv[id * 2] * w[j], 0), v = ids.reduce((s, id, j) => s + uv[id * 2 + 1] * w[j], 0);
+      if (model.cyl) { u = Math.atan2(P[i * 3], P[i * 3 + 2]) / (2 * Math.PI) + 0.5; v = (P[i * 3 + 1] + 1) / 2; }
       const px = Math.min(PW - 1, Math.max(0, Math.floor(u * PW))), py = Math.min(PH - 1, Math.max(0, Math.floor((1 - v) * PH)));
       const o = (py * PW + px) * 4;
       C[i * 3] = img[o] / 255; C[i * 3 + 1] = img[o + 1] / 255; C[i * 3 + 2] = img[o + 2] / 255;
@@ -578,9 +641,11 @@ export function fxObjectScene(ctx, canvas, cfg) {
 
   return {
     get model() { return model; }, get target() { return target; },
+    set onReady(f) { readyCb = f; },
     load, matrices, render, drawMesh, points,
     get dragging() { return rot.drag; },
     destroy() {
+      gone = true;
       canvas.removeEventListener("pointerdown", onDown); canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp); canvas.removeEventListener("pointercancel", onUp);
       bufs.forEach(b => gl.deleteBuffer(b)); if (vao) gl.deleteVertexArray(vao); if (tex) gl.deleteTexture(tex); target?.free();

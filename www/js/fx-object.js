@@ -47,6 +47,7 @@ function objectEffect(canvas, defaults, opts, setup) {
   const scene = fxObjectScene(ctx, canvas, cfg);
   const fx = setup(ctx, scene, cfg);
   const frame = fxFrame(canvas, (now, reduced) => { frame.size(); fx.draw(now, reduced, frame); }, { always: true });
+  scene.onReady = () => { fx.onModel?.(); frame.wake(300); };   // модель из файла догрузилась
   frame.start();
   return {
     setOptions(n) {
