@@ -97,31 +97,30 @@ void main(){ vUv = aPos*.5+.5; gl_Position = vec4(aPos,0.,1.); }`;
 /* ============================ общие текстуры ============================ */
 
 const noiseByContext = new WeakMap();
-/** Плитка value-noise 256² с четырьмя полезными каналами (fbm-паттерн, зерно, пятна). */
-export function fxNoise(ctx) {
-  if (noiseByContext.has(ctx.gl)) return noiseByContext.get(ctx.gl);
+/** Данные плитки: точки сетки целые, поэтому сглаживать между узлами нечего — берётся сам узел. Считается один раз на страницу. */
+let noiseData = null;
+export function fxNoiseData() {
+  if (noiseData) return noiseData;
   const S = 256, data = new Uint8Array(S * S * 4);
-  const rnd = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-  const smooth = t => t * t * (3 - 2 * t);
-  const noise2 = (x, y, per) => {
-    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
-    const x0 = ((xi % per) + per) % per, x1 = (x0 + 1) % per, y0 = ((yi % per) + per) % per, y1 = (y0 + 1) % per;
-    const a = rnd(x0, y0), b = rnd(x1, y0), c = rnd(x0, y1), d = rnd(x1, y1);
-    const u = smooth(xf), v = smooth(yf);
-    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-  };
+  const node = (x, y, per) => { const s = Math.sin((x % per) * 127.1 + (y % per) * 311.7) * 43758.5453; return s - Math.floor(s); };
   const fbm = (x, y, per, oct) => {
     let v = 0, amp = .5, p = per;
-    for (let i = 0; i < oct; i++) { v += amp * noise2(x, y, p); x = x * 2 + 17; y = y * 2 + 31; p *= 2; amp *= .5; }
+    for (let i = 0; i < oct; i++) { v += amp * node(x, y, p); x = x * 2 + 17; y = y * 2 + 31; p *= 2; amp *= .5; }
     return v;
   };
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const i = (y * S + x) * 4, u = x / S, v = y / S;
+    const i = (y * S + x) * 4;
     data[i] = 255 * fbm(x, y, 32, 4);            // r: мягкий паттерн
     data[i + 1] = 255 * fbm(x * 2, y * 2, 64, 4); // g: среднее зерно
-    data[i + 2] = 255 * noise2(x, y, 256);        // b: белый шум
+    data[i + 2] = 255 * node(x, y, 256);          // b: белый шум
     data[i + 3] = 255 * fbm(x, y, 8, 3);          // a: крупные пятна
   }
+  return noiseData = data;
+}
+/** Плитка value-noise 256² с четырьмя полезными каналами (fbm-паттерн, зерно, пятна). */
+export function fxNoise(ctx) {
+  if (noiseByContext.has(ctx.gl)) return noiseByContext.get(ctx.gl);
+  const S = 256, data = fxNoiseData();
   const tex = ctx.gl.createTexture();
   ctx.gl.bindTexture(ctx.gl.TEXTURE_2D, tex);
   ctx.gl.texParameteri(ctx.gl.TEXTURE_2D, ctx.gl.TEXTURE_MIN_FILTER, ctx.gl.LINEAR);
@@ -133,12 +132,10 @@ export function fxNoise(ctx) {
   return tex;
 }
 
-const atlasesByContext = new WeakMap();
-/** Атлас символов для ASCII-эффектов: сетка 16×16, яркость строки → индекс. */
-export function fxGlyphs(ctx, charset) {
-  let _atlas = atlasesByContext.get(ctx.gl);
-  if (!_atlas) { _atlas = {}; atlasesByContext.set(ctx.gl, _atlas); }
-  if (_atlas[charset]) return _atlas[charset];
+const atlasesByContext = new WeakMap(), glyphSheets = new Map();
+/** Лист символов 16×16 и порядок «темнее → светлее». Рисуется и измеряется один раз на набор, холст читается одним куском. */
+function glyphSheet(charset) {
+  if (glyphSheets.has(charset)) return glyphSheets.get(charset);
   const COLS = 16, ROWS = 16, CW = 16, CH = 32;
   const c = document.createElement("canvas");
   c.width = COLS * CW; c.height = ROWS * CH;
@@ -152,13 +149,22 @@ export function fxGlyphs(ctx, charset) {
     g.fillText(ch, (i % COLS) * CW + CW / 2, Math.floor(i / COLS) * CH + CH / 2 + 1);
   }
   // яркость каждого символа — для маппинга «светлота → символ»
-  const order = [...Array(256).keys()].sort((a, b) => {
-    const lum = i => {
-      const d = g.getImageData((i % COLS) * CW, Math.floor(i / COLS) * CH, CW, CH).data;
-      let s = 0; for (let p = 0; p < d.length; p += 4) s += d[p]; return s / (d.length / 4);
-    };
-    return lum(a) - lum(b);
-  });
+  const d = g.getImageData(0, 0, c.width, c.height).data, lum = new Float64Array(256);
+  for (let i = 0; i < 256; i++) {
+    const x0 = (i % COLS) * CW, y0 = Math.floor(i / COLS) * CH;
+    let s = 0; for (let y = y0; y < y0 + CH; y++) for (let x = x0; x < x0 + CW; x++) s += d[(y * c.width + x) * 4];
+    lum[i] = s / (CW * CH);
+  }
+  const sheet = { canvas: c, order: [...Array(256).keys()].sort((a, b) => lum[a] - lum[b]), cols: COLS, rows: ROWS };
+  glyphSheets.set(charset, sheet);
+  return sheet;
+}
+/** Атлас символов для ASCII-эффектов: сетка 16×16, яркость строки → индекс. */
+export function fxGlyphs(ctx, charset) {
+  let _atlas = atlasesByContext.get(ctx.gl);
+  if (!_atlas) { _atlas = {}; atlasesByContext.set(ctx.gl, _atlas); }
+  if (_atlas[charset]) return _atlas[charset];
+  const { canvas: c, order, cols: COLS, rows: ROWS } = glyphSheet(charset);
   const tex = ctx.gl.createTexture();
   ctx.gl.bindTexture(ctx.gl.TEXTURE_2D, tex);
   ctx.gl.texParameteri(ctx.gl.TEXTURE_2D, ctx.gl.TEXTURE_MIN_FILTER, ctx.gl.LINEAR);
@@ -167,6 +173,18 @@ export function fxGlyphs(ctx, charset) {
   ctx.gl.texParameteri(ctx.gl.TEXTURE_2D, ctx.gl.TEXTURE_WRAP_T, ctx.gl.CLAMP_TO_EDGE);
   ctx.gl.texImage2D(ctx.gl.TEXTURE_2D, 0, ctx.gl.RGBA, c.width, c.height, 0, ctx.gl.RGBA, ctx.gl.UNSIGNED_BYTE, c);
   return _atlas[charset] = { tex, order, cols: COLS, rows: ROWS };
+}
+
+const pictures = new Map();
+/** Картинка для текстуры: раскодируется в стороне от главного потока, одна на все демо с тем же адресом. */
+export function fxPicture(src) {
+  const url = new URL(src, document.baseURI).href;
+  if (!pictures.has(url)) {
+    const plain = () => new Promise((ok, fail) => { const im = new Image(); im.decoding = "async"; im.onload = () => ok(im); im.onerror = fail; im.src = url; });
+    const p = "createImageBitmap" in window ? fetch(url).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.blob(); }).then(b => createImageBitmap(b)).catch(plain) : plain();
+    pictures.set(url, p); p.catch(() => pictures.delete(url));
+  }
+  return pictures.get(url);
 }
 
 /* ============================ захват контента ============================ */

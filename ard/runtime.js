@@ -29,7 +29,7 @@ export async function fillIcons(root = document) {
 export function setTheme(v) {
   v === "system" ? delete document.documentElement.dataset.theme : (document.documentElement.dataset.theme = v);
 }
-export function init() { fillIcons(); startGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); }
+export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); }
 // Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
-globalThis.AtomicRD = { startPageScrollbar, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, startAdaptiveCalendars };
+globalThis.AtomicRD = { startPageScrollbar, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, liquidVars, LIQUID_PRESETS, startAdaptiveCalendars };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

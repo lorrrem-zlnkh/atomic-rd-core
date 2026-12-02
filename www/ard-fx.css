@@ -197,3 +197,48 @@
 .ard-fx-stage--code { background: #fff; align-content: start; justify-items: center; gap: 18px; padding-top: 22px; }
 .ard-fx-code { margin: 0; padding: 0; background: none; font: 500 15px/1.75 var(--mono, ui-monospace, monospace); color: #16181d; }
 .ard-fx-code span { display: inline-block; width: 2.2em; margin-right: 1.2em; text-align: right; color: #b0b4bd; }
+
+/* ======================= Жидкое стекло ======================= */
+/* Материал для меню, кнопок, панелей поверх фото и цвета. Настройки — токены на :root или на любом предке;
+   изгиб у края добавляет js/liquid.js (Chromium), остальное — чистый CSS. Значения по умолчанию — стекло меню iOS. */
+:root {
+  --ard-liquid-depth: .6; --ard-liquid-bend: 2; --ard-liquid-dispersion: .6; --ard-liquid-zoom: 1;
+  --ard-liquid-blur: 12px; --ard-liquid-saturation: 1.5; --ard-liquid-tint: #282828; --ard-liquid-tint-opacity: 62%; --ard-liquid-rim: .13; --ard-liquid-ink: #ffffff; --ard-liquid-text-shadow: none;
+}
+:where(.ard-liquid) { position: relative; border-radius: var(--ard-r-lg); }
+.ard-liquid.ard-liquid.ard-liquid {
+  --ink: var(--ard-liquid-ink); --subtle: color-mix(in srgb, var(--ard-liquid-ink) 92%, transparent); --muted: color-mix(in srgb, var(--ard-liquid-ink) 66%, transparent);
+  --ard-hairline: color-mix(in srgb, var(--ard-liquid-ink) 18%, transparent);
+  color: var(--ard-liquid-ink); text-shadow: var(--ard-liquid-text-shadow); border: 0; isolation: isolate;
+  background: color-mix(in srgb, var(--ard-liquid-tint) var(--ard-liquid-tint-opacity), transparent);
+  /* !important: уровень стекла «Флет» снимает размытие со всех поверхностей, а это стекло включают явно, классом */
+  -webkit-backdrop-filter: blur(var(--ard-liquid-blur)) saturate(var(--ard-liquid-saturation)) !important;
+  backdrop-filter: var(--ard-liquid-filter,) blur(var(--ard-liquid-blur)) saturate(var(--ard-liquid-saturation)) !important;
+  box-shadow: inset 0 0 14px rgba(255, 255, 255, calc(var(--ard-liquid-rim) * .35)), 0 12px 40px rgba(0, 0, 0, .18);
+}
+/* Светлая кромка: ярче сверху слева, слабее снизу справа */
+.ard-liquid.ard-liquid.ard-liquid::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; padding: 1px; border-radius: inherit; pointer-events: none; opacity: calc(.25 + var(--ard-liquid-rim));
+  background: linear-gradient(135deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .28) 32%, rgba(255, 255, 255, .16) 64%, rgba(255, 255, 255, .7));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+button.ard-liquid:active { transform: scale(1.04); }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .ard-liquid.ard-liquid.ard-liquid { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--ard-liquid-tint); }
+}
+
+/* Сцена раздела: фото и стеклянный интерфейс на нём */
+.ard-liquid-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: 40px; border-radius: var(--ard-r-xl); overflow: hidden; background: #1b6fd6 center / cover no-repeat; }
+.ard-liquid-stage__col { display: grid; gap: 16px; justify-items: start; min-width: 0; }
+.ard-liquid-stage__row { display: flex; flex-wrap: wrap; gap: 12px; }
+.ard-liquid-stage__card { max-width: 340px; padding: 20px; border-radius: 28px; }
+.ard-liquid-stage__card p { margin: 6px 0 0; font-size: 14px; line-height: 20px; color: var(--subtle); }
+.ard-liquid-stage__btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 999px; font: 700 14px/1 var(--ard-font); cursor: pointer; transition: transform var(--ard-dur-short) var(--ard-ease-emphasized); }
+.ard-liquid-stage__btn--round { width: 48px; padding: 0; }
+.ard-liquid-stage__btn svg { width: 20px; height: 20px; }
+.ard-liquid-stage__lens { width: 132px; height: 132px; border-radius: 50%; }
+.ard-liquid-stage > .ard-menu { width: 240px; border-radius: 24px; }
+.ard-fx-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+@media (max-width: 720px) { .ard-liquid-stage { grid-template-columns: 1fr; padding: 20px; } .ard-liquid-stage > .ard-menu { width: 100%; max-width: none; } }
+@media (max-width: 560px) { .ard-fx-tools .ard-segmented { display: flex; width: 100%; } .ard-fx-tools .ard-segmented__button { flex: 1; min-width: 0; padding: 0 6px; font-size: 12px; } .ard-fx-tools > .btn { width: 100%; } }

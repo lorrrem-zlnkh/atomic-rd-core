@@ -92,7 +92,7 @@ function area(el) {
   const pinned = sheet && el.parentElement?.querySelector(':scope > .sheet-bar, :scope > .detail-bar');
   const allowed = !el.matches(BUTTON) && (!sheet || Boolean(pinned));
   if (!areaObservers.has(el) && 'ResizeObserver' in window) {
-    const observer = new ResizeObserver(queue);
+    const observer = new ResizeObserver(() => area(el));
     observer.observe(el);
     areaObservers.set(el, observer);
   }
@@ -112,30 +112,79 @@ function layers(el) {
   el.innerHTML = "<i></i><i></i><i></i><i></i>";
 }
 
+// Сначала все замеры, потом все записи: вперемешку каждый замер заставляет браузер заново считать раскладку
+function clip(list) {
+  const state = [...list].map(el => [el, !el.matches(BUTTON) && !el.closest(".btn, .icon-btn") && el.scrollWidth > el.clientWidth + 1]);
+  state.forEach(([el, on]) => { if (el.classList.contains("is-clipped") !== on) el.classList.toggle("is-clipped", on); });
+}
 export function updateFades(root = document) {
-  root.querySelectorAll(TEXT).forEach(el => el.classList.toggle("is-clipped", !el.matches(BUTTON) && !el.closest(".btn, .icon-btn") && el.scrollWidth > el.clientWidth + 1));
+  clip(root.querySelectorAll(TEXT));
   root.querySelectorAll(STRIPS).forEach(strip);
   root.querySelectorAll(AREAS).forEach(area);
   root.querySelectorAll(LAYERS).forEach(layers);
   root.querySelectorAll(SPARKS).forEach(sparks);
 }
+// Сам элемент и всё, внутри чего он лежит: от его размера зависят обрезка текста и края лент вокруг
+const ANY = [TEXT, STRIPS, AREAS].join(", ");
+function around(node) {
+  for (let el = node.closest(ANY); el; el = el.parentElement?.closest(ANY)) {
+    if (el.matches(TEXT)) clip([el]);
+    if (el.matches(STRIPS)) strip(el);
+    if (el.matches(AREAS)) area(el);
+  }
+  if (node.matches(LAYERS)) layers(node);
+  if (node.matches(SPARKS)) sparks(node);
+}
 
-let queued = false;
+/* Изменение на странице пересчитывает в ближайшем кадре только затронутый кусок. Весь документ проверяется один раз,
+   когда изменения стихли (и не реже раза в пять секунд, если не стихают), по частям в свободное время: соседи могли сдвинуться. Раньше полный перебор шёл
+   на каждое изменение — на большой странице это десятки миллисекунд на каждый шаг ползунка. */
+const touched = new Set(), inside = new Set();   // touched — пересчитать сам элемент и предков, inside — ещё и содержимое
+let queued = false, settle = 0, since = 0;
 // В фоновой вкладке requestAnimationFrame не вызывается — там пересчёт по таймеру
-const queue = () => {
-  if (queued) return; queued = true;
-  const run = () => { queued = false; updateFades(); };
-  document.hidden ? setTimeout(run, 50) : requestAnimationFrame(run);
-};
+const soon = run => document.hidden ? setTimeout(run, 50) : requestAnimationFrame(run);
+function flush() {
+  queued = false;
+  // скрытое не меряем: у него нет размеров, а когда его покажут, придёт новое изменение
+  const shown = el => el.isConnected && !el.closest("[hidden]"), deep = [...inside].filter(shown), self = [...touched].filter(shown);
+  inside.clear(); touched.clear();
+  if (deep.length > 60) return updateFades();
+  const roots = deep.filter(el => { for (let p = el.parentElement; p; p = p.parentElement) if (deep.includes(p)) return false; return true; });
+  roots.forEach(updateFades);
+  new Set([...roots, ...self]).forEach(around);
+}
+const PASSES = [() => clip(document.querySelectorAll(TEXT)), () => document.querySelectorAll(STRIPS).forEach(strip), () => document.querySelectorAll(AREAS).forEach(area),
+  () => { document.querySelectorAll(LAYERS).forEach(layers); document.querySelectorAll(SPARKS).forEach(sparks); }];
+const idle = run => "requestIdleCallback" in window ? requestIdleCallback(run, { timeout: 500 }) : setTimeout(run, 16);
+function pass(i) { if (!i) since = 0; PASSES[i](); if (i + 1 < PASSES.length) idle(() => pass(i + 1)); }
+function later() {
+  const now = performance.now();
+  since ||= now;
+  clearTimeout(settle);
+  settle = setTimeout(() => idle(() => pass(0)), Math.max(0, Math.min(200, since + 5000 - now)));
+}
+const queue = () => { inside.add(document.body); if (!queued) { queued = true; soon(flush); } };
+function changed(records) {
+  for (const r of records) {
+    const el = r.target;
+    if (r.type === "attributes") inside.add(el);
+    else {
+      touched.add(el);
+      r.addedNodes.forEach(n => { if (n.nodeType === 1) inside.add(n); });
+    }
+  }
+  if (!queued) { queued = true; soon(flush); }
+  later();
+}
 
 export function startFades() {
   // Слабое устройство — без размытия, только прозрачность
   const nav = navigator;
   if ((nav.hardwareConcurrency && nav.hardwareConcurrency <= 2) || (nav.deviceMemory && nav.deviceMemory <= 2)) document.documentElement.classList.add("ard-lite");
   updateFades();
-  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "open", "aria-pressed", "aria-selected", "aria-expanded"] });
+  new MutationObserver(changed).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "open", "aria-pressed", "aria-selected", "aria-expanded"] });
   addEventListener("resize", queue, { passive: true });
-  document.addEventListener("load", queue, true);
+  document.addEventListener("load", e => { if (e.target instanceof Element) { touched.add(e.target); if (!queued) { queued = true; soon(flush); } later(); } }, true);
   document.addEventListener("visibilitychange", queue);
   document.addEventListener("scroll", e => {
     const t = e.target;
