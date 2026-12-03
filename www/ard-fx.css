@@ -200,11 +200,7 @@
 
 /* ======================= Жидкое стекло ======================= */
 /* Материал для меню, кнопок, панелей поверх фото и цвета. Настройки — токены на :root или на любом предке;
-   изгиб у края добавляет js/liquid.js (Chromium), остальное — чистый CSS. Значения по умолчанию — стекло меню iOS. */
-:root {
-  --ard-liquid-depth: .6; --ard-liquid-bend: 2; --ard-liquid-dispersion: .6; --ard-liquid-zoom: 1;
-  --ard-liquid-blur: 12px; --ard-liquid-saturation: 1.5; --ard-liquid-tint: #282828; --ard-liquid-tint-opacity: 62%; --ard-liquid-rim: .13; --ard-liquid-ink: #ffffff; --ard-liquid-text-shadow: none;
-}
+   изгиб у края добавляет js/liquid.js (Chromium), остальное — чистый CSS. Значения по умолчанию и готовые стили — в ard-glass.css. */
 :where(.ard-liquid) { position: relative; border-radius: var(--ard-r-lg); }
 .ard-liquid.ard-liquid.ard-liquid {
   --ink: var(--ard-liquid-ink); --subtle: color-mix(in srgb, var(--ard-liquid-ink) 92%, transparent); --muted: color-mix(in srgb, var(--ard-liquid-ink) 66%, transparent);

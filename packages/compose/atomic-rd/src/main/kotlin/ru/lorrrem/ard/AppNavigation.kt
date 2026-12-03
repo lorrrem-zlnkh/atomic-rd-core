@@ -158,12 +158,13 @@ fun ArdTopAppBar(
     }
 }
 
-/** Нижняя панель действий — `.ard-bottombar`: до четырёх иконок слева и тёмная плавающая кнопка справа; вместе с нижней навигацией не ставится. */
+/** Нижняя панель действий — `.ard-bottombar-row`: стеклянная капсула 56 до четырёх иконок и отдельная круглая кнопка той же высоты;
+ *  вместе с нижней навигацией не ставится. */
 @Composable
 fun ArdBottomAppBar(modifier: Modifier = Modifier, fabIcon: String? = null, fabLabel: String? = null, onFab: (() -> Unit)? = null, actions: @Composable () -> Unit) {
-    Row(modifier.fillMaxWidth().ardGlass(strong = true, radius = 0.dp).navigationBarsPadding().height(80.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
-        if (fabIcon != null && onFab != null) ArdFab(fabIcon, onFab, contentDescription = fabLabel)
+    Row(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 10.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).height(56.dp).ardGlass(strong = true, radius = ArdTokens.Radius.full).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
+        if (fabIcon != null && onFab != null) ArdFab(fabIcon, onFab, contentDescription = fabLabel, round = true)
     }
 }
 

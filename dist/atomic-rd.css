@@ -1,4 +1,4 @@
-/* Atomic RD 26.3.17.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
+/* Atomic RD 26.3.20.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
 /* Atomic RD — общие токены и компоненты. Продуктовые композиции: ui-kit/products/. */
 :root {
   color-scheme: light;
@@ -365,7 +365,7 @@ p { margin: 0; }
   --glass-card: rgba(255, 255, 255, .5);
   --glass-card-border: rgba(255, 255, 255, .72);
   --glass-field: rgba(20, 20, 20, .05);
-  --seg-on: var(--glass-card); --seg-on-border: var(--glass-card-border);
+  --seg-on: rgba(255, 255, 255, .55); --seg-on-border: rgba(255, 255, 255, .4);
   --blob-1: rgba(198, 240, 78, .35);
   --blob-2: rgba(91, 123, 255, .18);
   --blob-3: rgba(255, 90, 44, .12);
@@ -403,7 +403,7 @@ p { margin: 0; }
 .list .row + .row, .list-group-head + .row { border-top-color: var(--glass-card-border); }
 .hero { background: color-mix(in srgb, #141414 88%, var(--bg)); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid rgba(255,255,255,.08); }
 
-.seg { background: var(--glass-field); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.seg { background: var(--glass-field); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 /* Выбранная пилюля: в тёмной теме заметно светлее дорожки */
 .seg button[aria-pressed="true"] { background: var(--seg-on); box-shadow: 0 1px 6px rgba(20,20,20,.12), inset 0 0 0 1px var(--seg-on-border); }
 .field input:not([type="checkbox"]):not([type="file"]), .field select, .field textarea, .input { background: var(--glass-field); }
@@ -522,7 +522,7 @@ select.gsel-native { position: absolute !important; left: 0; top: 0; width: 1px 
 .gsel-menu {
   position: fixed; z-index: 1000; overflow-y: auto; padding: 6px; border-radius: var(--ard-r-lg);
   background: var(--glass); border: 1px solid var(--glass-card-border);
-  -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
   box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-card-border);
   opacity: 0; transform: translateY(-4px) scale(.98); transform-origin: top center; transition: opacity .14s, transform .14s;
   scrollbar-width: thin;
@@ -690,7 +690,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 .toast {
   background: rgba(12, 12, 12, .88) !important; color: #F4F4F1 !important; border-radius: 20px;
   border: 1px solid rgba(255, 255, 255, .12) !important; box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
   width: max-content;
 }
 @media (hover: hover) { [data-tip]::after { background: rgba(12, 12, 12, .92); border: 1px solid rgba(255, 255, 255, .1); } }
@@ -916,9 +916,9 @@ body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { transl
    Итоговые значения app/www/styles.css Suyber 4e09349 для элементов системы: стекло, окно, поиск, фейды, поля, бейдж, тост,
    карточка. Прежний каркас .nav вынесен в ui-kit/products/showcase.css. Собрано сверкой (docs/сверка-эталон-suyber.md); поздний слой перекрывает прежние правила основ.
    Исключение по решению владельца — ниже: лимонные иконки в круглых кнопках. */
-:root { --glass: rgba(255, 255, 255, .62); --glass-strong: rgba(255, 255, 255, .86); --glass-border: rgba(255, 255, 255, .75); --glass-edge: rgba(20, 20, 20, .08); --glass-shadow: 0 10px 40px rgba(20, 20, 20, .12), 0 1px 2px rgba(20, 20, 20, .06); --glass-card: rgba(255, 255, 255, .55); --glass-card-border: rgba(255, 255, 255, .4); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .3); --glass-blur: blur(18px) saturate(170%); }
-:root[data-theme="dark"] { --glass: rgba(34, 34, 31, .58); --glass-strong: rgba(30, 30, 28, .9); --glass-border: rgba(255, 255, 255, .2); --glass-shadow: 0 10px 40px rgba(0, 0, 0, .5); --glass-card: rgba(38, 38, 35, .5); --glass-card-border: rgba(255, 255, 255, .17); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .08); }
-.glass { -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-border); }
+:root { --glass: rgba(255, 255, 255, .62); --glass-strong: rgba(255, 255, 255, .86); --glass-border: rgba(255, 255, 255, .75); --glass-edge: rgba(20, 20, 20, .08); --glass-shadow: 0 10px 40px rgba(20, 20, 20, .12), 0 1px 2px rgba(20, 20, 20, .06); --glass-card: rgba(255, 255, 255, .6); --glass-card-border: rgba(255, 255, 255, .4); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .3); --glass-blur: blur(16px) saturate(150%); }
+:root[data-theme="dark"] { --glass: rgba(38, 38, 35, .62); --glass-strong: rgba(38, 38, 35, .86); --glass-border: rgba(255, 255, 255, .2); --glass-shadow: 0 10px 40px rgba(0, 0, 0, .5); --glass-card: rgba(38, 38, 35, .6); --glass-card-border: rgba(255, 255, 255, .17); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .08); }
+.glass { -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-border); }
 
 .chip { border-radius: 12px; box-sizing: border-box; }
 
@@ -926,11 +926,11 @@ body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { transl
 .row-fields.amount { grid-template-columns: minmax(0, 1fr) 104px; }
 .row-fields.period { grid-template-columns: 88px minmax(0, 1fr); }
 .scrim { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-.sheet { left: 0; right: 0; bottom: 0; border-radius: 28px 28px 0 0; padding: 8px 20px calc(24px + var(--safe-b)); background: var(--glass-card); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); border-bottom: 0; }
+.sheet { left: 0; right: 0; bottom: 0; border-radius: 28px 28px 0 0; padding: 8px 20px calc(24px + var(--safe-b)); background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); border-bottom: 0; }
 .sheet .grab { border-radius: 3px; }
 .toast-action { border-radius: 12px; }
 
-.icon-btn.glass { background: var(--glass-card); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); }
+.icon-btn.glass { background: var(--glass-card); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); }
 .card { -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); }
 .list { -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); }
 
@@ -970,7 +970,7 @@ html.kb-open .spot-bar { padding-bottom: 10px; }
 .sheet .btn.block.text:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --glass: rgba(34, 34, 31, .58); --glass-strong: rgba(30, 30, 28, .9); --glass-border: rgba(255, 255, 255, .2); --glass-shadow: 0 10px 40px rgba(0, 0, 0, .5); --glass-card: rgba(38, 38, 35, .5); --glass-card-border: rgba(255, 255, 255, .17); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .08); }
+  :root:not([data-theme="light"]) { --glass: rgba(38, 38, 35, .62); --glass-strong: rgba(38, 38, 35, .86); --glass-border: rgba(255, 255, 255, .2); --glass-shadow: 0 10px 40px rgba(0, 0, 0, .5); --glass-card: rgba(38, 38, 35, .6); --glass-card-border: rgba(255, 255, 255, .17); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .08); }
 }
 
 @media (max-width: 380px) {
@@ -1030,7 +1030,7 @@ html.kb-open .spot-bar { padding-bottom: 10px; }
 :root[data-theme="dark"] { --nav-bg: rgba(34, 34, 31, .58); }
 
 /* Without blur, glass surfaces are opaque, including custom themes. */
-:is(html.glass-nav, html.glass-none) {
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) {
   --glass: var(--card) !important;
   --glass-strong: var(--card) !important;
   --glass-card: var(--card) !important;
@@ -1040,36 +1040,36 @@ html.kb-open .spot-bar { padding-bottom: 10px; }
   --glass-blur-strong: none !important;
 }
 /* Размытие выключается везде, включая захардкоженные значения и края-фейды */
-:is(html.glass-nav, html.glass-none) *, :is(html.glass-nav, html.glass-none) *::before, :is(html.glass-nav, html.glass-none) *::after {
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) *, html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) *::before, html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) *::after {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
 /* Листы и выпадающие меню — непрозрачные */
-:is(html.glass-nav, html.glass-none) :is(.sheet, .gsel-menu) { background: var(--glass-strong); }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.sheet, .gsel-menu) { background: var(--glass-strong); }
 /* Уровень nav: полупрозрачность и размытие остаются только у навигации */
-html.glass-nav :is(.ard-section-nav, .ard-navbar, .ard-bottombar, .ard-rail) {
+html:is(.glass-nav, [data-glass="nav"]) :is(.ard-section-nav, .ard-navbar, .ard-bottombar, .ard-rail) {
   background: var(--nav-bg);
   -webkit-backdrop-filter: var(--nav-blur) !important;
   backdrop-filter: var(--nav-blur) !important;
 }
 
 /* No blur: modal separation remains visible; floating surfaces cover content. */
-:is(html.glass-nav, html.glass-none) :is(.spot, .spot::after) { background: var(--scrim); }
-:is(html.glass-nav, html.glass-none) :is(.toast, .ard-snackbar) { background: #0c0c0c !important; }
-:is(html.glass-nav, html.glass-none) .hero { background: #141414; }
-:is(html.glass-nav, html.glass-none) :is(.ard-svc-sectabs, .ard-svc-tabgrid) { background: var(--bg); }
-:is(html.glass-nav, html.glass-none) .ard-media-shorts__ic { background: #3a3a37; }
-:is(html.glass-nav, html.glass-none) .ard-gcall-tile__name { background: var(--ard-call-bg); }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.spot, .spot::after) { background: var(--scrim); }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.toast, .ard-snackbar) { background: #0c0c0c !important; }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .hero { background: #141414; }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.ard-svc-sectabs, .ard-svc-tabgrid) { background: var(--bg); }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-media-shorts__ic { background: #3a3a37; }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-gcall-tile__name { background: var(--ard-call-bg); }
 
 /* Dismiss controls use the neutral surface of the current theme. */
 .icon-btn.ard-close, .spot-close { background: var(--card); color: var(--ink); border: 1px solid var(--line-soft); border-radius: 50%; }
 .icon-btn.ard-close > :is(svg, .lucide), .spot-close > :is(svg, .lucide) { color: inherit; }
 
 /* Overlay effects follow the system setting; content is never blurred. */
-html.glass-none .spot, html.glass-none.kb-open .spot::after { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--scrim); }
-html.glass-none .spot :is(.spot-field, .spot-close, .list, .bubble) { background: var(--card); }
+html:is(.glass-none, [data-glass="none"]) .spot, html:is(.glass-none, [data-glass="none"]).kb-open .spot::after { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--scrim); }
+html:is(.glass-none, [data-glass="none"]) .spot :is(.spot-field, .spot-close, .list, .bubble) { background: var(--card); }
 .btn.ghost { border-color: var(--glass-border); }
-:is(html.glass-nav, html.glass-none) .btn.ghost { border-color: var(--control-edge); box-shadow: none; }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .btn.ghost { border-color: var(--control-edge); box-shadow: none; }
 
 .toast-loading .ard-swifts { width: 20px; height: 20px; fill: currentColor; stroke: none; animation-duration: 1.6s; }
 
@@ -1085,9 +1085,9 @@ html.glass-none .spot :is(.spot-field, .spot-close, .list, .bubble) { background
   --ard-card-blur: none;
 }
 [data-card-style="glass"] {
-  --ard-card-background: color-mix(in srgb, var(--card) 86%, transparent);
+  --ard-card-background: var(--glass-strong);
   --ard-card-border: var(--line);
-  --ard-card-blur: var(--glass-blur);
+  --ard-card-blur: var(--glass-blur-strong);
 }
 :is(.card, .list) {
   background: var(--ard-card-background);
@@ -1104,7 +1104,7 @@ img.ard-avatar-loading {
 }
 @media (prefers-reduced-motion: reduce) { img.ard-avatar-loading { animation: none; } }
 /* Disabling material effects also makes explicit glass cards opaque. */
-html:is(.glass-none, .glass-nav) [data-card-style="glass"] {
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) [data-card-style="glass"] {
   --ard-card-background: var(--card);
   --ard-card-blur: none;
 }
@@ -1227,6 +1227,11 @@ html:is(.glass-none, .glass-nav) [data-card-style="glass"] {
   mask-image: linear-gradient(transparent, #000 var(--ft, 0px), #000 calc(100% - var(--fb, 0px)), transparent);
 }
 .sheet > :is(.sheet-bar, .detail-bar) { z-index: 3; -webkit-mask-image: none; mask-image: none; }
+/* Сплошной край окна: нижние действия — отдельной строкой под содержимым, оно прокручивается над ней и не растворяется.
+   data-sheet-edge="solid" — на самом окне или на любом предке, хоть на <html>: тогда так выглядят все окна продукта. Без атрибута — прежний край. */
+:is([data-sheet-edge="solid"].sheet, [data-sheet-edge="solid"] .sheet) > :is(.sheet-bar, .detail-bar) { position: static; order: 1; flex: none; padding: 16px 0 0; pointer-events: auto; }
+:is([data-sheet-edge="solid"].sheet, [data-sheet-edge="solid"] .sheet) > .sheet-body { --fb: 0px !important; padding-bottom: 4px; }
+:is([data-sheet-edge="solid"].ard-sidesheet, [data-sheet-edge="solid"] .ard-sidesheet) > .ard-sidesheet__body { padding-bottom: 20px; -webkit-mask-image: linear-gradient(transparent, #000 24px); mask-image: linear-gradient(transparent, #000 24px); }
 /* Край с размытием — компонент .ard-edge-fade (--top / --bottom; старые имена .ard-fade-top / .ard-fade-bottom).
    Под закреплённой шапкой и над нижней панелью: содержимое растворяется, размытие нарастает к краю.
    Размытие — четыре полосы 2/4/8/16px БЕЗ маски: WebKit (iOS) не ослабляет backdrop-filter маской, и мягкость
@@ -1730,9 +1735,9 @@ button.ard-status { cursor: pointer; font-family: inherit; }
   --ard-field-blur: none;
 }
 [data-field-style="glass"] {
-  --ard-field-background: color-mix(in srgb, var(--card) 86%, transparent);
+  --ard-field-background: color-mix(in srgb, var(--card) calc(56% + var(--ard-liquid-tint-opacity, 60%) * .5), transparent);   /* поле держит цвет темы при любом тоне стекла: в нём текст страницы */
   --ard-field-border: var(--control-edge);
-  --ard-field-blur: blur(24px) saturate(170%);
+  --ard-field-blur: var(--glass-blur);
 }
 html:root :is(.field input:not([type="checkbox"]):not([type="file"]):not([type="range"]), .field textarea, .field select, .gsel, .input, .ard-form-field__control, .ard-input-group, .ard-combobox__control, .ard-searchbar__bar, .ard-otp__cell) {
   background: var(--ard-field-background);
@@ -1748,24 +1753,102 @@ html:root :is(.field input:not([type="checkbox"]):not([type="file"]):not([type="
   backdrop-filter: var(--ard-card-blur);
 }
 
-/* A focus indicator must survive the material highlight and theme overrides. */
+/* Фокус поля: кольцо акцента вплотную и тёмная рамка внутри (решение 03.12.2026). Лимон на белом сам по себе почти не виден
+   (1,3:1), его держит рамка. У поля с ошибкой рамка остаётся красной: --ard-field-focus-border. Кольцо — outline: его не обрезает
+   overflow поля и не снимает режим контрастных цветов. */
 html:root :is(.field input:not([type="checkbox"]):not([type="file"]), .field textarea, .field select, .gsel, .input, .ard-form-field__control, .ard-otp__cell):focus-visible,
 html:root :is(.ard-input-group, .ard-searchbar__bar, .ard-acc-search, .ard-acc-convs__search):has(input:focus-visible) {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--card);
+  outline: 3px solid var(--accent);
+  outline-offset: 0;
+  border-color: var(--ard-field-focus-border, var(--ink));
+  box-shadow: none;
 }
+:is(.ard-form-field--invalid, [aria-invalid="true"]) { --ard-field-focus-border: var(--warn); }
+
+/* Фокус кнопок: то же кольцо, что --ard-focus-ring (зазор 2, акцент 2), но обводкой. Кольцо тенью у .btn, .icon-btn.glass,
+   выбранной вкладки, переключателя и дня диапазона перебивала их собственная тень, и с клавиатуры фокус не был виден. */
+html:root :is(.btn, .icon-btn, .ard-tabs__tab, .ard-toggle, .ard-calendar__day):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Swipe rows keep content legible while revealing the deletion surface. */
 .ard-swipe__row { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
 .ard-swipe--dragging .ard-swipe__row { transition: none; cursor: grabbing; }
 :is(.ard-swipe--dragging, .ard-swipe--open) .ard-swipe__row { background: color-mix(in srgb, var(--card) 76%, transparent); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
-html:is(.glass-none, .glass-nav) :is(.ard-swipe--dragging, .ard-swipe--open) .ard-swipe__row { background: var(--card); }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.ard-swipe--dragging, .ard-swipe--open) .ard-swipe__row { background: var(--card); }
 button.ard-swipe__under { border: 0; cursor: pointer; }
 
 :where(img.ard-media-loading) { border-radius: var(--ard-media-radius, var(--ard-r-md, 14px)); }
 img.ard-media-loading { background: linear-gradient(90deg, var(--line-soft) 25%, var(--card) 50%, var(--line-soft) 75%); background-size: 200% 100%; animation: ard-shimmer 1.4s linear infinite; color: transparent; }
 @media (prefers-reduced-motion: reduce) { img.ard-media-loading, .ard-skeleton { animation: none; } }
+
+/* ======================= Стиль стекла системы (03.12.2026) =======================
+   Один источник на всё стекло: меню, окна, навигацию, поповеры, панели, таблицы, плавающие кнопки и класс .ard-liquid.
+   Готовый стиль — атрибут на <html>, хватает одного CSS:
+     без атрибута — «Молочное»; data-glass-style="smoke" — «Дымчатое», тёмное в обеих темах; "clear" — прозрачное; "lens" — линза.
+   Своё стекло — токены --ard-liquid-* или AtomicRD.setGlassStyle({…}). Скрипт добавляет изгиб у края плавающих поверхностей (js/liquid.js).
+   Уровень «Флет» (data-glass="none") выключает стекло целиком, карточки содержимого сплошные и так: data-card-style="glass" включает им стекло. */
+/* Фильтр изгиба свой у каждой поверхности: по наследству вложенная взяла бы чужой, не своего размера */
+@property --ard-liquid-filter { syntax: "*"; inherits: false; }
+:root {
+  --ard-liquid-base: #ffffff; --ard-liquid-base-ink: #141414;
+  --ard-liquid-depth: .6; --ard-liquid-bend: 2; --ard-liquid-dispersion: .6; --ard-liquid-zoom: 1;
+  --ard-liquid-blur: 16px; --ard-liquid-saturation: 1.5; --ard-liquid-tint: var(--ard-liquid-base); --ard-liquid-tint-opacity: 60%;
+  --ard-liquid-solid: var(--ard-liquid-tint); --ard-liquid-rim: .3; --ard-liquid-ink: var(--ard-liquid-base-ink); --ard-liquid-text-shadow: none;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ard-liquid-base: #262623; --ard-liquid-base-ink: #F4F4F1; } }
+:root[data-theme="dark"] { --ard-liquid-base: #262623; --ard-liquid-base-ink: #F4F4F1; }
+html[data-glass-style="smoke"] { --ard-liquid-blur: 12px; --ard-liquid-tint: #282828; --ard-liquid-tint-opacity: 62%; --ard-liquid-rim: .13; --ard-liquid-ink: #ffffff; }
+html[data-glass-style="clear"] { --ard-liquid-blur: .5px; --ard-liquid-tint-opacity: 14%; --ard-liquid-ink: #ffffff; --ard-liquid-text-shadow: 0 0 1px rgba(0, 0, 0, .35), 0 1px 10px rgba(0, 0, 0, .6); }
+html[data-glass-style="lens"] { --ard-liquid-depth: .55; --ard-liquid-bend: 1.7; --ard-liquid-dispersion: 1.4; --ard-liquid-zoom: 1.29; --ard-liquid-blur: 0px; --ard-liquid-saturation: 1; --ard-liquid-tint-opacity: 3%;
+  --ard-liquid-rim: .8; --ard-liquid-ink: #ffffff; --ard-liquid-text-shadow: 0 0 1px rgba(0, 0, 0, .35), 0 1px 10px rgba(0, 0, 0, .6); }
+
+/* Токены стекла системы — из стиля. Поверхности в потоке берут плотность стиля как есть; навигация и окна держат минимум,
+   иначе на «Прозрачном» и «Линзе» текст меню смешался бы со страницей под ним. Чем прозрачнее стекло, тем заметнее его край.
+   Значения styles.css — «Молочное» и запас для старых браузеров. */
+@supports (color: color-mix(in srgb, red calc(10% + 5%), blue)) {
+  /* Вес селекторов — как у тех же токенов в styles.css: свой :root { --glass-card: … } продукта после системы по-прежнему сильнее */
+  :root, :root[data-theme="dark"] {
+    --glass-card: color-mix(in srgb, var(--ard-liquid-tint) var(--ard-liquid-tint-opacity), transparent);
+    --glass: color-mix(in srgb, var(--ard-liquid-solid) max(35%, calc(var(--ard-liquid-tint-opacity) + 2%)), transparent);
+    --glass-strong: color-mix(in srgb, var(--ard-liquid-solid) calc(56% + var(--ard-liquid-tint-opacity) * .5), transparent);
+    --nav-bg: var(--glass);
+    --glass-blur: blur(var(--ard-liquid-blur)) saturate(var(--ard-liquid-saturation));
+    --glass-blur-strong: blur(max(10px, calc(var(--ard-liquid-blur) * 1.5))) saturate(var(--ard-liquid-saturation));
+    --nav-blur: var(--glass-blur-strong);
+  }
+  :root {
+    --glass-border: rgb(255 255 255 / calc(.55 + var(--ard-liquid-rim) * .65));
+    --glass-card-border: rgb(255 255 255 / calc(.25 + var(--ard-liquid-rim) * .5));
+    --glass-hl: inset 0 1px 0 rgb(255 255 255 / var(--ard-liquid-rim)), inset 0 0 0 1px color-mix(in srgb, #141414 calc((60% - var(--ard-liquid-tint-opacity)) * .16), transparent);
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --glass-card: color-mix(in srgb, var(--ard-liquid-tint) var(--ard-liquid-tint-opacity), transparent);
+    --glass: color-mix(in srgb, var(--ard-liquid-solid) max(35%, calc(var(--ard-liquid-tint-opacity) + 2%)), transparent);
+    --glass-strong: color-mix(in srgb, var(--ard-liquid-solid) calc(56% + var(--ard-liquid-tint-opacity) * .5), transparent);
+    --nav-bg: var(--glass);
+    --glass-blur: blur(var(--ard-liquid-blur)) saturate(var(--ard-liquid-saturation));
+    --glass-blur-strong: blur(max(10px, calc(var(--ard-liquid-blur) * 1.5))) saturate(var(--ard-liquid-saturation));
+    --nav-blur: var(--glass-blur-strong);
+  } }
+  /* Тёмное стекло в светлой теме и светлое в тёмной: просвечивает чужая яркость, и приглушённый текст бледнеет — держим его плотнее */
+  :root:is([data-glass-tone], [data-glass-style="smoke"]) {
+    --glass-card: color-mix(in srgb, var(--ard-liquid-tint) max(var(--ard-liquid-tint-opacity), 86%), transparent);
+    --glass: color-mix(in srgb, var(--ard-liquid-solid) max(var(--ard-liquid-tint-opacity), 88%), transparent);
+    --glass-border: rgb(255 255 255 / .16); --glass-card-border: rgb(255 255 255 / .12); --glass-hl: inset 0 1px 0 rgb(255 255 255 / .1);
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --glass-border: rgb(255 255 255 / calc(.05 + var(--ard-liquid-rim) * .5)); --glass-card-border: rgb(255 255 255 / calc(.02 + var(--ard-liquid-rim) * .5)); --glass-hl: inset 0 1px 0 rgb(255 255 255 / calc(var(--ard-liquid-rim) * .27)); } }
+  :root[data-theme="dark"] { --glass-border: rgb(255 255 255 / calc(.05 + var(--ard-liquid-rim) * .5)); --glass-card-border: rgb(255 255 255 / calc(.02 + var(--ard-liquid-rim) * .5)); --glass-hl: inset 0 1px 0 rgb(255 255 255 / calc(var(--ard-liquid-rim) * .27)); }
+}
+
+/* Острова: стекло темнее темы («Меню» в светлой) или светлее её. Внутри такой поверхности — токены противоположной темы, иначе
+   тёмный текст лёг бы на тёмное стекло. Тон ставит data-glass-style="smoke" или скрипт (data-glass-tone). */
+/* auto:islands — tools/glass-islands.py, руками не править */
+/* Поверхностей: 53, токенов: 63 */
+html:is([data-glass-tone="dark"], [data-glass-style="smoke"]:not([data-glass-tone])):not(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.glass, .sheet, .icon-btn.glass, .gsel-menu, .spot-group .list, .spot-hint .bubble, .spot-field, .spot-close, .dialog, .ard-skeleton, .ard-pagination__link--active, .ard-popover, .ard-command, .ard-sidesheet, .ard-menu, .ard-navmenu__panel, .ard-hovercard__card, .ard-rich-tooltip, .ard-combobox__listbox, .ard-searchbar__bar, .ard-searchbar__view, .ard-toaster__toast, .ard-dropdown__content:not(.ard-menu), .ard-calendar, .ard-timepicker, .ard-chart, .ard-datatable, .ard-tree, .ard-resizable, .ard-scroll-area, .ard-rail, .ard-menubar, .ard-navbar, .ard-section-nav, .ard-appbar--scrolled, .ard-appbar--glass, .ard-bottombar, .ard-navdrawer, .ard-navdrawer:not(.ard-navdrawer--standalone), .ard-fab--glass, .ard-icon-button--header, .ard-carousel__label, .ard-carousel__count, .ard-resizable__grip, .ard-drawer, .ard-chip--elevated, .ard-aspect__label, .ard-informer--glass, .ard-board__grip, .ard-maint-bar, .ard-adaptive-calendar__panel, [data-card-style="glass"]:is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event), [data-card-style="glass"] :is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event)) { color-scheme: dark; --bg: #0E0E0E; --card: #191917; --field: #242421; --ink: #EDEDED; --subtle: #D6D6D0; --muted: #BDBDB6; --line: rgba(255, 255, 255, .22); --line-soft: rgba(255, 255, 255, .12); --control-border-flat: color-mix(in srgb, var(--ink) 30%, transparent); --control-border: var(--glass-card-border); --control-edge: #656562; --control-edge-highlight: rgba(255, 255, 255, .24); --control-fill-safe: rgba(25, 25, 23, .88); --accent-band: rgba(198, 240, 78, .16); --plus: #C6F04E; --hero-bg: #1E1E1B; --hero-text: #EDEDED; --hero-muted: #8A8A85; --warn: #FF7A52; --warn-bg: rgba(255, 90, 44, .16); --ok: #A9D62F; --glass-border: rgba(255, 255, 255, .2); --glass-edge: rgba(0, 0, 0, .4); --glass-shadow: 0 10px 40px rgba(0, 0, 0, .5); --scrim: rgba(0, 0, 0, .5); --c-tel: #5B7BFF; --c-bank: #B7B7B1; --c-web: #7F9477; --c-other: #7A7A75; --c-tax: #A58CFF; --c-reserve: #4FC3A1; --glass-card-border: rgba(255, 255, 255, .17); --glass-field: rgba(255, 255, 255, .06); --seg-on: rgba(255, 255, 255, .17); --seg-on-border: rgba(255, 255, 255, .16); --blob-1: rgba(198, 240, 78, .14); --blob-2: rgba(91, 123, 255, .16); --blob-3: rgba(255, 90, 44, .08); --biz-work: #A3B56E; --biz-tel: #7488CC; --biz-media: #C98067; --biz-tax: #9489C4; --biz-reserve: #6BA895; --biz-home: #BE9A68; --biz-charity: #C47D93; --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .08); --ctl: #62625C; --ctl-fg: #F2F2EE; --ctl-border: rgba(255, 255, 255, .22); --ctl-on: #6B6B64; --segment-selected: #6B6B64; --segment-selected-fg: #FFFFFF; --ard-card-background: var(--card); --ard-card-border: var(--line); --ard-elev-1: var(--glass-field); --ard-focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); --ard-edge-fade-top: linear-gradient(color-mix(in srgb, var(--bg) 100.0%, transparent) calc(100% * 0.000), color-mix(in srgb, var(--bg) 95.7%, transparent) calc(100% * 0.125), color-mix(in srgb, var(--bg) 84.4%, transparent) calc(100% * 0.250), color-mix(in srgb, var(--bg) 68.4%, transparent) calc(100% * 0.375), color-mix(in srgb, var(--bg) 50.0%, transparent) calc(100% * 0.500), color-mix(in srgb, var(--bg) 31.6%, transparent) calc(100% * 0.625), color-mix(in srgb, var(--bg) 15.6%, transparent) calc(100% * 0.750), color-mix(in srgb, var(--bg) 4.3%, transparent) calc(100% * 0.875), color-mix(in srgb, var(--bg) 0.0%, transparent) calc(100% * 1.000)); --ard-edge-fade-bottom: linear-gradient(color-mix(in srgb, var(--bg) 0.0%, transparent) calc(100% * 0.000), color-mix(in srgb, var(--bg) 4.3%, transparent) calc(100% * 0.125), color-mix(in srgb, var(--bg) 15.6%, transparent) calc(100% * 0.250), color-mix(in srgb, var(--bg) 31.6%, transparent) calc(100% * 0.375), color-mix(in srgb, var(--bg) 50.0%, transparent) calc(100% * 0.500), color-mix(in srgb, var(--bg) 68.4%, transparent) calc(100% * 0.625), color-mix(in srgb, var(--bg) 84.4%, transparent) calc(100% * 0.750), color-mix(in srgb, var(--bg) 95.7%, transparent) calc(100% * 0.875), color-mix(in srgb, var(--bg) 100.0%, transparent) calc(100% * 1.000)); --ard-field-background: var(--card); --ard-field-border: var(--control-edge); --ard-hairline: color-mix(in srgb, var(--ink) 10%, transparent); --ard-scrollbar-color: color-mix(in srgb, var(--ink) 32%, transparent); --ard-scrollbar-active-color: color-mix(in srgb, var(--ink) 50%, transparent); }
+:where(html:is([data-glass-tone="dark"], [data-glass-style="smoke"]:not([data-glass-tone])):not(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.glass, .sheet, .icon-btn.glass, .gsel-menu, .spot-group .list, .spot-hint .bubble, .spot-field, .spot-close, .dialog, .ard-skeleton, .ard-pagination__link--active, .ard-popover, .ard-command, .ard-sidesheet, .ard-menu, .ard-navmenu__panel, .ard-hovercard__card, .ard-rich-tooltip, .ard-combobox__listbox, .ard-searchbar__bar, .ard-searchbar__view, .ard-toaster__toast, .ard-dropdown__content:not(.ard-menu), .ard-calendar, .ard-timepicker, .ard-chart, .ard-datatable, .ard-tree, .ard-resizable, .ard-scroll-area, .ard-rail, .ard-menubar, .ard-navbar, .ard-section-nav, .ard-appbar--scrolled, .ard-appbar--glass, .ard-bottombar, .ard-navdrawer, .ard-navdrawer:not(.ard-navdrawer--standalone), .ard-fab--glass, .ard-icon-button--header, .ard-carousel__label, .ard-carousel__count, .ard-resizable__grip, .ard-drawer, .ard-chip--elevated, .ard-aspect__label, .ard-informer--glass, .ard-board__grip, .ard-maint-bar, .ard-adaptive-calendar__panel, [data-card-style="glass"]:is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event), [data-card-style="glass"] :is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event))) { color: var(--ink); }
+:root:root:root:is([data-glass-tone="dark"], [data-glass-style="smoke"]:not([data-glass-tone])):not([data-theme="dark"]) :is(.btn.danger) { --warn: #C33A16; }
+html:is([data-glass-tone="light"]):not(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.glass, .sheet, .icon-btn.glass, .gsel-menu, .spot-group .list, .spot-hint .bubble, .spot-field, .spot-close, .dialog, .ard-skeleton, .ard-pagination__link--active, .ard-popover, .ard-command, .ard-sidesheet, .ard-menu, .ard-navmenu__panel, .ard-hovercard__card, .ard-rich-tooltip, .ard-combobox__listbox, .ard-searchbar__bar, .ard-searchbar__view, .ard-toaster__toast, .ard-dropdown__content:not(.ard-menu), .ard-calendar, .ard-timepicker, .ard-chart, .ard-datatable, .ard-tree, .ard-resizable, .ard-scroll-area, .ard-rail, .ard-menubar, .ard-navbar, .ard-section-nav, .ard-appbar--scrolled, .ard-appbar--glass, .ard-bottombar, .ard-navdrawer, .ard-navdrawer:not(.ard-navdrawer--standalone), .ard-fab--glass, .ard-icon-button--header, .ard-carousel__label, .ard-carousel__count, .ard-resizable__grip, .ard-drawer, .ard-chip--elevated, .ard-aspect__label, .ard-informer--glass, .ard-board__grip, .ard-maint-bar, .ard-adaptive-calendar__panel, [data-card-style="glass"]:is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event), [data-card-style="glass"] :is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event)) { color-scheme: light; --bg: #F0F1F3; --card: #FFFFFF; --field: #E7E9EC; --ink: #141414; --subtle: #3C4046; --muted: #646A73; --line: rgb(20 20 18 / .1); --line-soft: rgb(20 20 18 / .06); --control-border-flat: color-mix(in srgb, var(--ink) 30%, transparent); --control-border: var(--glass-card-border); --control-edge: #858B94; --control-edge-highlight: rgba(255, 255, 255, .72); --control-fill-safe: rgba(255, 255, 255, .84); --accent-band: rgba(198, 240, 78, .28); --plus: #86AC22; --hero-bg: #141414; --hero-text: #F4F4F1; --hero-muted: #A8A8A2; --warn: #C33A16; --warn-bg: rgba(255, 90, 44, .12); --ok: #63801B; --glass-border: rgba(255, 255, 255, .75); --glass-edge: rgba(20, 20, 20, .08); --glass-shadow: 0 10px 40px rgba(20, 20, 20, .12), 0 1px 2px rgba(20, 20, 20, .06); --scrim: rgba(14, 14, 14, .28); --c-tel: #1B44E8; --c-bank: #3A3A37; --c-web: #A9BFA0; --c-other: #A8A8A2; --c-tax: #7B5CE0; --c-reserve: #2FA88A; --glass-card-border: rgba(255, 255, 255, .4); --glass-field: rgba(20, 20, 20, .05); --seg-on: rgba(255, 255, 255, .55); --seg-on-border: rgba(255, 255, 255, .4); --blob-1: rgba(198, 240, 78, .35); --blob-2: rgba(91, 123, 255, .18); --blob-3: rgba(255, 90, 44, .12); --biz-work: #93A85C; --biz-tel: #4A63B8; --biz-media: #C0674D; --biz-tax: #7669B0; --biz-reserve: #4A8F7E; --biz-home: #B08650; --biz-charity: #B8667F; --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .3); --ctl: #1B1B19; --ctl-fg: #FFFFFF; --ctl-border: #1B1B19; --ctl-on: #1B1B19; --segment-selected: #5C5C57; --segment-selected-fg: #FFFFFF; --ard-card-background: var(--card); --ard-card-border: var(--line); --ard-elev-1: var(--glass-field); --ard-focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); --ard-edge-fade-top: linear-gradient(color-mix(in srgb, var(--bg) 100.0%, transparent) calc(100% * 0.000), color-mix(in srgb, var(--bg) 95.7%, transparent) calc(100% * 0.125), color-mix(in srgb, var(--bg) 84.4%, transparent) calc(100% * 0.250), color-mix(in srgb, var(--bg) 68.4%, transparent) calc(100% * 0.375), color-mix(in srgb, var(--bg) 50.0%, transparent) calc(100% * 0.500), color-mix(in srgb, var(--bg) 31.6%, transparent) calc(100% * 0.625), color-mix(in srgb, var(--bg) 15.6%, transparent) calc(100% * 0.750), color-mix(in srgb, var(--bg) 4.3%, transparent) calc(100% * 0.875), color-mix(in srgb, var(--bg) 0.0%, transparent) calc(100% * 1.000)); --ard-edge-fade-bottom: linear-gradient(color-mix(in srgb, var(--bg) 0.0%, transparent) calc(100% * 0.000), color-mix(in srgb, var(--bg) 4.3%, transparent) calc(100% * 0.125), color-mix(in srgb, var(--bg) 15.6%, transparent) calc(100% * 0.250), color-mix(in srgb, var(--bg) 31.6%, transparent) calc(100% * 0.375), color-mix(in srgb, var(--bg) 50.0%, transparent) calc(100% * 0.500), color-mix(in srgb, var(--bg) 68.4%, transparent) calc(100% * 0.625), color-mix(in srgb, var(--bg) 84.4%, transparent) calc(100% * 0.750), color-mix(in srgb, var(--bg) 95.7%, transparent) calc(100% * 0.875), color-mix(in srgb, var(--bg) 100.0%, transparent) calc(100% * 1.000)); --ard-field-background: var(--card); --ard-field-border: var(--control-edge); --ard-hairline: rgb(20 20 18 / .05); --ard-scrollbar-color: color-mix(in srgb, var(--ink) 32%, transparent); --ard-scrollbar-active-color: color-mix(in srgb, var(--ink) 50%, transparent); }
+:where(html:is([data-glass-tone="light"]):not(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.glass, .sheet, .icon-btn.glass, .gsel-menu, .spot-group .list, .spot-hint .bubble, .spot-field, .spot-close, .dialog, .ard-skeleton, .ard-pagination__link--active, .ard-popover, .ard-command, .ard-sidesheet, .ard-menu, .ard-navmenu__panel, .ard-hovercard__card, .ard-rich-tooltip, .ard-combobox__listbox, .ard-searchbar__bar, .ard-searchbar__view, .ard-toaster__toast, .ard-dropdown__content:not(.ard-menu), .ard-calendar, .ard-timepicker, .ard-chart, .ard-datatable, .ard-tree, .ard-resizable, .ard-scroll-area, .ard-rail, .ard-menubar, .ard-navbar, .ard-section-nav, .ard-appbar--scrolled, .ard-appbar--glass, .ard-bottombar, .ard-navdrawer, .ard-navdrawer:not(.ard-navdrawer--standalone), .ard-fab--glass, .ard-icon-button--header, .ard-carousel__label, .ard-carousel__count, .ard-resizable__grip, .ard-drawer, .ard-chip--elevated, .ard-aspect__label, .ard-informer--glass, .ard-board__grip, .ard-maint-bar, .ard-adaptive-calendar__panel, [data-card-style="glass"]:is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event), [data-card-style="glass"] :is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event))) { color: var(--ink); }
+/* /auto:islands */
 
 /* Atomic RD — дополнительные компоненты: всё, что есть в shadcn/ui и Material 3 и чего не было в ard.css.
    Подключается после styles.css и ard.css. Только токены, БЭМ с префиксом ard-.
@@ -1779,7 +1862,7 @@ img.ard-media-loading { background: linear-gradient(90deg, var(--line-soft) 25%,
 :root[data-theme="dark"] { --ard-hairline: color-mix(in srgb, var(--ink) 10%, transparent); }
 
 /* Иконки внутри новых блоков */
-:where(.ard-frame, .ard-menu, .ard-menubar, .ard-navmenu, .ard-rail, .ard-navbar, .ard-appbar, .ard-bottombar, .ard-fab, .ard-icon-button,
+:where(.ard-frame, .ard-menu, .ard-menubar, .ard-navmenu, .ard-rail, .ard-navbar, .ard-appbar, .ard-bottombar-row, .ard-bottombar, .ard-fab, .ard-icon-button,
   .ard-split, .ard-calendar, .ard-timepicker, .ard-carousel, .ard-chart, .ard-datatable, .ard-form-field, .ard-input-group,
   .ard-combobox, .ard-collapsible, .ard-hovercard, .ard-rich-tooltip, .ard-resizable, .ard-drawer, .ard-snackbar, .ard-toaster,
   .ard-stepper, .ard-rating, .ard-tree, .ard-searchbar, .ard-chip, .ard-segmented, .ard-list, .ard-swatches, .ard-context, .ard-button-group) svg {
@@ -1818,7 +1901,7 @@ img.ard-media-loading { background: linear-gradient(90deg, var(--line-soft) 25%,
 .ard-frame--wide { max-width: 760px; height: 440px; border-radius: var(--ard-r-xl); }
 .ard-frame--short { height: 360px; }
 .ard-frame__scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; display: grid; grid-auto-rows: max-content; align-content: start; gap: 12px; padding: 16px 16px 120px; }
-.ard-frame__block { height: 72px; border-radius: var(--ard-r-lg); background: var(--glass-card); border: 1px solid var(--glass-card-border); }
+.ard-frame__block { height: 72px; border-radius: var(--ard-r-lg); background: color-mix(in srgb, var(--card) 60%, transparent); border: 1px solid var(--line-soft); }
 .ard-frame__block--tall { height: 140px; }
 .ard-frame__center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px 24px 96px; text-align: center; color: var(--muted); }
 .ard-frame__center > svg { width: 28px; height: 28px; }
@@ -2019,12 +2102,16 @@ img.ard-media-loading { background: linear-gradient(90deg, var(--line-soft) 25%,
 .ard-frame .ard-appbar { position: sticky; z-index: 2; top: 0; }
 .ard-frame__scroll:has(> .ard-appbar) { padding-top: 8px; }
 
-/* Нижняя панель действий (bottom app bar) */
-.ard-bottombar { display: flex; align-items: center; gap: 4px; height: 72px; padding: 10px 10px 10px 16px; border-radius: var(--ard-r-full);
+/* Нижняя панель действий (bottom app bar): капсула с иконками и отдельная круглая кнопка той же высоты (решение 03.12.2026).
+   Ряд — .ard-bottombar-row, капсула в нём — .ard-bottombar, кнопка — .ard-fab. Без кнопки капсула стоит сама. */
+.ard-bottombar-row { display: flex; align-items: center; gap: 8px; }
+.ard-bottombar-row > .ard-bottombar { flex: 1; min-width: 0; }
+.ard-bottombar-row > .ard-fab { flex: none; border-radius: var(--ard-r-full); }
+.ard-bottombar__fab { margin-left: auto; width: 44px; height: 44px; border-radius: var(--ard-r-full); }   /* прежняя разметка: кнопка внутри капсулы */
+.ard-bottombar { display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 10px; border-radius: var(--ard-r-full);
   background: var(--glass); border: 1px solid var(--glass-border);
   -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--glass-shadow), var(--glass-hl); }
-.ard-bottombar__fab { margin-left: auto; }
-.ard-frame .ard-bottombar { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 10px; }
+.ard-frame :is(.ard-bottombar-row, :not(.ard-bottombar-row) > .ard-bottombar) { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 10px; }
 
 /* Боковое меню (modal navigation drawer): заголовок, разделы с подписями, пункты-капсулы */
 .ard-navdrawer { display: flex; flex-direction: column; gap: 2px; width: min(320px, 100%); max-width: 360px; padding: 16px 12px; overflow: auto; overscroll-behavior: contain;
@@ -2205,14 +2292,14 @@ img.ard-media-loading { background: linear-gradient(90deg, var(--line-soft) 25%,
 .ard-carousel--multi .ard-carousel__slide img { width: 100%; height: 64%; top: 8px; bottom: auto; object-position: center; }
 .ard-carousel--multi .ard-carousel__slide--photo img { inset: 0; width: 100%; height: 100%; object-position: center; }
 .ard-carousel__label { position: absolute; z-index: 1; left: 12px; bottom: 12px; padding: 4px 10px; border-radius: var(--ard-r-full); background: var(--glass-strong); color: var(--ink);
-  font: var(--ard-label); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  font: var(--ard-label); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); }
 .ard-carousel__controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ard-carousel__dots { display: flex; align-items: center; gap: 6px; min-width: 0; }
 /* Указатель позиции — на выбор: точки, счётчик «3 / 10» поверх ленты справа сверху (<span class="ard-carousel__count">) или оба — что есть в разметке.
    Счётчик обновляется в движении. Больше 7 кадров — скрипт ставит .is-many: точки компактнее, чтобы ряд не выдавливал стрелки (L-67, решение владельца 30.10.2026) */
 .ard-carousel__count { position: absolute; z-index: 2; top: 12px; right: 12px; padding: 4px 10px; border-radius: var(--ard-r-full); pointer-events: none;
   background: var(--glass-strong); color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums;
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); }
 .ard-carousel.is-many .ard-carousel__dots { gap: 4px; }
 .ard-carousel.is-many :is(.ard-carousel__dot, .ard-carousel__dots > button) { width: 6px; height: 6px; }
 .ard-carousel.is-many :is(.ard-carousel__dot, .ard-carousel__dots > button)::before { inset: -19px -2px; }
@@ -2494,7 +2581,7 @@ th[aria-sort="descending"] .ard-datatable__sort svg { transform: rotate(180deg);
 /* Чёрное стекло в обеих темах, как тост (решение 05.10.2026); ширина по тексту, не шире 560 */
 .ard-snackbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: max-content; max-width: min(560px, 100%); min-height: 52px; padding: 6px 6px 6px 20px; border-radius: var(--ard-r-xl);
   background: rgba(12, 12, 12, .88); color: #F4F4F1; border: 1px solid rgba(255, 255, 255, .12);
-  -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08); font-size: 14px; line-height: 20px; }
+  -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08); font-size: 14px; line-height: 20px; }
 .ard-snackbar__text { flex: 1 1 auto; min-width: 0; padding: 10px 0; }
 .ard-snackbar__actions { display: flex; align-items: center; gap: 2px; margin-left: auto; }
 .ard-snackbar__action { min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--ard-r-full); background: #F4F4F1; color: #141414;
@@ -2802,7 +2889,7 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-aspect--story { --ratio: 9 / 16; }
 .ard-aspect--wide { --ratio: 21 / 9; }
 .ard-aspect__label { position: absolute; z-index: 1; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: var(--ard-r-full); background: var(--glass-strong); color: var(--ink);
-  font: var(--ard-label); font-size: 11px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  font: var(--ard-label); font-size: 11px; -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); }
 .ard-aspect-grid { min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-items: start; gap: 12px; max-width: 760px; }
 
 /* ======================= Движение: уважать настройку системы ======================= */
@@ -2900,7 +2987,7 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-informer__text b { font-weight: 700; }
 .ard-informer__text small { font-size: 12px; line-height: 16px; color: var(--muted); }
 .ard-informer__action { flex: none; }
-.ard-informer--glass { background: var(--glass-strong); border-color: var(--glass-border); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-hl); }
+.ard-informer--glass { background: var(--glass-strong); border-color: var(--glass-border); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--glass-hl); }
 
 /* ======================= Состояние ошибки: что случилось → что делать ======================= */
 /* Не «Ошибка», а заголовок о том, что случилось, пояснение — что сделать, техническая деталь мелко отдельной строкой.
@@ -3021,12 +3108,12 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 @media (min-width: 960px) and (hover: hover) {
   .ard-board__grip { display: grid; place-items: center; position: absolute; z-index: 3; top: -11px; left: 50%; transform: translateX(-50%);
     width: 44px; height: 22px; padding: 0; border-radius: 11px; cursor: grab; color: var(--muted); opacity: 0; transition: opacity .15s;
-    background: var(--glass-card); border: 1px solid var(--glass-card-border); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+    background: var(--glass-card); border: 1px solid var(--glass-card-border); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
   .ard-board__grip svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
   .ard-board__item:hover > .ard-board__grip, .ard-board__grip:focus-visible, .ard-board__item.is-dragging > .ard-board__grip { opacity: 1; }
   .ard-board__grip:hover { color: var(--ink); }
   .ard-board__grip:active { cursor: grabbing; }
-  .ard-board__grip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .ard-board__grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .ard-board__reset { display: flex; justify-content: center; grid-column: 1 / -1; }
   .ard-board__item.is-dragging { opacity: .35; }
   .ard-board.is-drag-on .ard-board__col { position: relative; min-height: 120px; }
@@ -3043,7 +3130,7 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-platform-block__text { max-width: 32ch; margin: 0; font-size: 13px; line-height: 19px; color: var(--muted); }
 /* Плашка обслуживания: стекло по центру сверху, под безопасной зоной */
 .ard-maint-bar { position: fixed; z-index: 30; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 16px; font-size: 13px; line-height: 18px; text-align: center; color: var(--ink);
-  background: var(--glass-strong); border: 1px solid var(--glass-border); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); }
+  background: var(--glass-strong); border: 1px solid var(--glass-border); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--glass-shadow); }
 
 /* Лайтбокс (L-68): кадр во весь экран поверх страницы. Разметка — data-ard-lightbox на картинке или ссылке, остальное строит lightbox.js */
 .ard-lightbox { position: fixed; inset: 0; z-index: 950; display: grid; place-items: center; padding: calc(env(safe-area-inset-top, 0px) + 64px) 16px calc(env(safe-area-inset-bottom, 0px) + 80px); touch-action: none; }
@@ -3127,7 +3214,8 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-adaptive-calendar__panel { flex: none; min-height: 168px; max-height: 100%; display: flex; flex-direction: column; padding: 0 8px; border-radius: 0 0 28px 28px; background: var(--glass-card); transition: height .3s cubic-bezier(.2,.8,.2,1); }
 .ard-adaptive-calendar.is-dragging .ard-adaptive-calendar__panel { transition: none; }
 .ard-adaptive-calendar__head { display: flex; align-items: center; gap: 2px; min-height: 56px; padding: 0 4px; }
-.ard-adaptive-calendar__head h3 { flex: 1; min-width: 0; margin: 0; font-size: 18px; text-transform: capitalize; }
+.ard-adaptive-calendar__head h3 { flex: 1; min-width: 0; margin: 0; font-size: 18px; }
+.ard-adaptive-calendar__head h3::first-letter { text-transform: uppercase; }
 .ard-adaptive-calendar__head button { border: 0; background: transparent; color: var(--ink); min-width: 36px; min-height: 44px; border-radius: 22px; font: inherit; }
 .ard-adaptive-calendar__head button:is([data-ac-prev],[data-ac-next]) { font-size: 28px; }
 .ard-adaptive-calendar__weekdays { display: grid; grid-template-columns: repeat(7,1fr); height: 24px; flex: none; text-align: center; font-size: 12px; color: var(--muted); }
@@ -3198,7 +3286,7 @@ html.ard-page-scrollbar-overlay::-webkit-scrollbar { display: none; width: 0; he
 
 /* Explicit FAB variants and theme defaults. */
 .ard-fab--filled { --ard-fab-background: var(--ctl); --ard-fab-icon: var(--ctl-fg); --ard-fab-text: var(--ctl-fg); --ard-fab-border: var(--ctl-border); --ard-fab-blur: none; }
-.ard-fab--glass { --ard-fab-background: color-mix(in srgb, var(--card) 55%, transparent); --ard-fab-icon: var(--plus); --ard-fab-text: var(--ink); --ard-fab-border: var(--glass-border); --ard-fab-blur: blur(24px) saturate(170%); }
+.ard-fab--glass { --ard-fab-background: var(--glass-strong); --ard-fab-icon: var(--plus); --ard-fab-text: var(--ink); --ard-fab-border: var(--glass-border); --ard-fab-blur: var(--glass-blur-strong); }
 html:root .ard-fab {
   background: var(--ard-fab-background, var(--ctl)); color: var(--ard-fab-icon, var(--ctl-fg)); border-color: var(--ard-fab-border, var(--ctl-border));
   -webkit-backdrop-filter: var(--ard-fab-blur, none) !important; backdrop-filter: var(--ard-fab-blur, none) !important;
@@ -3426,11 +3514,7 @@ html:root .ard-form-field--invalid :is(.ard-form-field__control, .ard-input-grou
 
 /* ======================= Жидкое стекло ======================= */
 /* Материал для меню, кнопок, панелей поверх фото и цвета. Настройки — токены на :root или на любом предке;
-   изгиб у края добавляет js/liquid.js (Chromium), остальное — чистый CSS. Значения по умолчанию — стекло меню iOS. */
-:root {
-  --ard-liquid-depth: .6; --ard-liquid-bend: 2; --ard-liquid-dispersion: .6; --ard-liquid-zoom: 1;
-  --ard-liquid-blur: 12px; --ard-liquid-saturation: 1.5; --ard-liquid-tint: #282828; --ard-liquid-tint-opacity: 62%; --ard-liquid-rim: .13; --ard-liquid-ink: #ffffff; --ard-liquid-text-shadow: none;
-}
+   изгиб у края добавляет js/liquid.js (Chromium), остальное — чистый CSS. Значения по умолчанию и готовые стили — в ard-glass.css. */
 :where(.ard-liquid) { position: relative; border-radius: var(--ard-r-lg); }
 .ard-liquid.ard-liquid.ard-liquid {
   --ink: var(--ard-liquid-ink); --subtle: color-mix(in srgb, var(--ard-liquid-ink) 92%, transparent); --muted: color-mix(in srgb, var(--ard-liquid-ink) 66%, transparent);

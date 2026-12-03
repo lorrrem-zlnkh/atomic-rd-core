@@ -364,7 +364,7 @@ p { margin: 0; }
   --glass-card: rgba(255, 255, 255, .5);
   --glass-card-border: rgba(255, 255, 255, .72);
   --glass-field: rgba(20, 20, 20, .05);
-  --seg-on: var(--glass-card); --seg-on-border: var(--glass-card-border);
+  --seg-on: rgba(255, 255, 255, .55); --seg-on-border: rgba(255, 255, 255, .4);
   --blob-1: rgba(198, 240, 78, .35);
   --blob-2: rgba(91, 123, 255, .18);
   --blob-3: rgba(255, 90, 44, .12);
@@ -402,7 +402,7 @@ p { margin: 0; }
 .list .row + .row, .list-group-head + .row { border-top-color: var(--glass-card-border); }
 .hero { background: color-mix(in srgb, #141414 88%, var(--bg)); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid rgba(255,255,255,.08); }
 
-.seg { background: var(--glass-field); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.seg { background: var(--glass-field); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 /* Выбранная пилюля: в тёмной теме заметно светлее дорожки */
 .seg button[aria-pressed="true"] { background: var(--seg-on); box-shadow: 0 1px 6px rgba(20,20,20,.12), inset 0 0 0 1px var(--seg-on-border); }
 .field input:not([type="checkbox"]):not([type="file"]), .field select, .field textarea, .input { background: var(--glass-field); }
@@ -521,7 +521,7 @@ select.gsel-native { position: absolute !important; left: 0; top: 0; width: 1px 
 .gsel-menu {
   position: fixed; z-index: 1000; overflow-y: auto; padding: 6px; border-radius: var(--ard-r-lg);
   background: var(--glass); border: 1px solid var(--glass-card-border);
-  -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
   box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-card-border);
   opacity: 0; transform: translateY(-4px) scale(.98); transform-origin: top center; transition: opacity .14s, transform .14s;
   scrollbar-width: thin;
@@ -689,7 +689,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 .toast {
   background: rgba(12, 12, 12, .88) !important; color: #F4F4F1 !important; border-radius: 20px;
   border: 1px solid rgba(255, 255, 255, .12) !important; box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
   width: max-content;
 }
 @media (hover: hover) { [data-tip]::after { background: rgba(12, 12, 12, .92); border: 1px solid rgba(255, 255, 255, .1); } }
@@ -915,9 +915,9 @@ body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { transl
    Итоговые значения app/www/styles.css Suyber 4e09349 для элементов системы: стекло, окно, поиск, фейды, поля, бейдж, тост,
    карточка. Прежний каркас .nav вынесен в ui-kit/products/showcase.css. Собрано сверкой (docs/сверка-эталон-suyber.md); поздний слой перекрывает прежние правила основ.
    Исключение по решению владельца — ниже: лимонные иконки в круглых кнопках. */
-:root { --glass: rgba(255, 255, 255, .62); --glass-strong: rgba(255, 255, 255, .86); --glass-border: rgba(255, 255, 255, .75); --glass-edge: rgba(20, 20, 20, .08); --glass-shadow: 0 10px 40px rgba(20, 20, 20, .12), 0 1px 2px rgba(20, 20, 20, .06); --glass-card: rgba(255, 255, 255, .55); --glass-card-border: rgba(255, 255, 255, .4); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .3); --glass-blur: blur(18px) saturate(170%); }
-:root[data-theme="dark"] { --glass: rgba(34, 34, 31, .58); --glass-strong: rgba(30, 30, 28, .9); --glass-border: rgba(255, 255, 255, .2); --glass-shadow: 0 10px 40px rgba(0, 0, 0, .5); --glass-card: rgba(38, 38, 35, .5); --glass-card-border: rgba(255, 255, 255, .17); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .08); }
-.glass { -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-border); }
+:root { --glass: rgba(255, 255, 255, .62); --glass-strong: rgba(255, 255, 255, .86); --glass-border: rgba(255, 255, 255, .75); --glass-edge: rgba(20, 20, 20, .08); --glass-shadow: 0 10px 40px rgba(20, 20, 20, .12), 0 1px 2px rgba(20, 20, 20, .06); --glass-card: rgba(255, 255, 255, .6); --glass-card-border: rgba(255, 255, 255, .4); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .3); --glass-blur: blur(16px) saturate(150%); }
+:root[data-theme="dark"] { --glass: rgba(38, 38, 35, .62); --glass-strong: rgba(38, 38, 35, .86); --glass-border: rgba(255, 255, 255, .2); --glass-shadow: 0 10px 40px rgba(0, 0, 0, .5); --glass-card: rgba(38, 38, 35, .6); --glass-card-border: rgba(255, 255, 255, .17); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .08); }
+.glass { -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-border); }
 
 .chip { border-radius: 12px; box-sizing: border-box; }
 
@@ -925,11 +925,11 @@ body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { transl
 .row-fields.amount { grid-template-columns: minmax(0, 1fr) 104px; }
 .row-fields.period { grid-template-columns: 88px minmax(0, 1fr); }
 .scrim { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-.sheet { left: 0; right: 0; bottom: 0; border-radius: 28px 28px 0 0; padding: 8px 20px calc(24px + var(--safe-b)); background: var(--glass-card); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); border-bottom: 0; }
+.sheet { left: 0; right: 0; bottom: 0; border-radius: 28px 28px 0 0; padding: 8px 20px calc(24px + var(--safe-b)); background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); border-bottom: 0; }
 .sheet .grab { border-radius: 3px; }
 .toast-action { border-radius: 12px; }
 
-.icon-btn.glass { background: var(--glass-card); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); }
+.icon-btn.glass { background: var(--glass-card); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); }
 .card { -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); }
 .list { -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); }
 
@@ -969,7 +969,7 @@ html.kb-open .spot-bar { padding-bottom: 10px; }
 .sheet .btn.block.text:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --glass: rgba(34, 34, 31, .58); --glass-strong: rgba(30, 30, 28, .9); --glass-border: rgba(255, 255, 255, .2); --glass-shadow: 0 10px 40px rgba(0, 0, 0, .5); --glass-card: rgba(38, 38, 35, .5); --glass-card-border: rgba(255, 255, 255, .17); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .08); }
+  :root:not([data-theme="light"]) { --glass: rgba(38, 38, 35, .62); --glass-strong: rgba(38, 38, 35, .86); --glass-border: rgba(255, 255, 255, .2); --glass-shadow: 0 10px 40px rgba(0, 0, 0, .5); --glass-card: rgba(38, 38, 35, .6); --glass-card-border: rgba(255, 255, 255, .17); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .08); }
 }
 
 @media (max-width: 380px) {
@@ -1029,7 +1029,7 @@ html.kb-open .spot-bar { padding-bottom: 10px; }
 :root[data-theme="dark"] { --nav-bg: rgba(34, 34, 31, .58); }
 
 /* Without blur, glass surfaces are opaque, including custom themes. */
-:is(html.glass-nav, html.glass-none) {
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) {
   --glass: var(--card) !important;
   --glass-strong: var(--card) !important;
   --glass-card: var(--card) !important;
@@ -1039,36 +1039,36 @@ html.kb-open .spot-bar { padding-bottom: 10px; }
   --glass-blur-strong: none !important;
 }
 /* Размытие выключается везде, включая захардкоженные значения и края-фейды */
-:is(html.glass-nav, html.glass-none) *, :is(html.glass-nav, html.glass-none) *::before, :is(html.glass-nav, html.glass-none) *::after {
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) *, html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) *::before, html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) *::after {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
 /* Листы и выпадающие меню — непрозрачные */
-:is(html.glass-nav, html.glass-none) :is(.sheet, .gsel-menu) { background: var(--glass-strong); }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.sheet, .gsel-menu) { background: var(--glass-strong); }
 /* Уровень nav: полупрозрачность и размытие остаются только у навигации */
-html.glass-nav :is(.ard-section-nav, .ard-navbar, .ard-bottombar, .ard-rail) {
+html:is(.glass-nav, [data-glass="nav"]) :is(.ard-section-nav, .ard-navbar, .ard-bottombar, .ard-rail) {
   background: var(--nav-bg);
   -webkit-backdrop-filter: var(--nav-blur) !important;
   backdrop-filter: var(--nav-blur) !important;
 }
 
 /* No blur: modal separation remains visible; floating surfaces cover content. */
-:is(html.glass-nav, html.glass-none) :is(.spot, .spot::after) { background: var(--scrim); }
-:is(html.glass-nav, html.glass-none) :is(.toast, .ard-snackbar) { background: #0c0c0c !important; }
-:is(html.glass-nav, html.glass-none) .hero { background: #141414; }
-:is(html.glass-nav, html.glass-none) :is(.ard-svc-sectabs, .ard-svc-tabgrid) { background: var(--bg); }
-:is(html.glass-nav, html.glass-none) .ard-media-shorts__ic { background: #3a3a37; }
-:is(html.glass-nav, html.glass-none) .ard-gcall-tile__name { background: var(--ard-call-bg); }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.spot, .spot::after) { background: var(--scrim); }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.toast, .ard-snackbar) { background: #0c0c0c !important; }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .hero { background: #141414; }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.ard-svc-sectabs, .ard-svc-tabgrid) { background: var(--bg); }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-media-shorts__ic { background: #3a3a37; }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-gcall-tile__name { background: var(--ard-call-bg); }
 
 /* Dismiss controls use the neutral surface of the current theme. */
 .icon-btn.ard-close, .spot-close { background: var(--card); color: var(--ink); border: 1px solid var(--line-soft); border-radius: 50%; }
 .icon-btn.ard-close > :is(svg, .lucide), .spot-close > :is(svg, .lucide) { color: inherit; }
 
 /* Overlay effects follow the system setting; content is never blurred. */
-html.glass-none .spot, html.glass-none.kb-open .spot::after { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--scrim); }
-html.glass-none .spot :is(.spot-field, .spot-close, .list, .bubble) { background: var(--card); }
+html:is(.glass-none, [data-glass="none"]) .spot, html:is(.glass-none, [data-glass="none"]).kb-open .spot::after { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--scrim); }
+html:is(.glass-none, [data-glass="none"]) .spot :is(.spot-field, .spot-close, .list, .bubble) { background: var(--card); }
 .btn.ghost { border-color: var(--glass-border); }
-:is(html.glass-nav, html.glass-none) .btn.ghost { border-color: var(--control-edge); box-shadow: none; }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .btn.ghost { border-color: var(--control-edge); box-shadow: none; }
 
 .toast-loading .ard-swifts { width: 20px; height: 20px; fill: currentColor; stroke: none; animation-duration: 1.6s; }
 
@@ -1084,9 +1084,9 @@ html.glass-none .spot :is(.spot-field, .spot-close, .list, .bubble) { background
   --ard-card-blur: none;
 }
 [data-card-style="glass"] {
-  --ard-card-background: color-mix(in srgb, var(--card) 86%, transparent);
+  --ard-card-background: var(--glass-strong);
   --ard-card-border: var(--line);
-  --ard-card-blur: var(--glass-blur);
+  --ard-card-blur: var(--glass-blur-strong);
 }
 :is(.card, .list) {
   background: var(--ard-card-background);
@@ -1103,7 +1103,7 @@ img.ard-avatar-loading {
 }
 @media (prefers-reduced-motion: reduce) { img.ard-avatar-loading { animation: none; } }
 /* Disabling material effects also makes explicit glass cards opaque. */
-html:is(.glass-none, .glass-nav) [data-card-style="glass"] {
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) [data-card-style="glass"] {
   --ard-card-background: var(--card);
   --ard-card-blur: none;
 }

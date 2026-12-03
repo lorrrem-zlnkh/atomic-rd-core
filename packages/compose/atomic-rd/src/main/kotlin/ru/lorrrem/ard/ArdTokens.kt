@@ -1,4 +1,4 @@
-// Atomic RD 26.2.14.0 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
+// Atomic RD 26.3.20.0 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
 package ru.lorrrem.ard
 
 import androidx.compose.animation.core.CubicBezierEasing
@@ -32,9 +32,9 @@ object ArdTokens {
     val ctl = ArdColorPair(Color(0xFF1B1B19), Color(0xFF3A3A36))
     val ctlFg = ArdColorPair(Color(0xFFFFFFFF), Color(0xFFF2F2EE))
     val ctlBorder = ArdColorPair(Color(0xFF1B1B19), Color(0x29FFFFFF))
-    val glass = ArdColorPair(Color(0x9EFFFFFF), Color(0x9422221F))
-    val glassStrong = ArdColorPair(Color(0xDBFFFFFF), Color(0xE61E1E1C))
-    val glassCard = ArdColorPair(Color(0x8CFFFFFF), Color(0x80262623))
+    val glass = ArdColorPair(Color(0x9EFFFFFF), Color(0x9E262623))
+    val glassStrong = ArdColorPair(Color(0xDBFFFFFF), Color(0xDB262623))
+    val glassCard = ArdColorPair(Color(0x99FFFFFF), Color(0x99262623))
     val glassCardBorder = ArdColorPair(Color(0x66FFFFFF), Color(0x2BFFFFFF))
     val glassField = ArdColorPair(Color(0x0D141414), Color(0x0FFFFFFF))
     val glassBorder = ArdColorPair(Color(0xBFFFFFFF), Color(0x33FFFFFF))

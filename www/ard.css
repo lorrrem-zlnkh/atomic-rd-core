@@ -116,6 +116,11 @@
   mask-image: linear-gradient(transparent, #000 var(--ft, 0px), #000 calc(100% - var(--fb, 0px)), transparent);
 }
 .sheet > :is(.sheet-bar, .detail-bar) { z-index: 3; -webkit-mask-image: none; mask-image: none; }
+/* Сплошной край окна: нижние действия — отдельной строкой под содержимым, оно прокручивается над ней и не растворяется.
+   data-sheet-edge="solid" — на самом окне или на любом предке, хоть на <html>: тогда так выглядят все окна продукта. Без атрибута — прежний край. */
+:is([data-sheet-edge="solid"].sheet, [data-sheet-edge="solid"] .sheet) > :is(.sheet-bar, .detail-bar) { position: static; order: 1; flex: none; padding: 16px 0 0; pointer-events: auto; }
+:is([data-sheet-edge="solid"].sheet, [data-sheet-edge="solid"] .sheet) > .sheet-body { --fb: 0px !important; padding-bottom: 4px; }
+:is([data-sheet-edge="solid"].ard-sidesheet, [data-sheet-edge="solid"] .ard-sidesheet) > .ard-sidesheet__body { padding-bottom: 20px; -webkit-mask-image: linear-gradient(transparent, #000 24px); mask-image: linear-gradient(transparent, #000 24px); }
 /* Край с размытием — компонент .ard-edge-fade (--top / --bottom; старые имена .ard-fade-top / .ard-fade-bottom).
    Под закреплённой шапкой и над нижней панелью: содержимое растворяется, размытие нарастает к краю.
    Размытие — четыре полосы 2/4/8/16px БЕЗ маски: WebKit (iOS) не ослабляет backdrop-filter маской, и мягкость
@@ -619,9 +624,9 @@ button.ard-status { cursor: pointer; font-family: inherit; }
   --ard-field-blur: none;
 }
 [data-field-style="glass"] {
-  --ard-field-background: color-mix(in srgb, var(--card) 86%, transparent);
+  --ard-field-background: color-mix(in srgb, var(--card) calc(56% + var(--ard-liquid-tint-opacity, 60%) * .5), transparent);   /* поле держит цвет темы при любом тоне стекла: в нём текст страницы */
   --ard-field-border: var(--control-edge);
-  --ard-field-blur: blur(24px) saturate(170%);
+  --ard-field-blur: var(--glass-blur);
 }
 html:root :is(.field input:not([type="checkbox"]):not([type="file"]):not([type="range"]), .field textarea, .field select, .gsel, .input, .ard-form-field__control, .ard-input-group, .ard-combobox__control, .ard-searchbar__bar, .ard-otp__cell) {
   background: var(--ard-field-background);
@@ -637,19 +642,27 @@ html:root :is(.field input:not([type="checkbox"]):not([type="file"]):not([type="
   backdrop-filter: var(--ard-card-blur);
 }
 
-/* A focus indicator must survive the material highlight and theme overrides. */
+/* Фокус поля: кольцо акцента вплотную и тёмная рамка внутри (решение 03.12.2026). Лимон на белом сам по себе почти не виден
+   (1,3:1), его держит рамка. У поля с ошибкой рамка остаётся красной: --ard-field-focus-border. Кольцо — outline: его не обрезает
+   overflow поля и не снимает режим контрастных цветов. */
 html:root :is(.field input:not([type="checkbox"]):not([type="file"]), .field textarea, .field select, .gsel, .input, .ard-form-field__control, .ard-otp__cell):focus-visible,
 html:root :is(.ard-input-group, .ard-searchbar__bar, .ard-acc-search, .ard-acc-convs__search):has(input:focus-visible) {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--card);
+  outline: 3px solid var(--accent);
+  outline-offset: 0;
+  border-color: var(--ard-field-focus-border, var(--ink));
+  box-shadow: none;
 }
+:is(.ard-form-field--invalid, [aria-invalid="true"]) { --ard-field-focus-border: var(--warn); }
+
+/* Фокус кнопок: то же кольцо, что --ard-focus-ring (зазор 2, акцент 2), но обводкой. Кольцо тенью у .btn, .icon-btn.glass,
+   выбранной вкладки, переключателя и дня диапазона перебивала их собственная тень, и с клавиатуры фокус не был виден. */
+html:root :is(.btn, .icon-btn, .ard-tabs__tab, .ard-toggle, .ard-calendar__day):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Swipe rows keep content legible while revealing the deletion surface. */
 .ard-swipe__row { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
 .ard-swipe--dragging .ard-swipe__row { transition: none; cursor: grabbing; }
 :is(.ard-swipe--dragging, .ard-swipe--open) .ard-swipe__row { background: color-mix(in srgb, var(--card) 76%, transparent); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
-html:is(.glass-none, .glass-nav) :is(.ard-swipe--dragging, .ard-swipe--open) .ard-swipe__row { background: var(--card); }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.ard-swipe--dragging, .ard-swipe--open) .ard-swipe__row { background: var(--card); }
 button.ard-swipe__under { border: 0; cursor: pointer; }
 
 :where(img.ard-media-loading) { border-radius: var(--ard-media-radius, var(--ard-r-md, 14px)); }

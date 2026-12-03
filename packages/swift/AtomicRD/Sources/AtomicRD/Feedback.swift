@@ -212,6 +212,7 @@ public extension View {
 
 struct ArdSheetBody<Content: View>: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.ardTheme) private var theme
     let title: String; @Binding var isPresented: Bool; let content: Content
     var body: some View {
         let sheet = VStack(alignment: .leading, spacing: ArdTokens.Space.s4) {
@@ -227,7 +228,7 @@ struct ArdSheetBody<Content: View>: View {
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         if #available(iOS 16.4, macOS 13.3, *) {
-            sheet.presentationBackground(ArdTokens.glassStrong.resolve(scheme)).presentationCornerRadius(28)
+            sheet.presentationBackground(theme.glassStrong.resolve(scheme)).presentationCornerRadius(28)
         } else { sheet }
     }
 }

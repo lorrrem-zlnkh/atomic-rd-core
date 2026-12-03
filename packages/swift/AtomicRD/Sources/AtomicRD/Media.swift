@@ -53,6 +53,7 @@ public struct ArdCarouselSlide: View {
 /// больше 7 кадров — точки компактнее. Кнопки «назад» и «вперёд» выключаются на краях.
 public struct ArdCarousel<Slide: View>: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.ardTheme) private var theme
     @State private var index: Int
     let count: Int; let multi: Bool; let dots: Bool; let counter: Bool; let label: String; let onChange: (Int) -> Void; let slide: (Int) -> Slide
     public init(count: Int, initial: Int = 0, multi: Bool = false, dots: Bool = true, counter: Bool = false, label: String = "Карусель",
@@ -78,7 +79,7 @@ public struct ArdCarousel<Slide: View>: View {
                 if counter {
                     Text(Self.counterText(index, count: count)).font(ardSans(12, .bold)).monospacedDigit().foregroundStyle(ArdTokens.ink.resolve(scheme))
                         .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(Capsule().fill(ArdTokens.glassStrong.resolve(scheme)))
+                        .background(Capsule().fill(theme.glassStrong.resolve(scheme)))
                         .padding(12).accessibilityHidden(true)
                 }
             }
@@ -103,7 +104,7 @@ public struct ArdCarousel<Slide: View>: View {
     func navButton(_ icon: String, label: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             ArdIcon(icon, size: 20).foregroundStyle(ArdTokens.ink.resolve(scheme)).frame(width: 44, height: 44)
-                .background(Circle().fill(ArdTokens.glassField.resolve(scheme))).overlay(Circle().strokeBorder(ArdTokens.glassCardBorder.resolve(scheme), lineWidth: 1))
+                .background(Circle().fill(ArdTokens.glassField.resolve(scheme))).overlay(Circle().strokeBorder(theme.glassCardBorder.resolve(scheme), lineWidth: 1))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : ArdTokens.disabledOpacity).accessibilityLabel(label)
@@ -220,11 +221,11 @@ public struct ArdAspectBox<Content: View>: View {
             .overlay { content }
             .background(shape.fill(bg))
             .clipShape(shape)
-            .overlay(shape.strokeBorder(tone == .glass ? ArdTokens.glassCardBorder.resolve(scheme) : .clear, lineWidth: 1))
+            .overlay(shape.strokeBorder(tone == .glass ? theme.glassCardBorder.resolve(scheme) : .clear, lineWidth: 1))
             .overlay(alignment: .bottomLeading) {
                 if let label {
                     Text(label).font(ardSans(11, .bold)).monospacedDigit().foregroundStyle(ArdTokens.ink.resolve(scheme))
-                        .padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(ArdTokens.glassStrong.resolve(scheme))).padding(8)
+                        .padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(theme.glassStrong.resolve(scheme))).padding(8)
                 }
             }
     }

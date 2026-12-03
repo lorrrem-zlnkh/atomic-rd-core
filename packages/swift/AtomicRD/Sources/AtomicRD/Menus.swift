@@ -48,10 +48,11 @@ public struct ArdCornerShape: Shape {
 /// Содержимое системного поповера: на телефоне остаётся поповером (а не шторкой), фон — плотное стекло `glassStrong`.
 struct ArdPopoverContent<Content: View>: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.ardTheme) private var theme
     let content: Content
     var body: some View {
         if #available(iOS 16.4, macOS 13.3, *) {
-            content.presentationCompactAdaptation(.popover).presentationBackground(ArdTokens.glassStrong.resolve(scheme))
+            content.presentationCompactAdaptation(.popover).presentationBackground(theme.glassStrong.resolve(scheme))
         } else { content }
     }
 }
@@ -385,6 +386,7 @@ public struct ArdCommandItem: Identifiable {
 /// Список сужается по вхождению в названии; ↑↓ ходят по пунктам (macOS), Return выполняет выбранный.
 public struct ArdCommandPalette: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.ardTheme) private var theme
     @FocusState private var focused: Bool
     @State private var active = 0
     @Binding var query: String
@@ -417,7 +419,7 @@ public struct ArdCommandPalette: View {
                     if dir == .up { active = max(active - 1, 0) }
                 }
                 #endif
-            Rectangle().fill(ArdTokens.glassCardBorder.resolve(scheme)).frame(height: 1)
+            Rectangle().fill(theme.glassCardBorder.resolve(scheme)).frame(height: 1)
             if flat.isEmpty {
                 Text(emptyText).font(ardSans(13)).foregroundStyle(ArdTokens.muted.resolve(scheme)).padding(ArdTokens.Space.s4)
             }

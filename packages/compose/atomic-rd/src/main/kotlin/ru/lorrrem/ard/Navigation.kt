@@ -266,8 +266,8 @@ fun ArdOtp(code: String, onCodeChange: (String) -> Unit, modifier: Modifier = Mo
                     if (length == 6 && i == 3) Text("–", Modifier.align(Alignment.CenterVertically), style = TextStyle(color = t.c(ArdTokens.muted), fontSize = 20.sp))
                     val active = focused && i == minOf(code.length, length - 1)
                     Box(
-                        Modifier.width(44.dp).height(52.dp).background(t.c(ArdTokens.glassField), shape)
-                            .border(if (active) 2.dp else 1.dp, if (active) t.c(t.accent) else t.c(ArdTokens.controlBorder), shape),
+                        Modifier.width(44.dp).height(52.dp).ardFocusRing(t, active, shape).background(t.c(ArdTokens.glassField), shape)
+                            .border(1.dp, if (active) t.c(ArdTokens.ink) else t.c(ArdTokens.controlBorder), shape),
                         contentAlignment = Alignment.Center,
                     ) { Text(code.getOrNull(i)?.toString() ?: "", style = TextStyle(color = t.c(ArdTokens.ink), fontSize = 20.sp, fontWeight = FontWeight.Bold)) }
                 }

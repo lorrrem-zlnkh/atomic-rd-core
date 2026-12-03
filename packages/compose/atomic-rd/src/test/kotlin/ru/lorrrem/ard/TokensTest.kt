@@ -23,6 +23,21 @@ class TokensTest {
         assertEquals(ArdTokens.Radius.full, t.radius(ArdTokens.Radius.full))
         assertEquals(14f, t.space(ArdTokens.Space.s4).value, .001f)
     }
+    /** «Молочное» совпадает с токенами, «Дымчатое» темнеет только в тёмной теме, «Флет» сплошной. */
+    @Test fun glassStyles() {
+        for (dark in listOf(false, true)) {
+            val t = ArdTheme(dark = dark)
+            for (p in listOf(ArdTokens.glass, ArdTokens.glassStrong, ArdTokens.glassCard, ArdTokens.glassBorder, ArdTokens.glassCardBorder)) {
+                assertEquals(p.resolve(dark).alpha, t.c(p).alpha, .011f)
+                assertEquals(p.resolve(dark).red, t.c(p).red, .011f)
+            }
+            assertEquals(ArdTokens.card.resolve(dark), ArdTheme(dark = dark, glassFlat = true).c(ArdTokens.glassStrong))
+        }
+        assertEquals(1f, ArdTheme(glassStyle = ArdGlassStyle.Smoke).c(ArdTokens.glassStrong).red, .011f)
+        assertEquals(40 / 255f, ArdTheme(dark = true, glassStyle = ArdGlassStyle.Smoke).c(ArdTokens.glassStrong).red, .011f)
+        assertEquals(.14f, ArdTheme(glassStyle = ArdGlassStyle.Clear).c(ArdTokens.glassCard).alpha, .011f)
+        assertEquals(.35f, ArdTheme(glassStyle = ArdGlassStyle.Lens).c(ArdTokens.glass).alpha, .011f)
+    }
 }
 
 /** Набор Lucide читается из ресурса пакета и собирается в ImageVector. */

@@ -9,8 +9,12 @@ public struct ArdTheme: Sendable {
     public var radiusScale: CGFloat
     /// Плотность — `--ard-density` в вебе: шаг сетки 4 × density.
     public var density: CGFloat
-    public init(accent: ArdColorPair = ArdTokens.accent, onAccent: ArdColorPair = ArdTokens.onAccent, radiusScale: CGFloat = 1, density: CGFloat = 1) {
-        self.accent = accent; self.onAccent = onAccent; self.radiusScale = radiusScale; self.density = density
+    /// Стиль стекла всей системы — `data-glass-style` в вебе, `glassStyle` во Flutter.
+    public var glassStyle: ArdGlassStyle
+    /// «Флет»: вместо стекла сплошные поверхности — `data-glass="none"` в вебе.
+    public var glassFlat: Bool
+    public init(accent: ArdColorPair = ArdTokens.accent, onAccent: ArdColorPair = ArdTokens.onAccent, radiusScale: CGFloat = 1, density: CGFloat = 1, glassStyle: ArdGlassStyle = .regular, glassFlat: Bool = false) {
+        self.accent = accent; self.onAccent = onAccent; self.radiusScale = radiusScale; self.density = density; self.glassStyle = glassStyle; self.glassFlat = glassFlat
     }
     /// Скругление шкалы с учётом множителя: `theme.radius(ArdTokens.Radius.lg)`.
     public func radius(_ base: CGFloat) -> CGFloat { base >= ArdTokens.Radius.full ? base : base * radiusScale }

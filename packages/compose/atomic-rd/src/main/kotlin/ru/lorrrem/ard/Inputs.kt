@@ -51,12 +51,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
@@ -161,10 +163,17 @@ private fun InnerButton(icon: String, label: String, tint: Color? = null, enable
 }
 
 /** Рамка поля: заливка `card`, кромка контрола; в фокусе — `ink` 2, с ошибкой — `warnBg` и `warn`. */
+/** Кольцо фокуса поля: акцент 3 вплотную снаружи; у поля при этом тёмная рамка — лимон на белом сам почти не виден (1,3:1). */
+internal fun Modifier.ardFocusRing(t: ArdTheme, on: Boolean, shape: RoundedCornerShape): Modifier = if (!on) this else drawWithContent {
+    drawContent()
+    val w = 3.dp.toPx(); val r = shape.topStart.toPx(size, this) + w / 2
+    drawRoundRect(t.c(t.accent), Offset(-w / 2, -w / 2), Size(size.width + w, size.height + w), CornerRadius(r, r), Stroke(w))
+}
+
 internal fun Modifier.ardFieldBox(t: ArdTheme, focused: Boolean, invalid: Boolean): Modifier {
     val shape = RoundedCornerShape(t.radius(ArdTokens.Radius.md))
-    return this.clip(shape).background(if (invalid) t.c(ArdTokens.warnBg) else t.c(ArdTokens.card), shape)
-        .border(if (focused && !invalid) 2.dp else 1.dp, if (invalid) t.c(ArdTokens.warn) else if (focused) t.c(ArdTokens.ink) else t.c(ArdFieldStroke), shape)
+    return this.ardFocusRing(t, focused, shape).clip(shape).background(if (invalid) t.c(ArdTokens.warnBg) else t.c(ArdTokens.card), shape)
+        .border(1.dp, if (invalid) t.c(ArdTokens.warn) else if (focused) t.c(ArdTokens.ink) else t.c(ArdFieldStroke), shape)
 }
 
 /** Поле формы — `.ard-form-field`: подпись 11 капсом над полем (звёздочка у обязательного), поле 48 (многострочное — от 112),

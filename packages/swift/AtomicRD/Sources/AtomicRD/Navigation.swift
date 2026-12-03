@@ -40,12 +40,12 @@ public struct ArdAccordion: View {
         let shape = RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.lg))
         VStack(spacing: 0) {
             ForEach(items.indices, id: \.self) { i in
-                if i > 0 { Rectangle().fill(ArdTokens.glassCardBorder.resolve(scheme)).frame(height: 1) }
+                if i > 0 { Rectangle().fill(theme.glassCardBorder.resolve(scheme)).frame(height: 1) }
                 ArdAccordionItem(items[i].title, open: i == open) { Text(items[i].text) }
             }
         }
-        .background(shape.fill(ArdTokens.glassCard.resolve(scheme)))
-        .overlay(shape.strokeBorder(ArdTokens.glassCardBorder.resolve(scheme), lineWidth: 1))
+        .background(shape.fill(theme.glassCard.resolve(scheme)))
+        .overlay(shape.strokeBorder(theme.glassCardBorder.resolve(scheme), lineWidth: 1))
         .clipShape(shape)
     }
 }
@@ -125,8 +125,8 @@ public struct ArdPagination: View {
                     Button { page = p } label: {
                         Text("\(p)").font(.custom(ArdTokens.fontSans, size: 13).weight(on ? .bold : .regular)).monospacedDigit()
                             .frame(minWidth: 36, minHeight: 36).padding(.horizontal, on ? 0 : 0)
-                            .background(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.sm)).fill(on ? ArdTokens.glassCard.resolve(scheme) : .clear))
-                            .overlay(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.sm)).strokeBorder(on ? ArdTokens.glassCardBorder.resolve(scheme) : .clear, lineWidth: 1))
+                            .background(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.sm)).fill(on ? theme.glassCard.resolve(scheme) : .clear))
+                            .overlay(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.sm)).strokeBorder(on ? theme.glassCardBorder.resolve(scheme) : .clear, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -191,7 +191,7 @@ public struct ArdSlider: View {
         GeometryReader { g in
             let w = g.size.width, f = CGFloat((value - range.lowerBound) / (range.upperBound - range.lowerBound))
             ZStack(alignment: .leading) {
-                Capsule().fill(ArdTokens.glassField.resolve(scheme)).overlay(Capsule().strokeBorder(ArdTokens.glassCardBorder.resolve(scheme), lineWidth: 1)).frame(height: 6)
+                Capsule().fill(ArdTokens.glassField.resolve(scheme)).overlay(Capsule().strokeBorder(theme.glassCardBorder.resolve(scheme), lineWidth: 1)).frame(height: 6)
                 Capsule().fill(theme.accent.resolve(scheme)).frame(width: max(6, w * f), height: 6)
                 Circle().fill(.white).frame(width: 22, height: 22).shadow(color: .black.opacity(0.2), radius: 3, y: 2)
                     .offset(x: (w - 22) * f)
@@ -218,6 +218,7 @@ public struct ArdSlider: View {
 /// Вкладки — `.ard-tabs__list`: пилюля из стеклянного поля, вкладка 13 цвета `muted`, выбранная — `segOn`, 700.
 public struct ArdTabs<Value: Hashable>: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.ardTheme) private var theme
     let tabs: [(Value, String)]; @Binding var selection: Value
     public init(_ tabs: [(Value, String)], selection: Binding<Value>) { self.tabs = tabs; self._selection = selection }
     public var body: some View {
@@ -238,7 +239,7 @@ public struct ArdTabs<Value: Hashable>: View {
         }
         .padding(4)
         .background(Capsule().fill(ArdTokens.glassField.resolve(scheme)))
-        .overlay(Capsule().strokeBorder(ArdTokens.glassCardBorder.resolve(scheme), lineWidth: 1))
+        .overlay(Capsule().strokeBorder(theme.glassCardBorder.resolve(scheme), lineWidth: 1))
     }
 }
 
@@ -293,7 +294,8 @@ public struct ArdOtp: View {
                     Text(ch).font(.custom(ArdTokens.fontSans, size: 20).weight(.bold)).foregroundStyle(ArdTokens.ink.resolve(scheme))
                         .frame(width: 44, height: 52)
                         .background(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.md)).fill(ArdTokens.glassField.resolve(scheme)))
-                        .overlay(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.md)).strokeBorder(active ? theme.accent.resolve(scheme) : ArdTokens.controlBorder.resolve(scheme), lineWidth: active ? 2 : 1))
+                        .overlay(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.md)).strokeBorder(active ? ArdTokens.ink.resolve(scheme) : ArdTokens.controlBorder.resolve(scheme), lineWidth: 1))
+                        .ardFocusRing(active, radius: theme.radius(ArdTokens.Radius.md))
                 }
             }
             .accessibilityHidden(true)

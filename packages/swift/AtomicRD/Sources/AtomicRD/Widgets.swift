@@ -11,13 +11,13 @@ public enum ArdFabSize: Sendable { case small, md, large }
 public struct ArdFab: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.ardTheme) private var theme
-    let icon: String; let label: String?; let size: ArdFabSize; let glass: Bool; let accessibility: String; let action: () -> Void
-    public init(_ icon: String, label: String? = nil, size: ArdFabSize = .md, glass: Bool = false, accessibilityLabel: String? = nil, action: @escaping () -> Void) {
-        self.icon = icon; self.label = label; self.size = size; self.glass = glass; self.accessibility = accessibilityLabel ?? label ?? icon; self.action = action
+    let icon: String; let label: String?; let size: ArdFabSize; let glass: Bool; let round: Bool; let accessibility: String; let action: () -> Void
+    public init(_ icon: String, label: String? = nil, size: ArdFabSize = .md, glass: Bool = false, round: Bool = false, accessibilityLabel: String? = nil, action: @escaping () -> Void) {
+        self.icon = icon; self.label = label; self.size = size; self.glass = glass; self.round = round; self.accessibility = accessibilityLabel ?? label ?? icon; self.action = action
     }
     public var body: some View {
         let (side, r, iconSize): (CGFloat, CGFloat, CGFloat) = switch size { case .small: (44, ArdTokens.Radius.sm, 20); case .md: (56, ArdTokens.Radius.md, 24); case .large: (96, ArdTokens.Radius.xl, 36) }
-        let shape = RoundedRectangle(cornerRadius: theme.radius(r))
+        let shape = RoundedRectangle(cornerRadius: round ? ArdTokens.Radius.full : theme.radius(r))
         let fg = glass ? ArdTokens.plus.resolve(scheme) : ArdTokens.ctlFg.resolve(scheme)
         Button(action: action) {
             HStack(spacing: 12) {
@@ -28,9 +28,9 @@ public struct ArdFab: View {
             .padding(.leading, label == nil ? 0 : 16).padding(.trailing, label == nil ? 0 : 20)
             .frame(minWidth: side, minHeight: side)
             .background {
-                if glass { shape.fill(.ultraThinMaterial).overlay(shape.fill(ArdTokens.glass.resolve(scheme))) } else { shape.fill(ArdTokens.ctl.resolve(scheme)) }
+                if glass { shape.fill(.ultraThinMaterial).overlay(shape.fill(theme.glass.resolve(scheme))) } else { shape.fill(ArdTokens.ctl.resolve(scheme)) }
             }
-            .overlay(shape.strokeBorder((glass ? ArdTokens.glassBorder : ArdTokens.ctlBorder).resolve(scheme), lineWidth: 1))
+            .overlay(shape.strokeBorder((glass ? theme.glassBorder : ArdTokens.ctlBorder).resolve(scheme), lineWidth: 1))
             .shadow(color: .black.opacity(0.22), radius: 9, y: 6)
             .contentShape(shape)
         }
@@ -85,9 +85,9 @@ public struct ArdInformer: View {
         }
         .padding(.leading, 10).padding(.trailing, 14).padding(.vertical, 10)
         .background {
-            if glass { shape.fill(.ultraThinMaterial).overlay(shape.fill(ArdTokens.glassStrong.resolve(scheme))) } else { shape.fill(ArdTokens.card.resolve(scheme)) }
+            if glass { shape.fill(.ultraThinMaterial).overlay(shape.fill(theme.glassStrong.resolve(scheme))) } else { shape.fill(ArdTokens.card.resolve(scheme)) }
         }
-        .overlay(shape.strokeBorder((glass ? ArdTokens.glassBorder : ArdTokens.lineSoft).resolve(scheme), lineWidth: 1))
+        .overlay(shape.strokeBorder((glass ? theme.glassBorder : ArdTokens.lineSoft).resolve(scheme), lineWidth: 1))
     }
 }
 
@@ -153,7 +153,7 @@ public struct ArdCollapsible: View {
                 .font(.custom(ArdTokens.fontSans, size: 13)).foregroundStyle(ArdTokens.ink.resolve(scheme))
                 .padding(.horizontal, 14).padding(.vertical, 12)
                 .background(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.md)).fill(ArdTokens.glassField.resolve(scheme)))
-                .overlay(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.md)).strokeBorder(ArdTokens.glassCardBorder.resolve(scheme), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.md)).strokeBorder(theme.glassCardBorder.resolve(scheme), lineWidth: 1))
             }
             if items.count > visible {
                 Button { toggle() } label: {

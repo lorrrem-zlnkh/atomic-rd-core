@@ -52,10 +52,10 @@ enum class ArdFabSize { Small, Md, Large }
 
 /** Плавающая кнопка — главное действие экрана: 56 (44, 96), радиус 14 (10, 28), тёмный контрол с тенью; [glass] — стекло с иконкой `plus`; с подписью — расширенная. */
 @Composable
-fun ArdFab(icon: String, onClick: () -> Unit, modifier: Modifier = Modifier, label: String? = null, size: ArdFabSize = ArdFabSize.Md, glass: Boolean = false, contentDescription: String? = null) {
+fun ArdFab(icon: String, onClick: () -> Unit, modifier: Modifier = Modifier, label: String? = null, size: ArdFabSize = ArdFabSize.Md, glass: Boolean = false, contentDescription: String? = null, round: Boolean = false) {
     val t = LocalArdTheme.current
     val (side, r, iconSize) = when (size) { ArdFabSize.Small -> Triple(44.dp, ArdTokens.Radius.sm, 20.dp); ArdFabSize.Md -> Triple(56.dp, ArdTokens.Radius.md, 24.dp); ArdFabSize.Large -> Triple(96.dp, ArdTokens.Radius.xl, 36.dp) }
-    val shape = RoundedCornerShape(t.radius(r))
+    val shape = RoundedCornerShape(if (round) ArdTokens.Radius.full else t.radius(r))
     val fg = if (glass) t.c(ArdTokens.plus) else t.c(ArdTokens.ctlFg)
     Row(
         modifier.defaultMinSize(side, side).shadow(9.dp, shape).background(if (glass) t.c(ArdTokens.glassStrong) else t.c(ArdTokens.ctl), shape)

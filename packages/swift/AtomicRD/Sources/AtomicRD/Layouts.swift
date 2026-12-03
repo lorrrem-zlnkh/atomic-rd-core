@@ -8,8 +8,8 @@ struct ArdNavGlassModifier: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: theme.radius(radius), style: .continuous)
         content
-            .background { ZStack { shape.fill(.ultraThinMaterial); shape.fill(ArdTokens.glass.resolve(scheme)) } }
-            .overlay(shape.strokeBorder(ArdTokens.glassBorder.resolve(scheme), lineWidth: 1))
+            .background { ZStack { shape.fill(.ultraThinMaterial); shape.fill(theme.glass.resolve(scheme)) } }
+            .overlay(shape.strokeBorder(theme.glassBorder.resolve(scheme), lineWidth: 1))
             .shadow(color: .black.opacity(scheme == .dark ? 0.3 : 0.1), radius: 15, y: 8)
     }
 }
@@ -74,6 +74,7 @@ public extension View {
 /// Накладка Spotlight — то, что показывает `.ardSpotlight`; можно поставить и самому, например в своём оверлее.
 public struct ArdSpotlight<Results: View>: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.ardTheme) private var theme
     @FocusState private var focused: Bool
     @Binding var isPresented: Bool; @Binding var query: String
     let placeholder: String; let results: () -> Results
@@ -124,13 +125,13 @@ public struct ArdSpotlight<Results: View>: View {
             }
             .padding(.leading, 16).padding(.trailing, 8)
             .frame(height: compact ? 48 : 56)
-            .background(Capsule().fill(ArdTokens.glassStrong.resolve(scheme)))
-            .overlay(Capsule().strokeBorder(ArdTokens.glassBorder.resolve(scheme), lineWidth: 1))
+            .background(Capsule().fill(theme.glassStrong.resolve(scheme)))
+            .overlay(Capsule().strokeBorder(theme.glassBorder.resolve(scheme), lineWidth: 1))
             .shadow(color: .black.opacity(0.18), radius: 12, y: 8)
             if compact {
                 Button { isPresented = false } label: {
                     ArdIcon("x", size: 20).foregroundStyle(ArdTokens.ink.resolve(scheme)).frame(width: 48, height: 48)
-                        .background(Circle().fill(ArdTokens.glassStrong.resolve(scheme))).overlay(Circle().strokeBorder(ArdTokens.glassBorder.resolve(scheme), lineWidth: 1))
+                        .background(Circle().fill(theme.glassStrong.resolve(scheme))).overlay(Circle().strokeBorder(theme.glassBorder.resolve(scheme), lineWidth: 1))
                         .shadow(color: .black.opacity(0.18), radius: 12, y: 8)
                 }
                 .buttonStyle(.plain).accessibilityLabel("Закрыть поиск")
@@ -304,7 +305,7 @@ public struct ArdTopAppBar: View {
         .frame(minHeight: 64)
         .background {
             let shape = RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.xl), style: .continuous)
-            if scrolled { ZStack { shape.fill(.ultraThinMaterial); shape.fill(ArdTokens.glass.resolve(scheme)) }.overlay(shape.strokeBorder(ArdTokens.glassBorder.resolve(scheme), lineWidth: 1)) }
+            if scrolled { ZStack { shape.fill(.ultraThinMaterial); shape.fill(theme.glass.resolve(scheme)) }.overlay(shape.strokeBorder(theme.glassBorder.resolve(scheme), lineWidth: 1)) }
         }
         .animation(ArdTokens.Easing.standard(ArdTokens.Duration.medium), value: scrolled)
     }
@@ -319,19 +320,21 @@ public struct ArdTopAppBar: View {
     }
 }
 
-/// Нижняя панель действий — `.ard-bottombar`: до четырёх иконок и плавающая кнопка справа; стеклянная капсула 72. С нижней навигацией не ставят.
+/// Нижняя панель действий — `.ard-bottombar-row`: стеклянная капсула 56 до четырёх иконок и отдельная круглая кнопка той же высоты. С нижней навигацией не ставят.
 public struct ArdBottomAppBar: View {
     let actions: [ArdBarAction]; let fab: ArdBarAction?
     public init(_ actions: [ArdBarAction], fab: ArdBarAction? = nil) { self.actions = Array(actions.prefix(4)); self.fab = fab }
     public var body: some View {
-        HStack(spacing: 4) {
-            ForEach(actions.indices, id: \.self) { i in ArdIconButton(actions[i].icon, label: actions[i].label, lemon: actions[i].lemon, action: actions[i].action) }
-            Spacer(minLength: 0)
-            if let fab { ArdFab(fab.icon, size: .small, glass: true, accessibilityLabel: fab.label, action: fab.action) }
+        HStack(spacing: 8) {
+            HStack(spacing: 4) {
+                ForEach(actions.indices, id: \.self) { i in ArdIconButton(actions[i].icon, label: actions[i].label, lemon: actions[i].lemon, action: actions[i].action) }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 56)
+            .ardNavGlass(radius: ArdTokens.Radius.full)
+            if let fab { ArdFab(fab.icon, glass: true, round: true, accessibilityLabel: fab.label, action: fab.action) }
         }
-        .padding(.leading, 16).padding(.trailing, 10).padding(.vertical, 10)
-        .frame(height: 72)
-        .ardNavGlass(radius: ArdTokens.Radius.full)
     }
 }
 
@@ -613,11 +616,12 @@ public struct ArdBoard<Block: View>: View {
 /// Ручка блока доски — `.ard-board__grip`: стеклянная пилюля 44 × 22 над блоком; видна при наведении указателя.
 struct ArdBoardGrip: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.ardTheme) private var theme
     @State private var hover = false
     var body: some View {
         ArdIcon("grip-horizontal", size: 20).foregroundStyle(ArdTokens.subtle.resolve(scheme))
             .frame(width: 44, height: 22)
-            .background(Capsule().fill(ArdTokens.glassStrong.resolve(scheme))).overlay(Capsule().strokeBorder(ArdTokens.glassBorder.resolve(scheme), lineWidth: 1))
+            .background(Capsule().fill(theme.glassStrong.resolve(scheme))).overlay(Capsule().strokeBorder(theme.glassBorder.resolve(scheme), lineWidth: 1))
             .opacity(hover ? 1 : 0.001)
             .onHover { hover = $0 }
             .accessibilityHidden(true)
@@ -707,6 +711,7 @@ public struct ArdDrawerAmount: View {
 /// у панели минимум (80). VoiceOver и стрелки двигают на 24. Размер — доля первой панели; сохранять между визитами — `@AppStorage`.
 public struct ArdResizable<First: View, Second: View>: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.ardTheme) private var theme
     @GestureState private var start: CGFloat?
     @Binding var fraction: CGFloat
     let axis: Axis; let minLength: CGFloat; let label: String; let first: First; let second: Second
@@ -746,7 +751,7 @@ public struct ArdResizable<First: View, Second: View>: View {
     func handle(_ h: Bool) -> some View {
         ZStack {
             Rectangle().fill(ArdTokens.hairline.resolve(scheme)).frame(width: h ? 1 : nil, height: h ? nil : 1)
-            Capsule().fill(ArdTokens.glassStrong.resolve(scheme)).overlay(Capsule().strokeBorder(ArdTokens.glassBorder.resolve(scheme), lineWidth: 1))
+            Capsule().fill(theme.glassStrong.resolve(scheme)).overlay(Capsule().strokeBorder(theme.glassBorder.resolve(scheme), lineWidth: 1))
                 .frame(width: h ? 14 : 32, height: h ? 32 : 14)
         }
         .frame(width: h ? 24 : nil, height: h ? nil : 24)
@@ -827,7 +832,7 @@ public struct ArdScrollAreaTile: View {
         .padding(12)
         .frame(width: 148, height: 112, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.md), style: .continuous).fill(ArdTokens.glassField.resolve(scheme)))
-        .overlay(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.md), style: .continuous).strokeBorder(ArdTokens.glassCardBorder.resolve(scheme), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.md), style: .continuous).strokeBorder(theme.glassCardBorder.resolve(scheme), lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 }

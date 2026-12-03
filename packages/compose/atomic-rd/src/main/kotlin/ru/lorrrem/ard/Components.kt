@@ -38,8 +38,19 @@ data class ArdTheme(
     val radiusScale: Float = 1f,
     /** Плотность — `--ard-density` в вебе: шаг сетки 4 × density. */
     val density: Float = 1f,
+    /** Стиль стекла всей системы — `data-glass-style` в вебе, `glassStyle` во Flutter. */
+    val glassStyle: ArdGlassStyle = ArdGlassStyle.Regular,
+    /** «Флет»: вместо стекла сплошные поверхности — `data-glass="none"` в вебе. */
+    val glassFlat: Boolean = false,
 ) {
-    fun c(p: ArdColorPair) = p.resolve(dark)
+    /** Цвет токена в теме. Токены стекла считаются из [glassStyle]. */
+    fun c(p: ArdColorPair): Color = when {
+        p === ArdTokens.glass || p === ArdTokens.glassStrong || p === ArdTokens.glassCard ->
+            if (glassFlat) ArdTokens.card.resolve(dark) else glassStyle.fill(p, dark)
+        p === ArdTokens.glassBorder || p === ArdTokens.glassCardBorder ->
+            if (glassFlat) ArdTokens.lineSoft.resolve(dark) else glassStyle.edge(p, dark)
+        else -> p.resolve(dark)
+    }
     /** Скругление шкалы с учётом множителя: `theme.radius(ArdTokens.Radius.lg)`. */
     fun radius(base: Dp): Dp = if (base >= ArdTokens.Radius.full) base else base * radiusScale
     /** Отступ шкалы с учётом плотности: `theme.space(ArdTokens.Space.s4)`. */
@@ -55,9 +66,11 @@ fun AtomicRDTheme(
     onAccent: ArdColorPair = ArdTokens.onAccent,
     radiusScale: Float = 1f,
     density: Float = 1f,
+    glassStyle: ArdGlassStyle = ArdGlassStyle.Regular,
+    glassFlat: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalArdTheme provides ArdTheme(dark, accent, onAccent, radiusScale, density), content = content)
+    CompositionLocalProvider(LocalArdTheme provides ArdTheme(dark, accent, onAccent, radiusScale, density, glassStyle, glassFlat), content = content)
 }
 
 enum class ArdButtonVariant { Primary, Ghost, Danger, Text }

@@ -6,6 +6,7 @@ import SwiftUI
 /// Уже 420 таблица не уезжает вбок, а сжимается: шрифт 12, поля 10 8, единица из ячеек переходит в шапку («6 мес, ₽»).
 public struct ArdTable: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.ardTheme) private var theme
     @State private var width: CGFloat = 1000
     let columns: [String]; let rows: [[String]]; let numeric: Set<Int>; let units: [Int: String]
     /// `units` — единица колонки: «₽». Значения в `rows` — без единицы.
@@ -39,7 +40,7 @@ public struct ArdTable: View {
                                 .frame(maxWidth: .infinity, alignment: numeric.contains(c) ? .trailing : .leading)
                                 .padding(.horizontal, edge(c, compact)).padding(.vertical, compact ? 10 : 12)
                                 .frame(maxHeight: .infinity)
-                                .overlay(alignment: .top) { Rectangle().fill(ArdTokens.glassCardBorder.resolve(scheme)).frame(height: 1) }
+                                .overlay(alignment: .top) { Rectangle().fill(theme.glassCardBorder.resolve(scheme)).frame(height: 1) }
                         }
                     }
                 }
@@ -231,12 +232,13 @@ public struct ArdDataTable<Filters: View>: View {
 /// Модификаторы — на ячейках: модификатор на самом `GridRow` превращает строку в одну ячейку на всю ширину.
 struct ArdDataCell: ViewModifier {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.ardTheme) private var theme
     let selected: Bool
     func body(content: Content) -> some View {
         content
             .frame(maxHeight: .infinity)
             .background(ArdTokens.ink.resolve(scheme).opacity(selected ? 0.06 : 0))
-            .overlay(alignment: .top) { Rectangle().fill(ArdTokens.glassCardBorder.resolve(scheme)).frame(height: 1) }
+            .overlay(alignment: .top) { Rectangle().fill(theme.glassCardBorder.resolve(scheme)).frame(height: 1) }
             .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -721,7 +723,7 @@ public struct ArdLinearProgress: View {
                 else { Capsule().fill(bar).frame(width: g.size.width * 0.4).offset(x: g.size.width * phase) }
             }
             .clipShape(Capsule())
-            .overlay(Capsule().strokeBorder(thick ? .clear : ArdTokens.glassCardBorder.resolve(scheme), lineWidth: 1))
+            .overlay(Capsule().strokeBorder(thick ? .clear : theme.glassCardBorder.resolve(scheme), lineWidth: 1))
             .animation(ArdTokens.Easing.standard(ArdTokens.Duration.medium), value: value)
         }
         .frame(height: 8)

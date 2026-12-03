@@ -56,8 +56,8 @@ struct ArdPanelModifier: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: theme.radius(radius), style: .continuous)
         content
-            .background { ZStack { shape.fill(.ultraThinMaterial); shape.fill(ArdTokens.glassStrong.resolve(scheme)) } }
-            .overlay(shape.strokeBorder(ArdTokens.glassBorder.resolve(scheme), lineWidth: 1))
+            .background { ZStack { shape.fill(.ultraThinMaterial); shape.fill(theme.glassStrong.resolve(scheme)) } }
+            .overlay(shape.strokeBorder(theme.glassBorder.resolve(scheme), lineWidth: 1))
             .shadow(color: .black.opacity(scheme == .dark ? 0.32 : 0.12), radius: 16, y: 8)
     }
 }
@@ -70,8 +70,8 @@ struct ArdFlowGlassModifier: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: theme.radius(radius), style: .continuous)
         content
-            .background { ZStack { shape.fill(.ultraThinMaterial); shape.fill(ArdTokens.glassCard.resolve(scheme)) } }
-            .overlay(shape.strokeBorder(ArdTokens.glassCardBorder.resolve(scheme), lineWidth: 1))
+            .background { ZStack { shape.fill(.ultraThinMaterial); shape.fill(theme.glassCard.resolve(scheme)) } }
+            .overlay(shape.strokeBorder(theme.glassCardBorder.resolve(scheme), lineWidth: 1))
             .clipShape(shape)
     }
 }

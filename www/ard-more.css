@@ -10,7 +10,7 @@
 :root[data-theme="dark"] { --ard-hairline: color-mix(in srgb, var(--ink) 10%, transparent); }
 
 /* Иконки внутри новых блоков */
-:where(.ard-frame, .ard-menu, .ard-menubar, .ard-navmenu, .ard-rail, .ard-navbar, .ard-appbar, .ard-bottombar, .ard-fab, .ard-icon-button,
+:where(.ard-frame, .ard-menu, .ard-menubar, .ard-navmenu, .ard-rail, .ard-navbar, .ard-appbar, .ard-bottombar-row, .ard-bottombar, .ard-fab, .ard-icon-button,
   .ard-split, .ard-calendar, .ard-timepicker, .ard-carousel, .ard-chart, .ard-datatable, .ard-form-field, .ard-input-group,
   .ard-combobox, .ard-collapsible, .ard-hovercard, .ard-rich-tooltip, .ard-resizable, .ard-drawer, .ard-snackbar, .ard-toaster,
   .ard-stepper, .ard-rating, .ard-tree, .ard-searchbar, .ard-chip, .ard-segmented, .ard-list, .ard-swatches, .ard-context, .ard-button-group) svg {
@@ -49,7 +49,7 @@
 .ard-frame--wide { max-width: 760px; height: 440px; border-radius: var(--ard-r-xl); }
 .ard-frame--short { height: 360px; }
 .ard-frame__scroll { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; display: grid; grid-auto-rows: max-content; align-content: start; gap: 12px; padding: 16px 16px 120px; }
-.ard-frame__block { height: 72px; border-radius: var(--ard-r-lg); background: var(--glass-card); border: 1px solid var(--glass-card-border); }
+.ard-frame__block { height: 72px; border-radius: var(--ard-r-lg); background: color-mix(in srgb, var(--card) 60%, transparent); border: 1px solid var(--line-soft); }
 .ard-frame__block--tall { height: 140px; }
 .ard-frame__center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px 24px 96px; text-align: center; color: var(--muted); }
 .ard-frame__center > svg { width: 28px; height: 28px; }
@@ -250,12 +250,16 @@
 .ard-frame .ard-appbar { position: sticky; z-index: 2; top: 0; }
 .ard-frame__scroll:has(> .ard-appbar) { padding-top: 8px; }
 
-/* Нижняя панель действий (bottom app bar) */
-.ard-bottombar { display: flex; align-items: center; gap: 4px; height: 72px; padding: 10px 10px 10px 16px; border-radius: var(--ard-r-full);
+/* Нижняя панель действий (bottom app bar): капсула с иконками и отдельная круглая кнопка той же высоты (решение 03.12.2026).
+   Ряд — .ard-bottombar-row, капсула в нём — .ard-bottombar, кнопка — .ard-fab. Без кнопки капсула стоит сама. */
+.ard-bottombar-row { display: flex; align-items: center; gap: 8px; }
+.ard-bottombar-row > .ard-bottombar { flex: 1; min-width: 0; }
+.ard-bottombar-row > .ard-fab { flex: none; border-radius: var(--ard-r-full); }
+.ard-bottombar__fab { margin-left: auto; width: 44px; height: 44px; border-radius: var(--ard-r-full); }   /* прежняя разметка: кнопка внутри капсулы */
+.ard-bottombar { display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 10px; border-radius: var(--ard-r-full);
   background: var(--glass); border: 1px solid var(--glass-border);
   -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--glass-shadow), var(--glass-hl); }
-.ard-bottombar__fab { margin-left: auto; }
-.ard-frame .ard-bottombar { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 10px; }
+.ard-frame :is(.ard-bottombar-row, :not(.ard-bottombar-row) > .ard-bottombar) { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 10px; }
 
 /* Боковое меню (modal navigation drawer): заголовок, разделы с подписями, пункты-капсулы */
 .ard-navdrawer { display: flex; flex-direction: column; gap: 2px; width: min(320px, 100%); max-width: 360px; padding: 16px 12px; overflow: auto; overscroll-behavior: contain;
@@ -436,14 +440,14 @@
 .ard-carousel--multi .ard-carousel__slide img { width: 100%; height: 64%; top: 8px; bottom: auto; object-position: center; }
 .ard-carousel--multi .ard-carousel__slide--photo img { inset: 0; width: 100%; height: 100%; object-position: center; }
 .ard-carousel__label { position: absolute; z-index: 1; left: 12px; bottom: 12px; padding: 4px 10px; border-radius: var(--ard-r-full); background: var(--glass-strong); color: var(--ink);
-  font: var(--ard-label); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  font: var(--ard-label); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); }
 .ard-carousel__controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ard-carousel__dots { display: flex; align-items: center; gap: 6px; min-width: 0; }
 /* Указатель позиции — на выбор: точки, счётчик «3 / 10» поверх ленты справа сверху (<span class="ard-carousel__count">) или оба — что есть в разметке.
    Счётчик обновляется в движении. Больше 7 кадров — скрипт ставит .is-many: точки компактнее, чтобы ряд не выдавливал стрелки (L-67, решение владельца 30.10.2026) */
 .ard-carousel__count { position: absolute; z-index: 2; top: 12px; right: 12px; padding: 4px 10px; border-radius: var(--ard-r-full); pointer-events: none;
   background: var(--glass-strong); color: var(--ink); font-size: 12px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums;
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); }
 .ard-carousel.is-many .ard-carousel__dots { gap: 4px; }
 .ard-carousel.is-many :is(.ard-carousel__dot, .ard-carousel__dots > button) { width: 6px; height: 6px; }
 .ard-carousel.is-many :is(.ard-carousel__dot, .ard-carousel__dots > button)::before { inset: -19px -2px; }
@@ -725,7 +729,7 @@ th[aria-sort="descending"] .ard-datatable__sort svg { transform: rotate(180deg);
 /* Чёрное стекло в обеих темах, как тост (решение 05.10.2026); ширина по тексту, не шире 560 */
 .ard-snackbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: max-content; max-width: min(560px, 100%); min-height: 52px; padding: 6px 6px 6px 20px; border-radius: var(--ard-r-xl);
   background: rgba(12, 12, 12, .88); color: #F4F4F1; border: 1px solid rgba(255, 255, 255, .12);
-  -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08); font-size: 14px; line-height: 20px; }
+  -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08); font-size: 14px; line-height: 20px; }
 .ard-snackbar__text { flex: 1 1 auto; min-width: 0; padding: 10px 0; }
 .ard-snackbar__actions { display: flex; align-items: center; gap: 2px; margin-left: auto; }
 .ard-snackbar__action { min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--ard-r-full); background: #F4F4F1; color: #141414;
@@ -1033,7 +1037,7 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-aspect--story { --ratio: 9 / 16; }
 .ard-aspect--wide { --ratio: 21 / 9; }
 .ard-aspect__label { position: absolute; z-index: 1; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: var(--ard-r-full); background: var(--glass-strong); color: var(--ink);
-  font: var(--ard-label); font-size: 11px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  font: var(--ard-label); font-size: 11px; -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); }
 .ard-aspect-grid { min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-items: start; gap: 12px; max-width: 760px; }
 
 /* ======================= Движение: уважать настройку системы ======================= */
@@ -1131,7 +1135,7 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-informer__text b { font-weight: 700; }
 .ard-informer__text small { font-size: 12px; line-height: 16px; color: var(--muted); }
 .ard-informer__action { flex: none; }
-.ard-informer--glass { background: var(--glass-strong); border-color: var(--glass-border); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-hl); }
+.ard-informer--glass { background: var(--glass-strong); border-color: var(--glass-border); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--glass-hl); }
 
 /* ======================= Состояние ошибки: что случилось → что делать ======================= */
 /* Не «Ошибка», а заголовок о том, что случилось, пояснение — что сделать, техническая деталь мелко отдельной строкой.
@@ -1252,12 +1256,12 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 @media (min-width: 960px) and (hover: hover) {
   .ard-board__grip { display: grid; place-items: center; position: absolute; z-index: 3; top: -11px; left: 50%; transform: translateX(-50%);
     width: 44px; height: 22px; padding: 0; border-radius: 11px; cursor: grab; color: var(--muted); opacity: 0; transition: opacity .15s;
-    background: var(--glass-card); border: 1px solid var(--glass-card-border); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+    background: var(--glass-card); border: 1px solid var(--glass-card-border); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
   .ard-board__grip svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
   .ard-board__item:hover > .ard-board__grip, .ard-board__grip:focus-visible, .ard-board__item.is-dragging > .ard-board__grip { opacity: 1; }
   .ard-board__grip:hover { color: var(--ink); }
   .ard-board__grip:active { cursor: grabbing; }
-  .ard-board__grip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .ard-board__grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .ard-board__reset { display: flex; justify-content: center; grid-column: 1 / -1; }
   .ard-board__item.is-dragging { opacity: .35; }
   .ard-board.is-drag-on .ard-board__col { position: relative; min-height: 120px; }
@@ -1274,7 +1278,7 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-platform-block__text { max-width: 32ch; margin: 0; font-size: 13px; line-height: 19px; color: var(--muted); }
 /* Плашка обслуживания: стекло по центру сверху, под безопасной зоной */
 .ard-maint-bar { position: fixed; z-index: 30; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 16px; font-size: 13px; line-height: 18px; text-align: center; color: var(--ink);
-  background: var(--glass-strong); border: 1px solid var(--glass-border); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); }
+  background: var(--glass-strong); border: 1px solid var(--glass-border); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--glass-shadow); }
 
 /* Лайтбокс (L-68): кадр во весь экран поверх страницы. Разметка — data-ard-lightbox на картинке или ссылке, остальное строит lightbox.js */
 .ard-lightbox { position: fixed; inset: 0; z-index: 950; display: grid; place-items: center; padding: calc(env(safe-area-inset-top, 0px) + 64px) 16px calc(env(safe-area-inset-bottom, 0px) + 80px); touch-action: none; }
@@ -1358,7 +1362,8 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-adaptive-calendar__panel { flex: none; min-height: 168px; max-height: 100%; display: flex; flex-direction: column; padding: 0 8px; border-radius: 0 0 28px 28px; background: var(--glass-card); transition: height .3s cubic-bezier(.2,.8,.2,1); }
 .ard-adaptive-calendar.is-dragging .ard-adaptive-calendar__panel { transition: none; }
 .ard-adaptive-calendar__head { display: flex; align-items: center; gap: 2px; min-height: 56px; padding: 0 4px; }
-.ard-adaptive-calendar__head h3 { flex: 1; min-width: 0; margin: 0; font-size: 18px; text-transform: capitalize; }
+.ard-adaptive-calendar__head h3 { flex: 1; min-width: 0; margin: 0; font-size: 18px; }
+.ard-adaptive-calendar__head h3::first-letter { text-transform: uppercase; }
 .ard-adaptive-calendar__head button { border: 0; background: transparent; color: var(--ink); min-width: 36px; min-height: 44px; border-radius: 22px; font: inherit; }
 .ard-adaptive-calendar__head button:is([data-ac-prev],[data-ac-next]) { font-size: 28px; }
 .ard-adaptive-calendar__weekdays { display: grid; grid-template-columns: repeat(7,1fr); height: 24px; flex: none; text-align: center; font-size: 12px; color: var(--muted); }
@@ -1429,7 +1434,7 @@ html.ard-page-scrollbar-overlay::-webkit-scrollbar { display: none; width: 0; he
 
 /* Explicit FAB variants and theme defaults. */
 .ard-fab--filled { --ard-fab-background: var(--ctl); --ard-fab-icon: var(--ctl-fg); --ard-fab-text: var(--ctl-fg); --ard-fab-border: var(--ctl-border); --ard-fab-blur: none; }
-.ard-fab--glass { --ard-fab-background: color-mix(in srgb, var(--card) 55%, transparent); --ard-fab-icon: var(--plus); --ard-fab-text: var(--ink); --ard-fab-border: var(--glass-border); --ard-fab-blur: blur(24px) saturate(170%); }
+.ard-fab--glass { --ard-fab-background: var(--glass-strong); --ard-fab-icon: var(--plus); --ard-fab-text: var(--ink); --ard-fab-border: var(--glass-border); --ard-fab-blur: var(--glass-blur-strong); }
 html:root .ard-fab {
   background: var(--ard-fab-background, var(--ctl)); color: var(--ard-fab-icon, var(--ctl-fg)); border-color: var(--ard-fab-border, var(--ctl-border));
   -webkit-backdrop-filter: var(--ard-fab-blur, none) !important; backdrop-filter: var(--ard-fab-blur, none) !important;

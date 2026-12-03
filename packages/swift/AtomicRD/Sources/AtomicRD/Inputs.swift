@@ -21,7 +21,16 @@ public extension View {
     func ardFieldStyle(_ style: ArdFieldStyle) -> some View { environment(\.ardFieldStyle, style) }
 }
 
-/// Заливка, кромка и фокус поля: ошибка — кромка `warn` и подложка `warnBg`, фокус — кольцо акцента 2 через зазор 2.
+struct ArdFocusRing: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.ardTheme) private var theme
+    let on: Bool; let radius: CGFloat
+    func body(content: Content) -> some View {
+        content.overlay(RoundedRectangle(cornerRadius: radius + 1.5, style: .continuous).stroke(theme.accent.resolve(scheme), lineWidth: 3).padding(-1.5).opacity(on ? 1 : 0).allowsHitTesting(false))
+    }
+}
+
+/// Заливка, кромка и фокус поля: ошибка — кромка `warn` и подложка `warnBg`, фокус — кольцо акцента 3 вплотную и рамка `ink`.
 struct ArdFieldChrome: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.ardTheme) private var theme
@@ -37,12 +46,14 @@ struct ArdFieldChrome: ViewModifier {
                     if invalid { shape.fill(ArdTokens.warnBg.resolve(scheme)) }
                 }
             }
-            .overlay(shape.strokeBorder(invalid ? ArdTokens.warn.resolve(scheme) : ArdTokens.controlEdge.resolve(scheme), lineWidth: 1))
-            .overlay(RoundedRectangle(cornerRadius: r + 3, style: .continuous).stroke(theme.accent.resolve(scheme), lineWidth: 2).padding(-3).opacity(focused ? 1 : 0))
+            .overlay(shape.strokeBorder(invalid ? ArdTokens.warn.resolve(scheme) : focused ? ArdTokens.ink.resolve(scheme) : ArdTokens.controlEdge.resolve(scheme), lineWidth: 1))
+            .ardFocusRing(focused, radius: r)
     }
 }
 
 extension View {
+    /// Кольцо фокуса поля: акцент 3 вплотную снаружи; у поля при этом тёмная рамка — лимон на белом сам почти не виден.
+    func ardFocusRing(_ on: Bool, radius: CGFloat) -> some View { modifier(ArdFocusRing(on: on, radius: radius)) }
     func ardFieldChrome(focused: Bool, radius: CGFloat = ArdTokens.Radius.md) -> some View { modifier(ArdFieldChrome(focused: focused, radius: radius)) }
 }
 
@@ -420,7 +431,7 @@ public struct ArdRangeSlider: View {
                 let w = g.size.width - 22, span = range.upperBound - range.lowerBound
                 let a = CGFloat((lower - range.lowerBound) / span), b = CGFloat((upper - range.lowerBound) / span)
                 ZStack(alignment: .leading) {
-                    Capsule().fill(ArdTokens.glassField.resolve(scheme)).overlay(Capsule().strokeBorder(ArdTokens.glassCardBorder.resolve(scheme), lineWidth: 1))
+                    Capsule().fill(ArdTokens.glassField.resolve(scheme)).overlay(Capsule().strokeBorder(theme.glassCardBorder.resolve(scheme), lineWidth: 1))
                         .frame(height: 6).padding(.horizontal, 11)
                     Capsule().fill(theme.accent.resolve(scheme)).frame(width: max(w * (b - a), 6), height: 6).offset(x: 11 + w * a)
                     thumb(isLower: true).offset(x: w * a).gesture(drag(isLower: true, width: w))
@@ -719,7 +730,7 @@ public struct ArdShotCarousel: View {
                     .frame(width: 88, height: 88 * 4 / 3)
                     .background(shape.fill(ArdTokens.field.resolve(scheme)))
                     .clipShape(shape)
-                    .overlay(shape.strokeBorder(ArdTokens.glassCardBorder.resolve(scheme), lineWidth: 1))
+                    .overlay(shape.strokeBorder(theme.glassCardBorder.resolve(scheme), lineWidth: 1))
                     .overlay(alignment: .topTrailing) {
                         Button { onRemove(s) } label: {
                             ArdIcon("x", size: 14).foregroundStyle(ArdTokens.paper.resolve(scheme)).frame(width: 24, height: 24)
@@ -768,7 +779,7 @@ public struct ArdPrivacyNote: View {
         .padding(.horizontal, 16).padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(shape.fill(ArdTokens.glassField.resolve(scheme)))
-        .overlay(shape.strokeBorder(ArdTokens.glassCardBorder.resolve(scheme), lineWidth: 1))
+        .overlay(shape.strokeBorder(theme.glassCardBorder.resolve(scheme), lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 }

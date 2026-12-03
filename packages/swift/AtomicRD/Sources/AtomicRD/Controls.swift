@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Поле ввода — как `.field` в вебе и `ArdTextField` во Flutter: подпись 11 капсом цвета `muted`,
-/// поле высотой 48, радиус 14, заливка `field`, в фокусе — кромка `glassCardBorder`.
+/// поле высотой 48, радиус 14, заливка `field`, в фокусе — рамка `ink` и кольцо акцента 3 вплотную.
 public struct ArdTextField: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.ardTheme) private var theme
@@ -28,7 +28,8 @@ public struct ArdTextField: View {
             .frame(height: 48)
             .background(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.md)).fill(ArdTokens.field.resolve(scheme)))
             .overlay(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.md))
-                .strokeBorder(focused ? ArdTokens.glassCardBorder.resolve(scheme) : .clear, lineWidth: 1))
+                .strokeBorder(focused ? ArdTokens.ink.resolve(scheme) : .clear, lineWidth: 1))
+            .ardFocusRing(focused, radius: theme.radius(ArdTokens.Radius.md))
         }
         .opacity(enabled ? 1 : 0.45)
         .accessibilityElement(children: .combine)
@@ -85,7 +86,7 @@ public struct ArdSwitch: View {
                 Spacer(minLength: 0)
                 ZStack(alignment: isOn ? .trailing : .leading) {
                     Capsule().fill(isOn ? theme.accent.resolve(scheme) : ArdTokens.ink.resolve(scheme).opacity(0.14))
-                        .overlay(Capsule().strokeBorder(ArdTokens.glassCardBorder.resolve(scheme), lineWidth: 1))
+                        .overlay(Capsule().strokeBorder(theme.glassCardBorder.resolve(scheme), lineWidth: 1))
                     Circle().fill(Color.white).frame(width: 26, height: 26).padding(2)
                         .shadow(color: .black.opacity(0.18), radius: 3, y: 2)
                 }

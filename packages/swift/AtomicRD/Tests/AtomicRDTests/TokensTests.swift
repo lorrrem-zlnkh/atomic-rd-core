@@ -23,6 +23,25 @@ import SwiftUI
     #expect(t.space(ArdTokens.Space.s4) == 14)
 }
 
+/// «Молочное» совпадает с токенами, «Дымчатое» темнеет только в тёмной теме, «Флет» сплошной.
+@Test func glassStyles() {
+    func near(_ a: Color, _ b: Color) -> Bool {
+        let x = ardRGBA(a), y = ardRGBA(b)
+        return abs(x.r - y.r) < 0.011 && abs(x.g - y.g) < 0.011 && abs(x.b - y.b) < 0.011 && abs(x.a - y.a) < 0.011
+    }
+    let t = ArdTheme.standard
+    for scheme in [ColorScheme.light, .dark] {
+        for (a, b) in [(t.glass, ArdTokens.glass), (t.glassStrong, ArdTokens.glassStrong), (t.glassCard, ArdTokens.glassCard), (t.glassBorder, ArdTokens.glassBorder), (t.glassCardBorder, ArdTokens.glassCardBorder)] {
+            #expect(near(a.resolve(scheme), b.resolve(scheme)))
+        }
+        #expect(near(ArdTheme(glassFlat: true).glassStrong.resolve(scheme), ArdTokens.card.resolve(scheme)))
+    }
+    let smoke = ArdTheme(glassStyle: .smoke).glassStrong
+    #expect(ardRGBA(smoke.resolve(.light)).r > 0.99)
+    #expect(ardRGBA(smoke.resolve(.dark)).r < 0.17)
+    #expect(abs(ardRGBA(ArdTheme(glassStyle: .clear).glassCard.resolve(.light)).a - 0.14) < 0.011)
+}
+
 /// Компоненты собираются с привязками — без хоста отрисовки достаточно, что тело вычисляется.
 @Test func controlsBuild() {
     _ = ArdTextField("Имя", text: .constant("")).body

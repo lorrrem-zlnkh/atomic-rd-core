@@ -5,7 +5,7 @@
 
 import { fxContext, fxFrame, fxPicture } from "./fx.js";
 import { fxObjectScene, OBJECT_DEFAULTS, m4 } from "./fx-3d.js";
-import { LIQUID_PRESETS } from "./liquid.js";
+import { liquidBase, liquidPreset } from "./liquid.js";
 
 const RAMPS = {
   full: " .'`^\",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$",
@@ -514,9 +514,9 @@ void main(){
 
 export function createGlassObject({ canvas, src }, opts = {}) {
   // Параметры — как у образца canvasui «Glass Object» (28.11.2026); жидкое стекло — из liquid.js (02.12.2026):
-  // liquid: "menu" | "regular" | "clear" | "lens" или свои depth, bend, zoom, blur, saturation, glass, glassOpacity, rimShine.
+  // liquid: "smoke" | "regular" | "clear" | "lens" или свои depth, bend, zoom, blur, saturation, glass, glassOpacity, rimShine.
   // По умолчанию жидкая часть выключена: bend 0, zoom 1, blur null (тогда матовость берётся из frost).
-  const preset = LIQUID_PRESETS[opts.liquid] || {};
+  const preset = liquidPreset(opts.liquid) || {};
   return objectEffect(canvas, Object.assign({ photoBackdrop: 1, refraction: 1.75, dispersion: 1.5, frost: 0.25, thickness: 4,
     lighting: 1, clearcoat: 0.5, float: 1, fov: 55, cameraDistance: 4, background: "#eef1f6",
     backdropTint: 1, backdropCrop: [0, 0, 1, 1],
@@ -561,7 +561,7 @@ export function createGlassObject({ canvas, src }, opts = {}) {
       return Math.min(across, up) * canvas.height / 2 / Math.tan(cfg.fov * Math.PI / 360) / Math.max(-MV[14], 0.1);
     }
     return {
-      onOptions(n) { if (LIQUID_PRESETS[n.liquid]) Object.assign(cfg, LIQUID_PRESETS[n.liquid], n); },
+      onOptions(n) { if (liquidPreset(n.liquid)) Object.assign(cfg, liquidPreset(n.liquid), n); },
       draw(now, reduced) {
         const mats = scene.matrices(now, reduced), t = scene.render(mats), M = mats.MVP;
         const liquid = cfg.bend !== 0 || cfg.rimShine > 0;
@@ -578,7 +578,7 @@ export function createGlassObject({ canvas, src }, opts = {}) {
         gl.uniform2f(post.u.uCenter, M[12] / M[15] * 0.5 + 0.5, M[13] / M[15] * 0.5 + 0.5);
         gl.uniform4f(post.u.uCover, ...cover());
         gl.uniform3f(post.u.uBg, ...hexv(cfg.background));
-        gl.uniform3f(post.u.uGlass, ...hexv(cfg.glass));
+        gl.uniform3f(post.u.uGlass, ...hexv(cfg.glass === "auto" ? liquidBase() : cfg.glass));
         const dpr = canvas.width / Math.max(canvas.clientWidth, 1);
         f("uHasPhoto", img && cfg.photoBackdrop ? 1 : 0); f("uRefract", cfg.refraction); f("uDisp", cfg.dispersion);
         f("uFrost", cfg.frost); f("uThick", cfg.thickness); f("uLight", cfg.lighting); f("uCoat", cfg.clearcoat); f("uTint", cfg.backdropTint);

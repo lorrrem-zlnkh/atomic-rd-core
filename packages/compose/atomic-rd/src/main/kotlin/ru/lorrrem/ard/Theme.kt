@@ -19,8 +19,10 @@ fun ArdMaterialTheme(
     onAccent: ArdColorPair = ArdTokens.onAccent,
     radiusScale: Float = 1f,
     density: Float = 1f,
+    glassStyle: ArdGlassStyle = ArdGlassStyle.Regular,
+    glassFlat: Boolean = false,
     content: @Composable () -> Unit,
-) = AtomicRDTheme(dark, accent, onAccent, radiusScale, density) {
+) = AtomicRDTheme(dark, accent, onAccent, radiusScale, density, glassStyle, glassFlat) {
     val t = LocalArdTheme.current
     val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
         primary = t.c(ArdTokens.ctl), onPrimary = t.c(ArdTokens.ctlFg),

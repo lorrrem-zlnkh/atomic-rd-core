@@ -45,7 +45,7 @@ public struct ArdBadge: View {
             switch tone {
             case .neutral: return (ArdTokens.ink.resolve(scheme), ArdTokens.bg.resolve(scheme), .clear)
             case .accent: return (theme.accent.resolve(scheme), theme.onAccent.resolve(scheme), .clear)
-            case .glass: return (ArdTokens.glassField.resolve(scheme), ArdTokens.ink.resolve(scheme), ArdTokens.glassCardBorder.resolve(scheme))
+            case .glass: return (ArdTokens.glassField.resolve(scheme), ArdTokens.ink.resolve(scheme), theme.glassCardBorder.resolve(scheme))
             case .outline: return (.clear, ArdTokens.ink.resolve(scheme), ArdTokens.ink.resolve(scheme).opacity(0.3))
             case .warn: return (ArdTokens.warnBg.resolve(scheme), ArdTokens.warn.resolve(scheme), .clear)
             }
@@ -75,7 +75,7 @@ public struct ArdKbd: View {
             .padding(.horizontal, 6)
             .frame(minWidth: 22, minHeight: 22, maxHeight: 22)
             .background(shape.fill(ArdTokens.glassField.resolve(scheme)))
-            .overlay(shape.strokeBorder(ArdTokens.glassCardBorder.resolve(scheme), lineWidth: 1))
+            .overlay(shape.strokeBorder(theme.glassCardBorder.resolve(scheme), lineWidth: 1))
     }
 }
 
@@ -126,7 +126,7 @@ public struct ArdProgress: View {
                 Capsule().fill(theme.accent.resolve(scheme)).frame(width: g.size.width * value)
             }
             .clipShape(Capsule())
-            .overlay(Capsule().strokeBorder(ArdTokens.glassCardBorder.resolve(scheme), lineWidth: 1))
+            .overlay(Capsule().strokeBorder(theme.glassCardBorder.resolve(scheme), lineWidth: 1))
             .animation(ArdTokens.Easing.standard(ArdTokens.Duration.medium), value: value)
         }
         .frame(height: 8)
@@ -145,7 +145,7 @@ public struct ArdSkeleton: View {
     let circle: Bool
     public init(circle: Bool = false) { self.circle = circle }
     public var body: some View {
-        let base = ArdTokens.glassField.resolve(scheme), hl = ArdTokens.glassCard.resolve(scheme)
+        let base = ArdTokens.glassField.resolve(scheme), hl = theme.glassCard.resolve(scheme)
         let shape = RoundedRectangle(cornerRadius: circle ? 999 : theme.radius(ArdTokens.Radius.sm))
         shape.fill(LinearGradient(stops: [.init(color: base, location: 0.25), .init(color: hl, location: 0.5), .init(color: base, location: 0.75)],
                                   startPoint: UnitPoint(x: phase, y: 0.5), endPoint: UnitPoint(x: phase + 2, y: 0.5)))
@@ -179,7 +179,7 @@ public struct ArdAlert: View {
         .background {
             let shape = RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.lg))
             switch tone {
-            case .info: shape.fill(.ultraThinMaterial).overlay(shape.fill(ArdTokens.glassCard.resolve(scheme))).overlay(shape.strokeBorder(ArdTokens.glassCardBorder.resolve(scheme), lineWidth: 1))
+            case .info: shape.fill(.ultraThinMaterial).overlay(shape.fill(theme.glassCard.resolve(scheme))).overlay(shape.strokeBorder(theme.glassCardBorder.resolve(scheme), lineWidth: 1))
             case .warn: shape.fill(ArdTokens.warnBg.resolve(scheme))
             case .accent: shape.fill(ArdTokens.accentBand.resolve(scheme))
             }

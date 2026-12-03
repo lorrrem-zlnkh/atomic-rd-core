@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** Поле ввода — как `.field` в вебе и `ArdTextField` во Flutter: подпись 11 капсом цвета `muted`,
- *  поле 48, радиус 14, заливка `field`, в фокусе — кромка `glassCardBorder`. */
+ *  поле 48, радиус 14, заливка `field`, в фокусе — рамка `ink` и кольцо акцента 3 вплотную. */
 @Composable
 fun ArdTextField(label: String, value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, placeholder: String = "", secure: Boolean = false, enabled: Boolean = true) {
     val t = LocalArdTheme.current
@@ -57,8 +57,9 @@ fun ArdTextField(label: String, value: String, onValueChange: (String) -> Unit, 
             textStyle = TextStyle(color = t.c(ArdTokens.ink), fontSize = 16.sp),
             cursorBrush = SolidColor(t.c(ArdTokens.ink)),
             modifier = Modifier.fillMaxWidth().height(48.dp)
+                .ardFocusRing(t, focused, shape)
                 .background(t.c(ArdTokens.field), shape)
-                .border(1.dp, if (focused) t.c(ArdTokens.glassCardBorder) else Color.Transparent, shape),
+                .border(1.dp, if (focused) t.c(ArdTokens.ink) else Color.Transparent, shape),
             decorationBox = { inner ->
                 Box(Modifier.padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = TextStyle(color = t.c(ArdTokens.muted), fontSize = 16.sp))

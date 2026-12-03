@@ -1,4 +1,4 @@
-// Atomic RD 26.2.14.0 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
+// Atomic RD 26.3.20.0 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
 import SwiftUI
 
 /// Цвет токена для светлой и тёмной темы.
@@ -31,9 +31,9 @@ public enum ArdTokens {
   public static let ctl = ArdColorPair(light: rgba(27, 27, 25, 1), dark: rgba(58, 58, 54, 1))
   public static let ctlFg = ArdColorPair(light: rgba(255, 255, 255, 1), dark: rgba(242, 242, 238, 1))
   public static let ctlBorder = ArdColorPair(light: rgba(27, 27, 25, 1), dark: rgba(255, 255, 255, 0.16))
-  public static let glass = ArdColorPair(light: rgba(255, 255, 255, 0.62), dark: rgba(34, 34, 31, 0.58))
-  public static let glassStrong = ArdColorPair(light: rgba(255, 255, 255, 0.86), dark: rgba(30, 30, 28, 0.9))
-  public static let glassCard = ArdColorPair(light: rgba(255, 255, 255, 0.55), dark: rgba(38, 38, 35, 0.5))
+  public static let glass = ArdColorPair(light: rgba(255, 255, 255, 0.62), dark: rgba(38, 38, 35, 0.62))
+  public static let glassStrong = ArdColorPair(light: rgba(255, 255, 255, 0.86), dark: rgba(38, 38, 35, 0.86))
+  public static let glassCard = ArdColorPair(light: rgba(255, 255, 255, 0.6), dark: rgba(38, 38, 35, 0.6))
   public static let glassCardBorder = ArdColorPair(light: rgba(255, 255, 255, 0.4), dark: rgba(255, 255, 255, 0.17))
   public static let glassField = ArdColorPair(light: rgba(20, 20, 20, 0.05), dark: rgba(255, 255, 255, 0.06))
   public static let glassBorder = ArdColorPair(light: rgba(255, 255, 255, 0.75), dark: rgba(255, 255, 255, 0.2))
