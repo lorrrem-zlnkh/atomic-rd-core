@@ -1,6 +1,6 @@
 {
   "name": "atomic-rd-core",
-  "version": "26.3.2301",
+  "version": "26.3.2400",
   "description": "Atomic RD — открытое ядро дизайн-системы Lorrrem: токены, стили, компоненты, эффекты и обёртки React",
   "type": "module",
   "main": "./dist/atomic-rd.js",

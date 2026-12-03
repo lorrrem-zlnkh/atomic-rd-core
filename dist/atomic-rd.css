@@ -1,4 +1,4 @@
-/* Atomic RD 26.3.23.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
+/* Atomic RD 26.3.24.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
 /* Atomic RD — общие токены и компоненты. Продуктовые композиции: ui-kit/products/. */
 :root {
   color-scheme: light;
@@ -597,8 +597,9 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
 }
 
-/* Кнопка — одна линия по краю: без второй, внутренней. У стеклянной снаружи контур стекла */
-:is(.btn.ghost, .seg) { box-shadow: 0 0 0 .5px var(--glass-contour); }
+/* Кнопка — одна линия по краю: без второй, внутренней. У стеклянной снаружи контур стекла. Прозрачная тень 2 px рядом с ним везде, где другой тени нет:
+   без неё Chromium срезает нижнюю линию у стекла на половине пикселя */
+:is(.btn.ghost, .seg) { box-shadow: 0 0 0 .5px var(--glass-contour), 0 0 0 2px transparent; }
 .btn.accent {
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, var(--white)), var(--accent));
   border: 1px solid color-mix(in srgb, var(--accent) 70%, var(--white));
@@ -1890,7 +1891,7 @@ html:is([data-glass-tone="light"]):not(.glass-nav, .glass-none, [data-glass="nav
 }
 /* Стекло в потоке: карточки-контейнеры */
 .ard-calendar, .ard-timepicker, .ard-chart, .ard-datatable, .ard-tree, .ard-resizable, .ard-scroll-area, .ard-list, .ard-rail, .ard-menubar {
-  background: var(--glass-card); border: 1px solid var(--glass-card-border); box-shadow: 0 0 0 .5px var(--glass-contour), var(--glass-hl);
+  background: var(--glass-card); border: 1px solid var(--glass-card-border); box-shadow: 0 0 0 .5px var(--glass-contour), 0 0 0 2px transparent, var(--glass-hl);
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
 }
 
@@ -2190,7 +2191,7 @@ html:is([data-glass-tone="light"]):not(.glass-nav, .glass-none, [data-glass="nav
 .ard-icon-button:disabled, .ard-icon-button[aria-disabled="true"] { opacity: var(--ard-disabled); pointer-events: none; }
 .ard-icon-button--filled { background: var(--ctl); color: var(--ctl-fg); }
 .ard-icon-button--filled:hover { background: var(--ctl); color: var(--ctl-fg); filter: brightness(1.14); }
-.ard-icon-button--tonal { background: var(--glass-field); color: var(--ink); border: 1px solid var(--control-border); box-shadow: 0 0 0 .5px var(--glass-contour);
+.ard-icon-button--tonal { background: var(--glass-field); color: var(--ink); border: 1px solid var(--control-border); box-shadow: 0 0 0 .5px var(--glass-contour), 0 0 0 2px transparent;
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 .ard-icon-button--tonal:hover { background: color-mix(in srgb, var(--glass-field) 50%, var(--accent-band)); }
 .ard-icon-button--outlined { border: 1px solid var(--control-border); }
@@ -2999,7 +3000,7 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-informer__text b { font-weight: 700; }
 .ard-informer__text small { font-size: 12px; line-height: 16px; color: var(--muted); }
 .ard-informer__action { flex: none; }
-.ard-informer--glass { background: var(--glass-strong); border-color: var(--glass-border); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: 0 0 0 .5px var(--glass-contour), var(--glass-hl); }
+.ard-informer--glass { background: var(--glass-strong); border-color: var(--glass-border); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: 0 0 0 .5px var(--glass-contour), 0 0 0 2px transparent, var(--glass-hl); }
 
 /* ======================= Состояние ошибки: что случилось → что делать ======================= */
 /* Не «Ошибка», а заголовок о том, что случилось, пояснение — что сделать, техническая деталь мелко отдельной строкой.

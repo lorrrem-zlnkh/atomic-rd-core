@@ -26,7 +26,7 @@
 }
 /* Стекло в потоке: карточки-контейнеры */
 .ard-calendar, .ard-timepicker, .ard-chart, .ard-datatable, .ard-tree, .ard-resizable, .ard-scroll-area, .ard-list, .ard-rail, .ard-menubar {
-  background: var(--glass-card); border: 1px solid var(--glass-card-border); box-shadow: 0 0 0 .5px var(--glass-contour), var(--glass-hl);
+  background: var(--glass-card); border: 1px solid var(--glass-card-border); box-shadow: 0 0 0 .5px var(--glass-contour), 0 0 0 2px transparent, var(--glass-hl);
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
 }
 
@@ -326,7 +326,7 @@
 .ard-icon-button:disabled, .ard-icon-button[aria-disabled="true"] { opacity: var(--ard-disabled); pointer-events: none; }
 .ard-icon-button--filled { background: var(--ctl); color: var(--ctl-fg); }
 .ard-icon-button--filled:hover { background: var(--ctl); color: var(--ctl-fg); filter: brightness(1.14); }
-.ard-icon-button--tonal { background: var(--glass-field); color: var(--ink); border: 1px solid var(--control-border); box-shadow: 0 0 0 .5px var(--glass-contour);
+.ard-icon-button--tonal { background: var(--glass-field); color: var(--ink); border: 1px solid var(--control-border); box-shadow: 0 0 0 .5px var(--glass-contour), 0 0 0 2px transparent;
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 .ard-icon-button--tonal:hover { background: color-mix(in srgb, var(--glass-field) 50%, var(--accent-band)); }
 .ard-icon-button--outlined { border: 1px solid var(--control-border); }
@@ -1135,7 +1135,7 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-informer__text b { font-weight: 700; }
 .ard-informer__text small { font-size: 12px; line-height: 16px; color: var(--muted); }
 .ard-informer__action { flex: none; }
-.ard-informer--glass { background: var(--glass-strong); border-color: var(--glass-border); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: 0 0 0 .5px var(--glass-contour), var(--glass-hl); }
+.ard-informer--glass { background: var(--glass-strong); border-color: var(--glass-border); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: 0 0 0 .5px var(--glass-contour), 0 0 0 2px transparent, var(--glass-hl); }
 
 /* ======================= Состояние ошибки: что случилось → что делать ======================= */
 /* Не «Ошибка», а заголовок о том, что случилось, пояснение — что сделать, техническая деталь мелко отдельной строкой.

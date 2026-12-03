@@ -596,8 +596,9 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
 }
 
-/* Кнопка — одна линия по краю: без второй, внутренней. У стеклянной снаружи контур стекла */
-:is(.btn.ghost, .seg) { box-shadow: 0 0 0 .5px var(--glass-contour); }
+/* Кнопка — одна линия по краю: без второй, внутренней. У стеклянной снаружи контур стекла. Прозрачная тень 2 px рядом с ним везде, где другой тени нет:
+   без неё Chromium срезает нижнюю линию у стекла на половине пикселя */
+:is(.btn.ghost, .seg) { box-shadow: 0 0 0 .5px var(--glass-contour), 0 0 0 2px transparent; }
 .btn.accent {
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, var(--white)), var(--accent));
   border: 1px solid color-mix(in srgb, var(--accent) 70%, var(--white));
