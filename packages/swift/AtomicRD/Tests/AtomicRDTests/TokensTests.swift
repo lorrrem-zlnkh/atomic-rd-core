@@ -40,6 +40,7 @@ import SwiftUI
     #expect(ardRGBA(smoke.resolve(.light)).r > 0.99)
     #expect(ardRGBA(smoke.resolve(.dark)).r < 0.17)
     #expect(abs(ardRGBA(ArdTheme(glassStyle: .clear).glassCard.resolve(.light)).a - 0.14) < 0.011)
+    #expect(abs(ardRGBA(ArdTheme(glassStyle: ArdGlassStyle(transparency: 0.5)).glassStrong.resolve(.light)).a - 0.5) < 0.011)
 }
 
 /// Компоненты собираются с привязками — без хоста отрисовки достаточно, что тело вычисляется.

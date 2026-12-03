@@ -1,4 +1,4 @@
-// Atomic RD 26.3.20.0 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
+// Atomic RD 26.3.22.1 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
 import SwiftUI
 
 /// Цвет токена для светлой и тёмной темы.
@@ -37,6 +37,7 @@ public enum ArdTokens {
   public static let glassCardBorder = ArdColorPair(light: rgba(255, 255, 255, 0.4), dark: rgba(255, 255, 255, 0.17))
   public static let glassField = ArdColorPair(light: rgba(20, 20, 20, 0.05), dark: rgba(255, 255, 255, 0.06))
   public static let glassBorder = ArdColorPair(light: rgba(255, 255, 255, 0.75), dark: rgba(255, 255, 255, 0.2))
+  public static let glassContour = ArdColorPair(light: rgba(0, 0, 0, 0.28), dark: rgba(0, 0, 0, 0.8))
   public static let segOn = ArdColorPair(light: rgba(255, 255, 255, 0.55), dark: rgba(255, 255, 255, 0.17))
   public static let segOnBorder = ArdColorPair(light: rgba(255, 255, 255, 0.4), dark: rgba(255, 255, 255, 0.16))
   public static let controlBorder = ArdColorPair(light: rgba(255, 255, 255, 0.4), dark: rgba(255, 255, 255, 0.17))

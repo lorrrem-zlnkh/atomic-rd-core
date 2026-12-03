@@ -33,7 +33,9 @@
   --glass-strong: rgba(250, 250, 248, .76);
   --glass-border: rgba(255, 255, 255, .72);
   --glass-edge: rgba(20, 20, 20, .06);
-  --glass-shadow: 0 1px 2px rgba(20, 20, 20, .05), 0 10px 30px -8px rgba(20, 20, 20, .14), 0 28px 56px -24px rgba(20, 20, 20, .16);
+  /* Контур стекла: чёрная линия тоньше пикселя снаружи светлой кромки, как в новых iOS и macOS */
+  --glass-contour: rgba(0, 0, 0, .28);
+  --glass-shadow: 0 0 0 .5px var(--glass-contour), 0 1px 2px rgba(20, 20, 20, .05), 0 10px 30px -8px rgba(20, 20, 20, .14), 0 28px 56px -24px rgba(20, 20, 20, .16);
   --glass-blur-strong: blur(32px) saturate(190%);
   --scrim: rgba(14, 14, 14, .28);
   /* Постоянные цвета палитры: одинаковы в обеих темах — для бумаги, графита, лимона и чистых белого и чёрного */
@@ -70,7 +72,7 @@
     --hero-bg: #1E1E1B; --hero-text: #EDEDED; --hero-muted: #8A8A85;
     --warn: #FF7A52; --warn-bg: rgba(255, 90, 44, .16); --ok: #A9D62F; --plus: #C6F04E;
     --glass: rgba(40, 40, 37, .56); --glass-strong: rgba(34, 34, 32, .8); --glass-border: rgba(255, 255, 255, .22);
-    --glass-edge: rgba(0, 0, 0, .4); --glass-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 36px -8px rgba(0, 0, 0, .55), 0 28px 56px -24px rgba(0, 0, 0, .5); --scrim: rgba(0, 0, 0, .5);
+    --glass-edge: rgba(0, 0, 0, .4); --glass-contour: rgba(0, 0, 0, .8); --glass-shadow: 0 0 0 .5px var(--glass-contour), 0 1px 2px rgba(0, 0, 0, .3), 0 12px 36px -8px rgba(0, 0, 0, .55), 0 28px 56px -24px rgba(0, 0, 0, .5); --scrim: rgba(0, 0, 0, .5);
     --control-edge: #656562; --control-edge-highlight: rgba(255, 255, 255, .24); --control-fill-safe: rgba(25, 25, 23, .88);
     --c-tel: #5B7BFF; --c-bank: #B7B7B1; --c-web: #7F9477; --c-other: #7A7A75; --c-tax: #A58CFF; --c-reserve: #4FC3A1;
   }
@@ -82,7 +84,7 @@
   --hero-bg: #1E1E1B; --hero-text: #EDEDED; --hero-muted: #8A8A85;
   --warn: #FF7A52; --warn-bg: rgba(255, 90, 44, .16); --ok: #A9D62F; --plus: #C6F04E;
   --glass: rgba(40, 40, 37, .56); --glass-strong: rgba(34, 34, 32, .8); --glass-border: rgba(255, 255, 255, .22);
-  --glass-edge: rgba(0, 0, 0, .4); --glass-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 36px -8px rgba(0, 0, 0, .55), 0 28px 56px -24px rgba(0, 0, 0, .5); --scrim: rgba(0, 0, 0, .5);
+  --glass-edge: rgba(0, 0, 0, .4); --glass-contour: rgba(0, 0, 0, .8); --glass-shadow: 0 0 0 .5px var(--glass-contour), 0 1px 2px rgba(0, 0, 0, .3), 0 12px 36px -8px rgba(0, 0, 0, .55), 0 28px 56px -24px rgba(0, 0, 0, .5); --scrim: rgba(0, 0, 0, .5);
   --control-edge: #656562; --control-edge-highlight: rgba(255, 255, 255, .24); --control-fill-safe: rgba(25, 25, 23, .88);
   --c-tel: #5B7BFF; --c-bank: #B7B7B1; --c-web: #7F9477; --c-other: #7A7A75; --c-tax: #A58CFF; --c-reserve: #4FC3A1;
 }
@@ -594,13 +596,14 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
 }
 
-.btn.ghost { box-shadow: var(--glass-hl); }
+/* Кнопка — одна линия по краю: без второй, внутренней. У стеклянной снаружи контур стекла */
+:is(.btn.ghost, .seg) { box-shadow: 0 0 0 .5px var(--glass-contour); }
 .btn.accent {
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, var(--white)), var(--accent));
   border: 1px solid color-mix(in srgb, var(--accent) 70%, var(--white));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);
 }
-.btn:not(.accent):not(.danger):not(.ghost) { box-shadow: var(--glass-hl); }
+.btn:not(.accent):not(.danger):not(.ghost) { box-shadow: none; }
 .btn.ghost:hover, .gsel:hover { background: color-mix(in srgb, var(--glass-field) 50%, var(--accent-band)); }
 .btn.accent:hover { filter: brightness(1.04); }
 .btn:active { transform: scale(.98); }
@@ -688,7 +691,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 /* Тосты и подсказки — чёрное стекло в обеих темах (решение 05.10.2026; раньше тост был светлым стеклом) */
 .toast {
   background: rgba(12, 12, 12, .88) !important; color: #F4F4F1 !important; border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, .12) !important; box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08) !important;
+  border: 1px solid rgba(255, 255, 255, .12) !important; box-shadow: 0 0 0 .5px var(--glass-contour), 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08) !important;
   -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
   width: max-content;
 }
@@ -843,7 +846,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 
 .btn.accent {
   background: var(--ctl); color: var(--ctl-fg); border: 1px solid var(--ctl-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 4px 14px rgba(0, 0, 0, .18);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
 }
 .btn.accent:hover { filter: brightness(1.12); }
 
@@ -915,9 +918,10 @@ body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { transl
    Итоговые значения app/www/styles.css Suyber 4e09349 для элементов системы: стекло, окно, поиск, фейды, поля, бейдж, тост,
    карточка. Прежний каркас .nav вынесен в ui-kit/products/showcase.css. Собрано сверкой (docs/сверка-эталон-suyber.md); поздний слой перекрывает прежние правила основ.
    Исключение по решению владельца — ниже: лимонные иконки в круглых кнопках. */
-:root { --glass: rgba(255, 255, 255, .62); --glass-strong: rgba(255, 255, 255, .86); --glass-border: rgba(255, 255, 255, .75); --glass-edge: rgba(20, 20, 20, .08); --glass-shadow: 0 10px 40px rgba(20, 20, 20, .12), 0 1px 2px rgba(20, 20, 20, .06); --glass-card: rgba(255, 255, 255, .6); --glass-card-border: rgba(255, 255, 255, .4); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .3); --glass-blur: blur(16px) saturate(150%); }
-:root[data-theme="dark"] { --glass: rgba(38, 38, 35, .62); --glass-strong: rgba(38, 38, 35, .86); --glass-border: rgba(255, 255, 255, .2); --glass-shadow: 0 10px 40px rgba(0, 0, 0, .5); --glass-card: rgba(38, 38, 35, .6); --glass-card-border: rgba(255, 255, 255, .17); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .08); }
+:root { --glass: rgba(255, 255, 255, .62); --glass-strong: rgba(255, 255, 255, .86); --glass-border: rgba(255, 255, 255, .75); --glass-edge: rgba(20, 20, 20, .08); --glass-shadow: 0 0 0 .5px var(--glass-contour), 0 10px 40px rgba(20, 20, 20, .12), 0 1px 2px rgba(20, 20, 20, .06); --glass-card: rgba(255, 255, 255, .6); --glass-card-border: rgba(255, 255, 255, .4); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .3); --glass-blur: blur(16px) saturate(150%); }
+:root[data-theme="dark"] { --glass: rgba(38, 38, 35, .62); --glass-strong: rgba(38, 38, 35, .86); --glass-border: rgba(255, 255, 255, .2); --glass-shadow: 0 0 0 .5px var(--glass-contour), 0 10px 40px rgba(0, 0, 0, .5); --glass-card: rgba(38, 38, 35, .6); --glass-card-border: rgba(255, 255, 255, .17); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .08); }
 .glass { -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-border); }
+:is(button, a).glass { box-shadow: var(--glass-shadow); }
 
 .chip { border-radius: 12px; box-sizing: border-box; }
 
@@ -925,13 +929,13 @@ body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { transl
 .row-fields.amount { grid-template-columns: minmax(0, 1fr) 104px; }
 .row-fields.period { grid-template-columns: 88px minmax(0, 1fr); }
 .scrim { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-.sheet { left: 0; right: 0; bottom: 0; border-radius: 28px 28px 0 0; padding: 8px 20px calc(24px + var(--safe-b)); background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); border-bottom: 0; }
+.sheet { left: 0; right: 0; bottom: 0; border-radius: 28px 28px 0 0; padding: 8px 20px calc(24px + var(--safe-b)); background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: 0 0 0 .5px var(--glass-contour), 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); border-bottom: 0; }
 .sheet .grab { border-radius: 3px; }
 .toast-action { border-radius: 12px; }
 
-.icon-btn.glass { background: var(--glass-card); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); }
-.card { -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); }
-.list { -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); }
+.icon-btn.glass { background: var(--glass-card); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: 0 0 0 .5px var(--glass-contour), 0 8px 30px rgba(20, 20, 20, .06); }
+.card { -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 0 0 .5px var(--ard-card-contour, transparent), 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); }
+.list { -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 0 0 .5px var(--ard-card-contour, transparent), 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); }
 
 .gsel-menu { border-radius: 18px; }
 .gsel-opt { border-radius: 12px; }
@@ -969,7 +973,7 @@ html.kb-open .spot-bar { padding-bottom: 10px; }
 .sheet .btn.block.text:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --glass: rgba(38, 38, 35, .62); --glass-strong: rgba(38, 38, 35, .86); --glass-border: rgba(255, 255, 255, .2); --glass-shadow: 0 10px 40px rgba(0, 0, 0, .5); --glass-card: rgba(38, 38, 35, .6); --glass-card-border: rgba(255, 255, 255, .17); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .08); }
+  :root:not([data-theme="light"]) { --glass: rgba(38, 38, 35, .62); --glass-strong: rgba(38, 38, 35, .86); --glass-border: rgba(255, 255, 255, .2); --glass-shadow: 0 0 0 .5px var(--glass-contour), 0 10px 40px rgba(0, 0, 0, .5); --glass-card: rgba(38, 38, 35, .6); --glass-card-border: rgba(255, 255, 255, .17); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .08); }
 }
 
 @media (max-width: 380px) {
@@ -1034,6 +1038,7 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) {
   --glass-strong: var(--card) !important;
   --glass-card: var(--card) !important;
   --glass-field: var(--field) !important;
+  --glass-contour: transparent !important;
   --control-border: var(--control-border-flat);
   --glass-blur: none !important;
   --glass-blur-strong: none !important;
@@ -1050,6 +1055,7 @@ html:is(.glass-nav, [data-glass="nav"]) :is(.ard-section-nav, .ard-navbar, .ard-
   background: var(--nav-bg);
   -webkit-backdrop-filter: var(--nav-blur) !important;
   backdrop-filter: var(--nav-blur) !important;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .4), var(--glass-shadow), var(--glass-hl);
 }
 
 /* No blur: modal separation remains visible; floating surfaces cover content. */
@@ -1081,11 +1087,13 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .btn.g
 :root, [data-card-style="flat"] {
   --ard-card-background: var(--card);
   --ard-card-border: var(--line);
+  --ard-card-contour: transparent;
   --ard-card-blur: none;
 }
 [data-card-style="glass"] {
   --ard-card-background: var(--glass-strong);
   --ard-card-border: var(--line);
+  --ard-card-contour: var(--glass-contour);
   --ard-card-blur: var(--glass-blur-strong);
 }
 :is(.card, .list) {

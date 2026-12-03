@@ -58,7 +58,7 @@ fun ArdFab(icon: String, onClick: () -> Unit, modifier: Modifier = Modifier, lab
     val shape = RoundedCornerShape(if (round) ArdTokens.Radius.full else t.radius(r))
     val fg = if (glass) t.c(ArdTokens.plus) else t.c(ArdTokens.ctlFg)
     Row(
-        modifier.defaultMinSize(side, side).shadow(9.dp, shape).background(if (glass) t.c(ArdTokens.glassStrong) else t.c(ArdTokens.ctl), shape)
+        modifier.defaultMinSize(side, side).shadow(9.dp, shape).ardContour(shape, glass).background(if (glass) t.c(ArdTokens.glassStrong) else t.c(ArdTokens.ctl), shape)
             .border(1.dp, if (glass) t.c(ArdTokens.glassBorder) else t.c(ArdTokens.ctlBorder), shape).clip(shape)
             .clickable(role = Role.Button, onClick = onClick).semantics { this.contentDescription = contentDescription ?: label ?: icon }
             .padding(start = if (label == null) 0.dp else 16.dp, end = if (label == null) 0.dp else 20.dp),
@@ -96,7 +96,7 @@ fun ArdInformer(title: String, modifier: Modifier = Modifier, text: String? = nu
     val t = LocalArdTheme.current
     val shape = RoundedCornerShape(t.radius(ArdTokens.Radius.lg))
     Row(
-        modifier.fillMaxWidth().background(if (glass) t.c(ArdTokens.glassStrong) else t.c(ArdTokens.card), shape)
+        modifier.fillMaxWidth().ardContour(shape, glass).background(if (glass) t.c(ArdTokens.glassStrong) else t.c(ArdTokens.card), shape)
             .border(1.dp, if (glass) t.c(ArdTokens.glassBorder) else t.c(ArdTokens.lineSoft), shape).padding(start = 10.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ArdTokens.Space.s3),
     ) {

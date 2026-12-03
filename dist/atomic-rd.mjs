@@ -1,4 +1,4 @@
-// Atomic RD 26.3.20.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.3.23.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
 export const I = {
   overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
@@ -69,36 +69,50 @@ export function startGlass() {
 
 /** Готовые стили. glass: "auto" — тон по теме: белый в светлой, графитовый в тёмной. */
 export const LIQUID_PRESETS = {
-  regular: { depth: 0.6, bend: 2, dispersion: 0.6, zoom: 1, blur: 16, saturation: 1.5, glass: "auto", glassOpacity: 0.6, rimShine: 0.3 },
-  smoke: { depth: 0.6, bend: 2, dispersion: 0.6, zoom: 1, blur: 12, saturation: 1.5, glass: "#282828", glassOpacity: 0.62, rimShine: 0.13 },
-  clear: { depth: 0.6, bend: 2, dispersion: 0.6, zoom: 1, blur: 0.5, saturation: 1.5, glass: "auto", glassOpacity: 0.14, rimShine: 0.3 },
-  lens: { depth: 0.55, bend: 1.7, dispersion: 1.4, zoom: 1.29, blur: 0, saturation: 1, glass: "auto", glassOpacity: 0.03, rimShine: 0.8 },
+  regular: { depth: 0.6, bend: 2, dispersion: 0.6, zoom: 1, blur: 16, saturation: 1.5, glass: "auto", glassOpacity: 0.6, rimShine: 0.3, transparency: null },
+  smoke: { depth: 0.6, bend: 2, dispersion: 0.6, zoom: 1, blur: 12, saturation: 1.5, glass: "#282828", glassOpacity: 0.62, rimShine: 0.13, transparency: null },
+  clear: { depth: 0.6, bend: 2, dispersion: 0.6, zoom: 1, blur: 0.5, saturation: 1.5, glass: "auto", glassOpacity: 0.14, rimShine: 0.3, transparency: null },
+  lens: { depth: 0.55, bend: 1.7, dispersion: 1.4, zoom: 1.29, blur: 0, saturation: 1, glass: "auto", glassOpacity: 0.03, rimShine: 0.8, transparency: null },
 };
 /** Готовый стиль по имени. До 26.3.20.0 «Дымчатое» называлось menu — старое имя понимаем. */
 export const liquidPreset = name => LIQUID_PRESETS[name === "menu" ? "smoke" : name];
 const LIQUID_TOKENS = { depth: "depth", bend: "bend", dispersion: "dispersion", zoom: "zoom", blur: "blur", saturation: "saturation", glass: "tint", glassOpacity: "tint-opacity", rimShine: "rim" };
 const liquidLight = hex => { const n = parseInt(String(hex).slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > 0.55; };
 
+/** Плотности стиля: op — поверхности в потоке и .ard-liquid, panel — меню и окна. transparency (0…1) — прозрачность меню и окон,
+ *  остальное стекло меняется в той же доле; null — как в стиле: меню и окна плотнее, чтобы их текст не смешался со страницей. */
+export function liquidDensity({ glassOpacity: op, transparency }) {
+  const own = 0.56 + op * 0.5;
+  if (transparency == null) return { op, panel: Math.min(own, 1) };
+  const panel = Math.min(Math.max(1 - transparency, 0), 1);
+  return { op: panel <= own ? op * panel / own : op + (1 - op) * (panel - own) / Math.max(1 - own, 1e-6), panel };
+}
 /** Цвет стекла «по теме» числом — для WebGL, где токен --ard-liquid-base не прочитать. */
 export const liquidBase = () => { const t = document.documentElement.dataset.theme; return (t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches) ? "#262623" : "#ffffff"; };
 /** Цвет текста на .ard-liquid поверх фото: на плотном стекле — по тону, на прозрачном — белый. */
-export function liquidInk({ glass, glassOpacity }) {
-  if (glassOpacity < 0.35) return "#ffffff";
+export function liquidInk(o) {
+  const { glass } = o;
+  if (liquidDensity(o).op < 0.35) return "#ffffff";
   return glass === "auto" ? "var(--ard-liquid-base-ink)" : liquidLight(glass) ? "#141414" : "#ffffff";
 }
 /** Тон плотного стекла: "dark" или "light", если он задан цветом; null — стекло следует теме. Ставится в data-glass-tone на <html>. */
-export function glassTone({ glass, glassOpacity }) {
-  return glass === "auto" || glassOpacity < 0.35 ? null : liquidLight(glass) ? "light" : "dark";
+export function glassTone(o) {
+  if (o.glass === "auto") return null;
+  // Сквозь редкое стекло видна страница: с какой-то плотности текст темы читается лучше, чем текст под тон
+  const { op, panel } = liquidDensity(o), light = liquidLight(o.glass);
+  return op < 0.35 || panel < (light ? 0.46 : 0.62) ? null : light ? "light" : "dark";
 }
 /** Настройки → токены стиля. */
 export function liquidVars(o) {
-  const out = {}, auto = o.glass === "auto";
-  for (const [k, name] of Object.entries(LIQUID_TOKENS)) if (o[k] != null) out[`--ard-liquid-${name}`] = k === "blur" ? `${o[k]}px` : k === "glassOpacity" ? `${Math.round(o[k] * 100)}%` : k === "glass" && auto ? "var(--ard-liquid-base)" : String(o[k]);
-  // окна и навигация всегда плотнее: редкий цветной тон для них разбавляется цветом темы, иначе текст темы ляжет на чужой цвет
-  out["--ard-liquid-solid"] = auto ? "var(--ard-liquid-base)" : o.glassOpacity < 0.35 ? `color-mix(in srgb, ${o.glass} 40%, var(--ard-liquid-base))` : o.glass;
+  const out = {}, auto = o.glass === "auto", { op, panel } = liquidDensity(o), pct = v => `${+(v * 100).toFixed(1)}%`;
+  for (const [k, name] of Object.entries(LIQUID_TOKENS)) if (o[k] != null) out[`--ard-liquid-${name}`] = k === "blur" ? `${o[k]}px` : k === "glassOpacity" ? pct(op) : k === "glass" && auto ? "var(--ard-liquid-base)" : String(o[k]);
+  out["--ard-liquid-panel"] = o.transparency == null ? "calc(56% + var(--ard-liquid-tint-opacity) * .5)" : pct(panel);
+  // редкий цветной тон для окон и навигации разбавляется цветом темы, иначе текст темы ляжет на чужой цвет
+  const mix = Math.min(Math.max(0.4 + (op - 0.2) * 4, 0.4), 1);
+  out["--ard-liquid-solid"] = auto ? "var(--ard-liquid-base)" : mix < 1 ? `color-mix(in srgb, ${o.glass} ${pct(mix)}, var(--ard-liquid-base))` : o.glass;
   const ink = out["--ard-liquid-ink"] = liquidInk(o);
   // белый текст на прозрачном стекле держит мягкая тень: фон под ним бывает любым
-  out["--ard-liquid-text-shadow"] = ink === "#ffffff" && o.glassOpacity < 0.45 ? "0 0 1px rgba(0,0,0,.35), 0 1px 10px rgba(0,0,0,.6)" : "none";
+  out["--ard-liquid-text-shadow"] = ink === "#ffffff" && op < 0.45 ? "0 0 1px rgba(0,0,0,.35), 0 1px 10px rgba(0,0,0,.6)" : "none";
   return out;
 }
 /** Стиль стекла всей системы: имя готового стиля, свои настройки поверх «Молочного» или null — вернуть как в CSS. */

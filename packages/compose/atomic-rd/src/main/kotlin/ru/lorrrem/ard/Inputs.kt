@@ -664,7 +664,7 @@ fun ArdSearchBar(
             }
         }
             .shadow(12.dp, shape, ambientColor = Color.Black.copy(alpha = if (t.dark) .28f else .08f), spotColor = Color.Black.copy(alpha = if (t.dark) .28f else .08f))
-            .clip(shape).background(t.c(ArdTokens.glassStrong), shape).border(1.dp, t.c(ArdTokens.glassCardBorder), shape),
+            .ardContour(shape).clip(shape).background(t.c(ArdTokens.glassStrong), shape).border(1.dp, t.c(ArdTokens.glassCardBorder), shape),
     ) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).clip(CircleShape).clickable(enabled = onLeading != null, role = Role.Button) { onLeading?.invoke() }.semantics { contentDescription = leadingLabel }, contentAlignment = Alignment.Center) {

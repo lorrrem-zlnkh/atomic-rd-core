@@ -31,6 +31,7 @@ public struct ArdFab: View {
                 if glass { shape.fill(.ultraThinMaterial).overlay(shape.fill(theme.glass.resolve(scheme))) } else { shape.fill(ArdTokens.ctl.resolve(scheme)) }
             }
             .overlay(shape.strokeBorder((glass ? theme.glassBorder : ArdTokens.ctlBorder).resolve(scheme), lineWidth: 1))
+            .ardContour(shape, on: glass)
             .shadow(color: .black.opacity(0.22), radius: 9, y: 6)
             .contentShape(shape)
         }
@@ -88,6 +89,7 @@ public struct ArdInformer: View {
             if glass { shape.fill(.ultraThinMaterial).overlay(shape.fill(theme.glassStrong.resolve(scheme))) } else { shape.fill(ArdTokens.card.resolve(scheme)) }
         }
         .overlay(shape.strokeBorder((glass ? theme.glassBorder : ArdTokens.lineSoft).resolve(scheme), lineWidth: 1))
+        .ardContour(shape, on: glass)
     }
 }
 

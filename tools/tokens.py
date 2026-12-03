@@ -20,7 +20,7 @@ OUT = {
 }
 COLORS = ["bg", "card", "field", "ink", "subtle", "muted", "line", "line-soft", "accent", "on-accent", "accent-band", "plus",
           "hero-bg", "hero-text", "hero-muted", "warn", "warn-bg", "ok", "scrim", "ctl", "ctl-fg", "ctl-border",
-          "glass", "glass-strong", "glass-card", "glass-card-border", "glass-field", "glass-border", "seg-on", "seg-on-border", "control-border",
+          "glass", "glass-strong", "glass-card", "glass-card-border", "glass-field", "glass-border", "glass-contour", "seg-on", "seg-on-border", "control-border",
           "c-work", "c-tel", "c-media", "c-bank", "c-web", "c-charity", "c-other", "c-tax", "c-reserve", "c-home"]
 RADII = {"xs": 6, "sm": 10, "md": 14, "lg": 20, "xl": 28, "full": 999}
 SPACE = {"half": 2, "1": 4, "2": 8, "3": 12, "4": 16, "6": 24, "8": 32}

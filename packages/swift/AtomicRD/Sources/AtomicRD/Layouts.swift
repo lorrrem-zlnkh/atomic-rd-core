@@ -10,6 +10,7 @@ struct ArdNavGlassModifier: ViewModifier {
         content
             .background { ZStack { shape.fill(.ultraThinMaterial); shape.fill(theme.glass.resolve(scheme)) } }
             .overlay(shape.strokeBorder(theme.glassBorder.resolve(scheme), lineWidth: 1))
+            .ardContour(shape)
             .shadow(color: .black.opacity(scheme == .dark ? 0.3 : 0.1), radius: 15, y: 8)
     }
 }
@@ -127,11 +128,12 @@ public struct ArdSpotlight<Results: View>: View {
             .frame(height: compact ? 48 : 56)
             .background(Capsule().fill(theme.glassStrong.resolve(scheme)))
             .overlay(Capsule().strokeBorder(theme.glassBorder.resolve(scheme), lineWidth: 1))
+            .ardContour(Capsule())
             .shadow(color: .black.opacity(0.18), radius: 12, y: 8)
             if compact {
                 Button { isPresented = false } label: {
                     ArdIcon("x", size: 20).foregroundStyle(ArdTokens.ink.resolve(scheme)).frame(width: 48, height: 48)
-                        .background(Circle().fill(theme.glassStrong.resolve(scheme))).overlay(Circle().strokeBorder(theme.glassBorder.resolve(scheme), lineWidth: 1))
+                        .background(Circle().fill(theme.glassStrong.resolve(scheme))).overlay(Circle().strokeBorder(theme.glassBorder.resolve(scheme), lineWidth: 1)).ardContour(Circle())
                         .shadow(color: .black.opacity(0.18), radius: 12, y: 8)
                 }
                 .buttonStyle(.plain).accessibilityLabel("Закрыть поиск")
@@ -305,7 +307,7 @@ public struct ArdTopAppBar: View {
         .frame(minHeight: 64)
         .background {
             let shape = RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.xl), style: .continuous)
-            if scrolled { ZStack { shape.fill(.ultraThinMaterial); shape.fill(theme.glass.resolve(scheme)) }.overlay(shape.strokeBorder(theme.glassBorder.resolve(scheme), lineWidth: 1)) }
+            if scrolled { ZStack { shape.fill(.ultraThinMaterial); shape.fill(theme.glass.resolve(scheme)) }.overlay(shape.strokeBorder(theme.glassBorder.resolve(scheme), lineWidth: 1)).ardContour(shape) }
         }
         .animation(ArdTokens.Easing.standard(ArdTokens.Duration.medium), value: scrolled)
     }
@@ -621,7 +623,7 @@ struct ArdBoardGrip: View {
     var body: some View {
         ArdIcon("grip-horizontal", size: 20).foregroundStyle(ArdTokens.subtle.resolve(scheme))
             .frame(width: 44, height: 22)
-            .background(Capsule().fill(theme.glassStrong.resolve(scheme))).overlay(Capsule().strokeBorder(theme.glassBorder.resolve(scheme), lineWidth: 1))
+            .background(Capsule().fill(theme.glassStrong.resolve(scheme))).overlay(Capsule().strokeBorder(theme.glassBorder.resolve(scheme), lineWidth: 1)).ardContour(Capsule())
             .opacity(hover ? 1 : 0.001)
             .onHover { hover = $0 }
             .accessibilityHidden(true)

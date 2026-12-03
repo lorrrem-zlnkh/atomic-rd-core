@@ -210,7 +210,7 @@
   /* !important: уровень стекла «Флет» снимает размытие со всех поверхностей, а это стекло включают явно, классом */
   -webkit-backdrop-filter: blur(var(--ard-liquid-blur)) saturate(var(--ard-liquid-saturation)) !important;
   backdrop-filter: var(--ard-liquid-filter,) blur(var(--ard-liquid-blur)) saturate(var(--ard-liquid-saturation)) !important;
-  box-shadow: inset 0 0 14px rgba(255, 255, 255, calc(var(--ard-liquid-rim) * .35)), 0 12px 40px rgba(0, 0, 0, .18);
+  box-shadow: 0 0 0 .5px var(--glass-contour), inset 0 0 14px rgba(255, 255, 255, calc(var(--ard-liquid-rim) * .35)), 0 12px 40px rgba(0, 0, 0, .18);
 }
 /* Светлая кромка: ярче сверху слева, слабее снизу справа */
 .ard-liquid.ard-liquid.ard-liquid::before {

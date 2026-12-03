@@ -10,7 +10,16 @@ public struct ArdGlassStyle: Sendable {
     public var opacity: Double
     /// Светлая кромка 0…1.
     public var rim: Double
-    public init(tint: Color? = nil, opacity: Double = 0.6, rim: Double = 0.3) { self.tint = tint; self.opacity = opacity; self.rim = rim }
+    /// Прозрачность меню и окон 0…1, остальное стекло меняется в той же доле; nil — как в стиле.
+    public var transparency: Double?
+    public init(tint: Color? = nil, opacity: Double = 0.6, rim: Double = 0.3, transparency: Double? = nil) { self.tint = tint; self.opacity = opacity; self.rim = rim; self.transparency = transparency }
+
+    private var own: Double { 0.56 + opacity * 0.5 }
+    private var panel: Double { min(1, max(0, transparency.map { 1 - $0 } ?? own)) }
+    private var flow: Double {
+        guard transparency != nil else { return opacity }
+        return panel <= own ? opacity * panel / own : opacity + (1 - opacity) * (panel - own) / (1 - own)
+    }
 
     /// «Молочное» — по умолчанию.
     public static let regular = ArdGlassStyle()
@@ -25,15 +34,15 @@ public struct ArdGlassStyle: Sendable {
     private func tone(_ dark: Bool) -> Color {
         guard let tint else { return Self.base(dark) }
         let c = ardRGBA(tint), light = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b > 0.55
-        return opacity >= 0.35 && light == dark ? Self.base(dark) : tint
+        return flow >= 0.35 && light == dark ? Self.base(dark) : tint
     }
-    private func solid(_ dark: Bool) -> Color { opacity < 0.35 ? ardMix(Self.base(dark), tone(dark), 0.4) : tone(dark) }
+    private func solid(_ dark: Bool) -> Color { ardMix(Self.base(dark), tone(dark), min(1, max(0.4, 0.4 + (flow - 0.2) * 4))) }
     private func pair(_ f: (Bool) -> Color) -> ArdColorPair { ArdColorPair(light: f(false), dark: f(true)) }
 
     // Формулы — как в ard-glass.css: окна и навигация держат минимум плотности
-    var card: ArdColorPair { pair { tone($0).opacity(opacity) } }
-    var bar: ArdColorPair { pair { solid($0).opacity(max(0.35, min(1, opacity + 0.02))) } }
-    var strong: ArdColorPair { pair { solid($0).opacity(min(1, 0.56 + opacity * 0.5)) } }
+    var card: ArdColorPair { pair { tone($0).opacity(flow) } }
+    var bar: ArdColorPair { pair { solid($0).opacity(min(1, max(flow + 0.02, panel * 0.58))) } }
+    var strong: ArdColorPair { pair { solid($0).opacity(panel) } }
     var border: ArdColorPair { pair { Color.white.opacity(min(1, $0 ? 0.05 + rim * 0.5 : 0.55 + rim * 0.65)) } }
     var cardBorder: ArdColorPair { pair { Color.white.opacity(min(1, $0 ? 0.02 + rim * 0.5 : 0.25 + rim * 0.5)) } }
 }
@@ -49,6 +58,18 @@ extension ArdTheme {
     public var glassBorder: ArdColorPair { glassFlat ? ArdTokens.lineSoft : glassStyle.border }
     /// Кромка в потоке — `--glass-card-border`.
     public var glassCardBorder: ArdColorPair { glassFlat ? ArdTokens.lineSoft : glassStyle.cardBorder }
+    /// Контур стекла — `--glass-contour`; без стекла его нет.
+    public var glassContour: ArdColorPair { glassFlat ? ArdColorPair(light: .clear, dark: .clear) : ArdTokens.glassContour }
+}
+
+/// Контур стекла: чёрная линия 0,5 снаружи светлой кромки — край виден и на светлом, и на пёстром фоне.
+struct ArdContourModifier<S: InsettableShape>: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.ardTheme) private var theme
+    let shape: S; let on: Bool
+    func body(content: Content) -> some View {
+        content.overlay { if on { shape.inset(by: -0.25).stroke(theme.glassContour.resolve(scheme), lineWidth: 0.5).allowsHitTesting(false) } }
+    }
 }
 
 /// Стекло Atomic RD — как `--glass-card` / `--glass-strong` в вебе и `ArdGlass` во Flutter:
@@ -69,8 +90,13 @@ public struct ArdGlassModifier: ViewModifier {
                 }
             }
             .overlay(shape.strokeBorder(theme.glassCardBorder.resolve(scheme), lineWidth: 1))
+            .ardContour(shape)
             .shadow(color: .black.opacity(dark ? 0.28 : 0.06), radius: 15, y: 8)
     }
+}
+
+extension View {
+    func ardContour<S: InsettableShape>(_ shape: S, on: Bool = true) -> some View { modifier(ArdContourModifier(shape: shape, on: on)) }
 }
 
 public extension View {

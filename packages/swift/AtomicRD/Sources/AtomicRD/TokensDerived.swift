@@ -58,6 +58,7 @@ struct ArdPanelModifier: ViewModifier {
         content
             .background { ZStack { shape.fill(.ultraThinMaterial); shape.fill(theme.glassStrong.resolve(scheme)) } }
             .overlay(shape.strokeBorder(theme.glassBorder.resolve(scheme), lineWidth: 1))
+            .ardContour(shape)
             .shadow(color: .black.opacity(scheme == .dark ? 0.32 : 0.12), radius: 16, y: 8)
     }
 }
@@ -73,6 +74,7 @@ struct ArdFlowGlassModifier: ViewModifier {
             .background { ZStack { shape.fill(.ultraThinMaterial); shape.fill(theme.glassCard.resolve(scheme)) } }
             .overlay(shape.strokeBorder(theme.glassCardBorder.resolve(scheme), lineWidth: 1))
             .clipShape(shape)
+            .ardContour(shape)
     }
 }
 

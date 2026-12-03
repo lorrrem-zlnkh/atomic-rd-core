@@ -36,7 +36,10 @@ class TokensTest {
         assertEquals(1f, ArdTheme(glassStyle = ArdGlassStyle.Smoke).c(ArdTokens.glassStrong).red, .011f)
         assertEquals(40 / 255f, ArdTheme(dark = true, glassStyle = ArdGlassStyle.Smoke).c(ArdTokens.glassStrong).red, .011f)
         assertEquals(.14f, ArdTheme(glassStyle = ArdGlassStyle.Clear).c(ArdTokens.glassCard).alpha, .011f)
-        assertEquals(.35f, ArdTheme(glassStyle = ArdGlassStyle.Lens).c(ArdTokens.glass).alpha, .011f)
+        assertEquals(.334f, ArdTheme(glassStyle = ArdGlassStyle.Lens).c(ArdTokens.glass).alpha, .011f)
+        // прозрачность ведёт всё стекло: 0 — сплошное, 1 — стекла не видно
+        assertEquals(.5f, ArdTheme(glassStyle = ArdGlassStyle.Regular.copy(transparency = .5f)).c(ArdTokens.glassStrong).alpha, .011f)
+        assertEquals(0f, ArdTheme(glassStyle = ArdGlassStyle.Smoke.copy(transparency = 1f)).c(ArdTokens.glassCard).alpha, .011f)
     }
 }
 
