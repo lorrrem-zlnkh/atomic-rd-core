@@ -75,6 +75,8 @@
 .ard-menu__sub { position: relative; }
 .ard-menu__sub > .ard-menu { position: absolute; top: -7px; left: calc(100% - 4px); z-index: 1; display: none; }
 .ard-menu__sub:hover > .ard-menu, .ard-menu__sub:focus-within > .ard-menu { display: grid; animation: ard-pop-in var(--ard-dur-short) var(--ard-ease-decelerate); }
+/* На телефоне сбоку места нет: вложенный список раскрывается под своим пунктом */
+@media (max-width: 599px) { .ard-menu__sub > .ard-menu { position: static; min-width: 0; margin: 2px 0 4px 16px; box-shadow: none; } .ard-menu__sub > .ard-menu__item.ard-menu__item::after { transform: rotate(45deg); } }
 .ard-menu__sub > .ard-menu__item::after { content: ""; margin-left: auto; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); }
 
 /* Контекстное меню: зона правого клика */
@@ -151,6 +153,9 @@
 .ard-navbar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; height: 76px; padding: 8px 6px;
   border-radius: var(--ard-r-full); background: var(--glass); border: 1px solid var(--glass-border);
   -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--glass-shadow), var(--glass-hl); }
+/* Подпись не шире своей ячейки: пять разделов на 320 — кегль меньше, соседние названия не слипаются */
+.ard-navbar__item { container-type: inline-size; }
+.ard-navbar__label { font-size: clamp(9px, 18.5cqi, 12px); }
 .ard-frame .ard-navbar { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 10px; }
 .ard-navbar--labels-selected .ard-navbar__item:not([aria-current="page"]) .ard-navbar__label { display: none; }
 
@@ -194,10 +199,14 @@
     display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 6px; border-radius: 34px; }
   .ard-section-nav:not(.ard-section-nav--side) .ard-section-nav__item { display: grid; place-items: center; align-content: center; gap: 2px; padding: 0; border-radius: 28px; font-size: 10px; line-height: 12px; letter-spacing: .02em; }
   .ard-section-nav:not(.ard-section-nav--side) :is(.ard-section-nav__head, .ard-section-nav__brand, .ard-section-nav__foot, .ard-section-nav__item--desktop) { display: none; }
+  .ard-section-nav:not(.ard-section-nav--side) .ard-section-nav__item { container-type: inline-size; }
+  .ard-section-nav:not(.ard-section-nav--side) .ard-section-nav__item > span { font-size: clamp(9px, 17cqi, 10px); }   /* пять названий на 320 не слипаются */
 }
 .ard-section-nav--bottom { position: fixed; z-index: 20; top: auto; left: 12px; right: 12px; bottom: max(8px, calc(var(--safe-b) - 12px)); width: auto; height: 68px; max-width: 520px; margin: 0 auto;
     display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 6px; border-radius: 34px; }
 .ard-section-nav--bottom .ard-section-nav__item { display: grid; place-items: center; align-content: center; gap: 2px; padding: 0; border-radius: 28px; font-size: 10px; line-height: 12px; letter-spacing: .02em; }
+.ard-section-nav--bottom .ard-section-nav__item { container-type: inline-size; }
+.ard-section-nav--bottom .ard-section-nav__item > span { font-size: clamp(9px, 17cqi, 10px); }
 .ard-section-nav--bottom :is(.ard-section-nav__head, .ard-section-nav__brand, .ard-section-nav__foot, .ard-section-nav__item--desktop) { display: none; }
 /* Десктоп: панель слева, как в «Заметках» — поля 14 10 12, строки 36 с зазором 2, иконка 20; наведение на невыбранный — --accent-band */
 @media (min-width: 960px) {
@@ -393,6 +402,7 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
 .ard-button-group { display: inline-flex; max-width: 100%; }
 .ard-button-group > .btn { border-radius: 0; margin: 0; border-color: var(--control-border-flat); box-shadow: none; }
 .ard-button-group > .btn + .btn { margin-left: -1px; }
+@media (max-width: 359px) { .ard-button-group > .btn { padding-inline: 8px; gap: 5px; } }
 .ard-button-group > .btn:first-child { border-radius: var(--ard-r-full) 0 0 var(--ard-r-full); }
 .ard-button-group > .btn:last-child { border-radius: 0 var(--ard-r-full) var(--ard-r-full) 0; }
 .ard-button-group > .btn.sm:first-child { border-radius: var(--ard-r-full) 0 0 var(--ard-r-full); }
@@ -402,13 +412,14 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
 /* ======================= Дата и время ======================= */
 
 /* Календарь */
-.ard-calendar { display: grid; gap: 8px; width: max-content; max-width: 100%; padding: 12px; border-radius: var(--ard-r-xl); }
+.ard-calendar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: max-content; max-width: 100%; padding: 12px; border-radius: var(--ard-r-xl); }
 .ard-calendar--flat { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 4px; }
 .ard-calendar__head { display: flex; align-items: center; gap: 4px; }
 .ard-calendar__title { flex: 1; padding-left: 8px; font-weight: 800; font-size: 15px; }
-.ard-calendar__grid { display: grid; grid-template-columns: repeat(7, 44px); row-gap: 2px; }
+/* День 44, на экране 320 — сколько входит семь в ряд, по-прежнему кругом */
+.ard-calendar__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 44px)); row-gap: 2px; }
 .ard-calendar__weekday { display: grid; place-items: center; height: 32px; font: var(--ard-label); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.ard-calendar__day { position: relative; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); font: inherit; font-size: 14px;
+.ard-calendar__day { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); font: inherit; font-size: 14px;
   font-variant-numeric: tabular-nums; cursor: pointer; transition: background var(--ard-dur-short) var(--ard-ease-standard); }
 .ard-calendar__day:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .ard-calendar__day:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); z-index: 1; }
@@ -416,7 +427,7 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
 .ard-calendar__day--today { box-shadow: inset 0 0 0 1px var(--ink); font-weight: 700; }
 .ard-calendar__day:disabled { opacity: var(--ard-disabled); cursor: default; text-decoration: line-through; }
 .ard-calendar__day:disabled:hover { background: none; }
-.ard-calendar__day--mark::after { content: ""; position: absolute; left: 50%; bottom: 8px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--plus); }
+.ard-calendar__day--mark::after { content: ""; position: absolute; left: 50%; bottom: max(2px, calc(50% - 14px)); width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--plus); }
 .ard-calendar__day[aria-selected="true"] { background: var(--ctl); color: var(--ctl-fg); font-weight: 700; box-shadow: none; }
 .ard-calendar__day[aria-selected="true"].ard-calendar__day--mark::after { background: var(--accent); }
 .ard-calendar__day--in-range { border-radius: 0; background: color-mix(in srgb, var(--ink) 9%, transparent); }
@@ -425,7 +436,6 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
 .ard-calendar__day.ard-calendar__day--range-start.ard-calendar__day--range-end { border-radius: 50%; background: var(--ctl); }
 .ard-calendar__foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 .ard-calendar__caption { padding: 0 8px; font-size: 12px; color: var(--muted); }
-@media (max-width: 380px) { .ard-calendar__grid { grid-template-columns: repeat(7, 40px); } }
 
 /* Поле даты с календарём */
 .ard-datepicker { display: block; max-width: 340px; }
@@ -435,8 +445,8 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
 .ard-timepicker { display: inline-grid; gap: 16px; max-width: 100%; padding: 20px; border-radius: var(--ard-r-xl); }
 .ard-timepicker__label { font: var(--ard-label); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .ard-timepicker__fields { display: flex; align-items: flex-start; gap: 8px; }
-.ard-timepicker__segment { display: grid; gap: 6px; }
-.ard-timepicker__input { width: 96px; height: 72px; padding: 0; border-radius: var(--ard-r-md); border: 1px solid var(--control-border); background: var(--glass-field);
+.ard-timepicker__segment { display: grid; grid-template-columns: minmax(0, 96px); flex: 0 1 96px; min-width: 0; gap: 6px; }
+.ard-timepicker__input { width: 100%; min-width: 0; height: 72px; padding: 0; border-radius: var(--ard-r-md); border: 1px solid var(--control-border); background: var(--glass-field);
   box-shadow: var(--glass-hl); color: var(--ink); font: 700 44px/1 var(--ard-font); text-align: center; caret-color: var(--ink); font-variant-numeric: tabular-nums; }
 .ard-timepicker__input:focus { outline: none; background: var(--ctl); color: var(--ctl-fg); border-color: var(--ctl-border); caret-color: var(--accent); }
 .ard-timepicker__input:focus-visible { box-shadow: var(--ard-focus-ring); }
@@ -445,6 +455,7 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
 .ard-timepicker__presets { display: flex; flex-wrap: wrap; gap: 8px; }
 .ard-timepicker__actions { display: flex; justify-content: flex-end; gap: 8px; }
 .ard-timedial { position: relative; width: 256px; height: 256px; border-radius: 50%; background: var(--glass-field); border: 1px solid var(--control-border); justify-self: center; --angle: 0deg; }
+@media (max-width: 359px) { .ard-timedial { zoom: .84; } }   /* окно выбора времени на 320: циферблат входит целиком */
 .ard-timedial__hand { position: absolute; left: 50%; bottom: 50%; width: 2px; height: 100px; margin-left: -1px; background: var(--ctl); transform-origin: bottom center; transform: rotate(var(--angle));
   transition: transform var(--ard-dur-medium) var(--ard-ease-emphasized); pointer-events: none; }
 .ard-timedial__hand::before { content: ""; position: absolute; left: 50%; bottom: -4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--ctl); }
@@ -471,7 +482,9 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
 .ard-carousel__slide img { position: absolute; right: 0; bottom: 0; width: 62%; height: 88%; object-fit: contain; object-position: right bottom; }
 .ard-carousel__slide--photo img { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
 .ard-carousel__caption { position: absolute; z-index: 1; left: 16px; top: 16px; right: 40%; display: grid; gap: 4px; }
-.ard-carousel__caption b { font-size: 20px; line-height: 24px; letter-spacing: -.02em; }
+/* Слайд 16:9 на телефоне 320 ниже подписи: кегль заголовка идёт от ширины слайда и с 312 px — прежние 20/24 */
+.ard-carousel__slide { container-type: inline-size; }
+.ard-carousel__caption b { font-size: clamp(15px, 6.4cqi, 20px); line-height: 1.2; letter-spacing: -.02em; }
 .ard-carousel__caption span { font-size: 12px; line-height: 16px; opacity: .72; }
 .ard-carousel--multi .ard-carousel__caption { right: 16px; top: auto; bottom: 14px; }
 .ard-carousel--multi .ard-carousel__caption b { font-size: 15px; line-height: 19px; }
@@ -575,7 +588,7 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
 .ard-datatable__bulk { display: none; align-items: center; gap: 8px; }
 .ard-datatable--selecting .ard-datatable__bulk { display: flex; }
 .ard-datatable--selecting .ard-datatable__filters { display: none; }
-.ard-datatable__filters { display: flex; gap: 8px; }
+.ard-datatable__filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .ard-datatable__count { margin-left: auto; font-size: 13px; color: var(--muted); }
 .ard-datatable__scroll { overflow-x: auto; }
 @media (min-width: 720px) { .ard-datatable__scroll { overflow: visible; } }
@@ -806,6 +819,8 @@ th[aria-sort="descending"] .ard-datatable__sort svg { transform: rotate(180deg);
 .ard-snackbar :is(.ard-snackbar__action, .ard-snackbar__close):focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
 .ard-snackbar--two-line { flex-wrap: nowrap; border-radius: var(--ard-r-xl); }
 .ard-snackbar--two-line .ard-snackbar__text { flex-basis: auto; padding-bottom: 10px; }
+/* Телефон: тексту рядом с кнопкой оставалось 80 px — кнопки уходят на вторую строку, как у обычного снекбара */
+@media (max-width: 479px) { .ard-snackbar--two-line { flex-wrap: wrap; } }
 .ard-snackbar--float { position: fixed; z-index: 60; left: 50%; bottom: calc(96px + var(--safe-b)); width: max-content; max-width: min(560px, calc(100% - 32px)); transform: translateX(-50%); animation: ard-snack-in var(--ard-dur-medium) var(--ard-ease-emphasized); }
 .ard-frame .ard-snackbar--float { position: absolute; bottom: 100px; }
 .ard-snackbar--leaving { opacity: 0; translate: 0 12px; transition: opacity var(--ard-dur-short) var(--ard-ease-accelerate), translate var(--ard-dur-short) var(--ard-ease-accelerate); }
@@ -915,6 +930,7 @@ th[aria-sort="descending"] .ard-datatable__sort svg { transform: rotate(180deg);
 .ard-stepper--vertical .ard-stepper__step:not(:last-child)::after { top: 38px; bottom: 6px; left: 15px; right: auto; width: 2px; height: auto; }
 .ard-stepper--vertical .ard-stepper__step .ard-stepper__panel { grid-column: 2; margin-top: 10px; }
 @media (max-width: 560px) { .ard-stepper:not(.ard-stepper--vertical) .ard-stepper__desc { display: none; } }
+@media (max-width: 359px) { .ard-stepper:not(.ard-stepper--vertical) .ard-stepper__label { font-size: 12px; letter-spacing: -.02em; } }
 
 /* ======================= Рейтинг ======================= */
 .ard-rating { display: inline-flex; align-items: center; }
@@ -1135,7 +1151,7 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
    Настроение — модификатор: --tea (тихо, всё сделано), --think (ищем, разбираем), --shrug (ничего не нашлось), --key (настроить, добавить). */
 .ard-scene {
   --ard-scene: var(--accent); --ard-scene-size: 116px; --ard-scene-cy: calc(26px + var(--ard-scene-size) / 2 - 2px);
-  position: relative; isolation: isolate; overflow: hidden; display: grid; justify-items: center; gap: 4px;
+  position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px;
   padding: 26px 20px 22px; border-radius: 22px; border: 1px solid var(--line-soft); text-align: center;
   background:
     radial-gradient(circle 160px at 50% var(--ard-scene-cy), color-mix(in srgb, var(--ard-scene) 34%, transparent), color-mix(in srgb, var(--ard-scene) 10%, transparent) 55%, transparent),
@@ -1288,10 +1304,10 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .sheet .ard-scene--plain > .ard-sparks > svg:nth-child(6) { left: 92%; top: 78%; }
 
 /* Приветствие: окно с живым фоном — цветные пятна страницы медленно плывут, свечение персонажа дышит, сам он чуть парит; текст по центру, под главной кнопкой — текстовая */
-.ard-welcome { display: grid; justify-items: center; gap: 12px; }
+.ard-welcome { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; }
 .ard-welcome > .ard-scene { justify-self: stretch; }
 .ard-welcome__text { margin: 0; max-width: 34ch; text-align: center; font-size: 14px; line-height: 20px; color: var(--ink); text-wrap: pretty; }
-.ard-welcome__actions { display: grid; gap: 8px; width: 100%; }
+.ard-welcome__actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: 100%; }
 .sheet.ard-sheet--welcome { isolation: isolate; }
 .sheet.ard-sheet--welcome::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
   background: radial-gradient(60% 42% at 14% 6%, var(--blob-1), transparent 72%), radial-gradient(56% 42% at 92% 14%, var(--blob-2), transparent 72%), radial-gradient(70% 46% at 50% 104%, var(--blob-3), transparent 74%); }

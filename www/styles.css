@@ -162,6 +162,11 @@ p { margin: 0; }
 .btn.danger { background: var(--warn); color: var(--white); }
 .btn.sm { min-height: 36px; padding: 8px 14px; font-size: 12px; line-height: 16px; border-radius: var(--ard-r-full); }
 .btn.block { width: 100%; }
+/* Под пальцем зона нажатия кнопки ниже 44 (маленькая — 36) растёт до 44, вид прежний */
+@media (pointer: coarse) {
+  :where(.btn) { position: relative; }
+  .btn::after { content: ""; position: absolute; inset: min(0px, calc((100% - 44px) / 2)) 0; }
+}
 .btn svg { width: 18px; height: 18px; }
 
 .chip {
@@ -285,7 +290,7 @@ p { margin: 0; }
 @media (max-width: 380px) { .row-fields:not(.amount):not(.period) { grid-template-columns: 1fr; } }
 .row-fields.amount { grid-template-columns: 1fr 104px; }
 .row-fields.period { grid-template-columns: 88px 1fr; }
-.check { display: flex; gap: 12px; align-items: center; font-size: 13px; }
+.check { display: flex; gap: 12px; align-items: center; min-height: 24px; font-size: 13px; }
 .check input { width: 22px; height: 22px; accent-color: var(--ink); }
 .form { display: grid; gap: 16px; }
 .hint { font-size: 12px; line-height: 16px; color: var(--muted); }
@@ -313,7 +318,7 @@ p { margin: 0; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; position: sticky; top: -8px; padding-top: 8px; background: transparent; }
 .sheet-head h2 { font-size: 20px; line-height: 28px; font-weight: 800; }
 .sheet-head .icon-btn { width: 40px; height: 40px; background: var(--glass-field); border: 1px solid var(--glass-card-border); box-shadow: var(--glass-hl); }
-.sheet-body { display: grid; gap: 16px; }
+.sheet-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 @media (min-width: 720px) {
   .sheet { left: 50%; right: auto; bottom: auto; top: 50%; transform: translate(-50%, -50%); width: 560px; max-height: 86dvh; padding: 20px 24px 24px; animation: pop .22s ease-out; }
   .sheet .grab { display: none; }
@@ -718,7 +723,8 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 
 /* Валюты в настройках */
 
-.chip-x { border: 0; background: none; padding: 0 0 0 4px; font-size: 14px; line-height: 1; color: var(--muted); cursor: pointer; }
+.chip-x { position: relative; border: 0; background: none; padding: 0 0 0 4px; font-size: 14px; line-height: 1; color: var(--muted); cursor: pointer; }
+.chip-x::after { content: ""; position: absolute; inset: -6px -9px -6px -5px; }   /* зона нажатия 25×26, сам крестик прежний */
 .chip-x:hover { color: var(--warn); }
 /* Вложенный переключатель — продолжение строки над ним */
 .check.switch.sub { min-height: 44px; margin: -6px 0 0 24px; padding-block: 8px; font-size: 13px; }
@@ -778,7 +784,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 }
 .spot-res {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-  display: flex; flex-direction: column; justify-content: flex-end; gap: 16px;
+  display: flex; flex-direction: column; gap: 16px;   /* к строке поиска прижимает margin-top: auto ниже; с justify-content: flex-end верх длинного списка обрезался, и прокрутить к нему было нельзя */
   padding: calc(var(--spot-top) + 16px) 16px 12px;
   width: 100%; max-width: 640px; margin: 0 auto;
   animation: up .28s cubic-bezier(.2, .8, .2, 1);
@@ -822,12 +828,14 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 @media (prefers-reduced-motion: reduce) { .spot, .spot-res { animation: none; } }
 
 /* Диалог подтверждения */
-.dialog-root { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; }
+/* Окно выше экрана (телефон набок, крупный текст) прокручивается внутри себя: раньше верх и кнопки уходили за экран */
+.dialog-root { position: fixed; inset: 0; z-index: 60; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 24px; }
 .dialog-scrim { position: absolute; inset: 0; background: var(--scrim); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade .18s; }
-.dialog { position: relative; width: min(360px, 100%); padding: 24px 20px 20px; border-radius: var(--ard-r-xl); background: var(--glass-strong); text-align: center; box-shadow: 0 24px 60px rgb(0 0 0 / .28); animation: dlg .2s cubic-bezier(.2, .8, .2, 1); }
+.dialog { position: relative; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; width: min(360px, 100%); padding: 24px 20px 20px; border-radius: var(--ard-r-xl); background: var(--glass-strong); text-align: center; box-shadow: 0 24px 60px rgb(0 0 0 / .28); animation: dlg .2s cubic-bezier(.2, .8, .2, 1); }
 .dialog h2 { margin: 0 0 8px; font-size: 18px; line-height: 24px; font-weight: 800; overflow-wrap: anywhere; }
 .dialog p { margin: 0; font-size: 14px; line-height: 20px; color: var(--subtle); }
-.dialog-actions { display: flex; gap: 8px; margin-top: 20px; }
+/* Две кнопки не входят в ряд (320, крупный текст) — встают друг под друга, а не срезаются */
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .dialog-actions .btn { flex: 1; }
 .dialog-root--bottom { place-items: end center; padding-bottom: max(24px, calc(16px + var(--safe-b))); }
 .dialog--bottom { width: min(560px, 100%); animation-name: dlg-bottom; }

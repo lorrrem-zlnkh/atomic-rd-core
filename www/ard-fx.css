@@ -181,8 +181,8 @@
 .ard-fx-code[hidden] { display: none; }
 .ard-fx-code code { background: none; padding: 0; border: 0; border-radius: 0; font: inherit; color: inherit; }
 .ard-fx-ui--dash { width: min(760px, 100%); }
-.ard-fx-ui__kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.ard-fx-ui__kpis b { font-size: 22px; }
+.ard-fx-ui__kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ard-fx-ui__kpis b { font-size: 22px; white-space: nowrap; }
 .ard-fx-ui .up { color: #1ea672; font-weight: 600; } .ard-fx-ui .down { color: #e0435f; font-weight: 600; }
 .ard-fx-ui__bars { display: flex; align-items: flex-end; gap: 6px; height: 90px; margin-top: 6px; }
 .ard-fx-ui__bars i { flex: 1; border-radius: 6px 6px 2px 2px; background: #454545; }
@@ -193,6 +193,27 @@
 .ard-fx-stage--flame { background: #fff; }
 .ard-fx-ui--note { width: min(440px, 100%); grid-template-columns: auto 1fr; align-items: center; gap: 14px; padding: 22px; border-radius: 40px; }
 .ard-fx-ui--note p { margin: 4px 0 0; color: #4a4f5c; line-height: 1.5; }
+/* Телефон: карточка демо занимает рамку целиком, ряд из трёх показателей и вкладки входят в неё */
+@media (max-width: 560px) {
+  .ard-fx-stage { padding: 12px; }
+  .ard-fx-ui { padding: 12px; gap: 10px; }
+  .ard-fx-ui--dash .ard-fx-ui__head { flex-wrap: wrap; gap: 8px; }
+  .ard-fx-ui--dash .ard-fx-ui__head > div { flex-basis: 100%; }
+  .ard-fx-ui__kpis, .ard-fx-ui__grid { gap: 6px; }
+  .ard-fx-ui__box { min-width: 0; padding: 10px; }
+  .ard-fx-ui__kpis .ard-fx-ui__box { padding: 10px 8px; }
+  .ard-fx-ui__kpis b { font-size: clamp(13px, 4vw, 16px); }
+  .ard-fx-ui__kpis small { font-size: 11px; }
+  .ard-fx-stage .ard-fx-code { max-width: 100%; font-size: clamp(10px, 3.1vw, 15px); }
+  .ard-fx-stage .ard-fx-code span { width: 1.6em; margin-right: .6em; }
+  .ard-fx-acc__actions { flex-wrap: wrap; }
+  .ard-fx-ui__bars { height: 64px; }
+  .ard-fx-ui__seg button { padding: 6px 10px; }
+  .ard-fx-demo .ard-fx-demo__title { overflow-wrap: break-word; }
+  .ard-fx-ui__list > div { grid-template-columns: minmax(0, 1fr) auto; }
+  .ard-fx-ui__list b { font-size: 14px; }
+  .ard-fx-ui__list span { display: none; }
+}
 .ard-fx-ui__row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .ard-fx-stage--code { background: #fff; align-content: start; justify-items: center; gap: 18px; padding-top: 22px; }
 .ard-fx-code { margin: 0; padding: 0; background: none; font: 500 15px/1.75 var(--mono, ui-monospace, monospace); color: #16181d; }

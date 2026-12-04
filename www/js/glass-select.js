@@ -21,7 +21,8 @@ function enhance(sel) {
   sel.tabIndex = -1;
   sel.setAttribute("aria-hidden", "true");
   sel.after(btn);
-  btn.addEventListener("click", () => (open?.sel === sel ? close() : show(sel, btn)));
+  // Safari не ставит фокус на нажатую кнопку, а по нему страница находит место, где работают
+  btn.addEventListener("click", () => { btn.focus({ preventScroll: true }); open?.sel === sel ? close() : show(sel, btn); });
   btn.addEventListener("keydown", e => {
     if (["ArrowDown", "ArrowUp"].includes(e.key) && !open) { e.preventDefault(); show(sel, btn); }
   });
@@ -60,9 +61,10 @@ function show(sel, btn) {
 
 function place(menu, btn) {
   const r = btn.getBoundingClientRect(), vh = window.innerHeight, vw = document.documentElement.clientWidth;
-  const w = Math.max(r.width, 200);
-  menu.style.minWidth = `${w}px`;
-  menu.style.left = `${Math.min(Math.max(8, r.left), vw - w - 8)}px`;
+  menu.style.minWidth = `${Math.min(Math.max(r.width, 200), vw - 16)}px`;
+  menu.style.maxWidth = `${vw - 16}px`;
+  // Ширина — настоящая: длинные варианты делают список шире кнопки, и у правого края он уходил за экран
+  menu.style.left = `${Math.max(8, Math.min(r.left, vw - menu.offsetWidth - 8))}px`;
   const h = Math.min(menu.scrollHeight, 320);
   const below = vh - r.bottom - 8, above = r.top - 8;
   if (below >= h || below >= above) { menu.style.top = `${r.bottom + 6}px`; menu.style.maxHeight = `${Math.min(320, below - 6)}px`; }
@@ -111,8 +113,20 @@ export function startGlassSelects() {
   }).observe(document.body, { childList: true, subtree: true });
   ["click", "input", "change", "keyup"].forEach(t => document.addEventListener(t, () => queueMicrotask(refresh), true));
   document.addEventListener("pointerdown", e => { if (open && !open.menu.contains(e.target) && !open.btn.contains(e.target)) close(); }, true);
-  window.addEventListener("resize", close);
-  window.addEventListener("scroll", e => { if (open && !open.menu.contains(e.target)) close(); }, true);
+  // Размер окна поменяли (поворот, клавиатура, край окна) — список остаётся открытым у своей кнопки; закрывается, только если кнопка ушла с экрана.
+  // Прокрутка, которую вызвал сам новый размер, список не закрывает
+  let sized = 0;
+  window.addEventListener("resize", () => {
+    if (!open) return;
+    sized = performance.now();
+    requestAnimationFrame(() => requestAnimationFrame(() => {   // второй кадр: страница сначала возвращается на прежнее место (keepScrollPlace)
+      if (!open) return;
+      const r = open.btn.getBoundingClientRect();
+      if (!r.width || r.bottom < 0 || r.top > window.innerHeight) return close();
+      open.menu.classList.remove("up"); place(open.menu, open.btn);
+    }));
+  });
+  window.addEventListener("scroll", e => { if (open && !open.menu.contains(e.target) && performance.now() - sized > 300) close(); }, true);
   document.addEventListener("keydown", e => {
     if (!open) return;
     const n = open.sel.options.length;

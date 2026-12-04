@@ -16,6 +16,42 @@ export function startViewport() {
   fit();
 }
 
+/* ---------- ширина окна поменялась — читают то же место ---------- */
+// При сужении страница становится длиннее, и прежняя прокрутка показывает другое место: в статье уезжало на целый экран.
+// Запоминается место, где работают (поле с фокусом, открытый список), а без него — блок под верхним краем и доля внутри; после новой ширины он возвращается туда же. Одна высота (полоса адреса) ничего не двигает, пока место видно.
+// root — где искать блок, top — высота закреплённой шапки. Зовёт страница с длинным текстом, сама система не включает
+export function keepScrollPlace({ root = "main", top = () => 0 } = {}) {
+  let mark = null, width = innerWidth, sized = 0, raf = 0;
+  const pick = () => {
+    raf = 0;
+    if (performance.now() - sized < 300) return;
+    const host = document.querySelector(root); mark = null;
+    if (!host) return;
+    const at = document.activeElement, box = at && at !== host && host.contains(at) ? at.getBoundingClientRect() : null;
+    if (box?.height && box.top >= top() && box.bottom <= innerHeight) { mark = { el: at, y: box.top, part: 0, focus: true }; return; }
+    if (scrollY < 8) return;
+    for (let y = top() + 16; y < innerHeight * .7; y += 24) {
+      let el = document.elementFromPoint(innerWidth / 2, y);
+      if (!el || el === host || !host.contains(el)) continue;
+      while (el.parentElement !== host && getComputedStyle(el).display === "inline") el = el.parentElement;
+      const r = el.getBoundingClientRect();
+      if (r.height && r.height < innerHeight * 1.5) { mark = { el, y, part: (y - r.top) / r.height }; return; }
+    }
+  };
+  const queue = () => { raf ||= requestAnimationFrame(pick); };
+  addEventListener("scroll", queue, { passive: true });
+  document.addEventListener("focusin", queue); document.addEventListener("focusout", queue);
+  addEventListener("resize", () => {
+    if (innerWidth === width) {   // стало ниже: поле или список, с которыми работают, не уходят за нижний край
+      requestAnimationFrame(() => { const r = mark?.focus && mark.el.isConnected && mark.el.getBoundingClientRect(); if (r && r.bottom > innerHeight - 8) scrollBy({ top: r.bottom - innerHeight + 16, behavior: "instant" }); });
+      return;
+    }
+    width = innerWidth; sized = performance.now();
+    if (!mark?.el.isConnected || document.body.style.position === "fixed") return;
+    requestAnimationFrame(() => { const r = mark?.el.getBoundingClientRect(); if (r?.height) scrollBy({ top: r.top + r.height * mark.part - mark.y, behavior: "instant" }); });
+  });
+}
+
 /* ---------- прокрутка под окном стоит на месте ---------- */
 // На iPhone overflow: hidden у body не держит прокрутку — body фиксируется со сдвигом на текущую прокрутку.
 // Обычная (не плавающая) полоса прокрутки на компьютере при этом исчезает, и фон прыгал вширь: место под неё остаётся

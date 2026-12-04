@@ -220,7 +220,7 @@ struct ArdNavItem<Value: Hashable>: View {
                     .frame(width: 56, height: 32)
                     .background(Capsule().fill(on && !itemSelected ? ctl : .clear))
                     .overlay(alignment: .topTrailing) { if let b = d.badge { ArdNavBadge(text: b).offset(x: b.isEmpty ? -14 : -8, y: b.isEmpty ? 2 : -2) } }
-                if showLabel { Text(d.label).font(ardSans(12, on ? .heavy : .semibold)).lineLimit(1).foregroundStyle(on ? (itemSelected ? fg : ArdTokens.ink.resolve(scheme)) : ArdTokens.subtle.resolve(scheme)) }
+                if showLabel { Text(d.label).font(ardSans(12, on ? .heavy : .semibold)).lineLimit(1).minimumScaleFactor(0.75).foregroundStyle(on ? (itemSelected ? fg : ArdTokens.ink.resolve(scheme)) : ArdTokens.subtle.resolve(scheme)) }
             }
             .padding(.vertical, itemSelected ? 6 : 0)
             .frame(maxWidth: .infinity, minHeight: 56)

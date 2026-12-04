@@ -1,6 +1,6 @@
 {
   "name": "@lorrrem-zlnkh/atomic-rd-react",
-  "version": "26.4.200",
+  "version": "26.4.500",
   "description": "Atomic RD для React: компоненты-обёртки над веб-классами дизайн-системы",
   "type": "module",
   "main": "./src/index.js",

@@ -292,7 +292,8 @@ public struct ArdOtp: View {
                     let ch = i < code.count ? String(code[code.index(code.startIndex, offsetBy: i)]) : ""
                     let active = focused && i == min(code.count, length - 1)
                     Text(ch).font(.custom(ArdTokens.fontSans, size: 20).weight(.bold)).foregroundStyle(ArdTokens.ink.resolve(scheme))
-                        .frame(width: 44, height: 52)
+                        // на экране 320 шесть ячеек сжимаются поровну
+                        .frame(minWidth: 0, idealWidth: 44, maxWidth: 44, minHeight: 52, maxHeight: 52)
                         .background(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.md)).fill(ArdTokens.glassField.resolve(scheme)))
                         .overlay(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.md)).strokeBorder(active ? ArdTokens.ink.resolve(scheme) : ArdTokens.controlBorder.resolve(scheme), lineWidth: 1))
                         .ardFocusRing(active, radius: theme.radius(ArdTokens.Radius.md))
