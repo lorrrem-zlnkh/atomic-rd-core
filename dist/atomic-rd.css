@@ -1,4 +1,4 @@
-/* Atomic RD 26.3.29.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
+/* Atomic RD 26.4.0.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
 /* Atomic RD — общие токены и компоненты. Продуктовые композиции: ui-kit/products/. */
 :root {
   color-scheme: light;
@@ -482,7 +482,7 @@ p { margin: 0; }
 .search svg { top: 50%; transform: translateY(-50%); }
 .search { margin-bottom: 4px; }
 
-/* Домовой */
+/* Альфред */
 .mascot-say { display: flex; gap: 12px; align-items: flex-end; }
 .mascot-say img { width: 72px; height: 72px; flex: none; object-fit: cover; object-position: center top; border-radius: 50%; }
 .domo { object-fit: contain; flex: none; }
@@ -574,7 +574,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 .sheet .auth-list .btn { min-height: 52px; }
 
 @media (max-width: 959px) {
-  /* Приветствие целиком на экране: домовой и отступы ужимаются по высоте */
+  /* Приветствие целиком на экране: Альфред и отступы ужимаются по высоте */
 
 
   .sheet .auth-list { gap: 6px; }
@@ -652,7 +652,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 .list-tools .field, .list-tools .search { gap: 0; display: grid; }
 .list-tools .search .field, .list-tools .sort { height: 48px; }
 
-/* Домовой в поиске — в кружке */
+/* Альфред в поиске — в кружке */
 .mascot-say img {
   width: 64px; height: 64px; border-radius: 50%; object-fit: cover; object-position: center top;
   background: var(--accent-band); border: 1px solid var(--glass-card-border); box-shadow: var(--glass-hl);
@@ -780,9 +780,13 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 .spot-res {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   display: flex; flex-direction: column; justify-content: flex-end; gap: 16px;
-  padding: calc(16px + env(safe-area-inset-top)) 16px 12px;
+  padding: calc(var(--spot-top) + 16px) 16px 12px;
   width: 100%; max-width: 640px; margin: 0 auto;
   animation: up .28s cubic-bezier(.2, .8, .2, 1);
+  /* Прокрученное растворяется под верхним краем, а не срезается; непрокрученный список целый — поле сверху 16 */
+  --spot-top: var(--safe-t, 0px); --spot-fade: 20px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent var(--spot-top), rgb(0 0 0 / .5) calc(var(--spot-top) + var(--spot-fade) * .45), #000 calc(var(--spot-top) + var(--spot-fade)));
+  mask-image: linear-gradient(to bottom, transparent var(--spot-top), rgb(0 0 0 / .5) calc(var(--spot-top) + var(--spot-fade) * .45), #000 calc(var(--spot-top) + var(--spot-fade)));
 }
 .spot-res > :first-child { margin-top: auto; }
 .spot-group h3 { margin: 0 4px 8px; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--muted); }
@@ -813,7 +817,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
   .spot-field > svg { width: 26px; height: 26px; stroke-width: 1.8; }
   .spot-field input { font-size: 24px; }
   .spot-close { display: none; }
-  .spot-res { flex: 0 1 auto; max-height: 56vh; max-width: 680px; justify-content: flex-start; padding: 12px 24px 24px; animation: fade .2s; }
+  .spot-res { flex: 0 1 auto; max-height: 56vh; max-width: 680px; justify-content: flex-start; padding: 12px 24px 24px; animation: fade .2s; --spot-top: 0px; --spot-fade: 12px; }
   .spot-res > :first-child { margin-top: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .spot, .spot-res { animation: none; } }
@@ -956,8 +960,8 @@ body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { transl
      «верхнюю шапку тоже скруглять», «при открытии боттом шитов также»). Тот же приём, что у каркаса кабинета (ard-account.css, 28.11.2026).
      Страница под самой полосой (--safe-t больше нуля: приложение, полный экран) затемняется вместе с ней — углы там не нужны, радиус 0.
      Цвет углов — фон страницы, он же должен стоять в meta theme-color; у каркаса кабинета — цвет его подложки (--ard-scrim-corner) */
-  .scrim, .spot { --r: max(0px, 28px - var(--safe-t, 0px) * 100); --corner: var(--ard-scrim-corner, var(--bg)); }
-  .scrim::before, .spot::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: var(--r); pointer-events: none;
+  .scrim, .spot, .dialog-scrim, .ard-drawer__scrim, .ard-adaptive-calendar__modal { --r: max(0px, 28px - var(--safe-t, 0px) * 100); --corner: var(--ard-scrim-corner, var(--bg)); }
+  .scrim::before, .spot::before, .dialog-scrim::before, .ard-drawer__scrim::before, .ard-adaptive-calendar__modal::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: var(--r); pointer-events: none;
     background: radial-gradient(circle at 100% 100%, transparent calc(var(--r) - .5px), var(--corner) var(--r)) left / var(--r) 100% no-repeat,
       radial-gradient(circle at 0 100%, transparent calc(var(--r) - .5px), var(--corner) var(--r)) right / var(--r) 100% no-repeat; }
   html.kb-open .scrim::before { top: var(--ard-vvt, 0px); }
@@ -2137,7 +2141,8 @@ body > .ard-macbar { display: none; position: fixed; z-index: 31; inset: 0 0 aut
 /* Верхнее поле содержимого в широком окне: заголовок ниже строки кнопок окна. Продукт ставит его сам: main { padding-top: var(--ard-mac-top) } */
 html.platform-mac { --ard-mac-top: 40px; }
 html.platform-mac.mac-fullscreen { --ard-mac-top: 32px; }
-html.mac-fullscreen .ard-section-nav--window:not(.ard-section-nav--bottom) { padding-top: 14px; }
+/* 22: курсор у верхнего края экрана — кнопки окна выезжают в 14 от края, поверх панели, и не ложатся на бренд */
+html.mac-fullscreen .ard-section-nav--window:not(.ard-section-nav--bottom) { padding-top: 22px; }
 html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-macbar { background: var(--bg); box-shadow: 0 1px 0 var(--line-soft); }
 
 /* В рамке демо — внутри неё */
@@ -3312,8 +3317,8 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 @media (prefers-reduced-motion: reduce) { .ard-term:target, .ard-term.is-highlighted { animation: none; background: var(--accent-band); } }
 
 /* Adaptive mobile calendar: week / compact month / full month. */
-.ard-adaptive-calendar { width: 100%; max-width: 440px; height: min(740px, calc(100dvh - 32px)); min-height: 420px; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); border-radius: 28px; color: var(--ink); }
-.ard-adaptive-calendar__panel { flex: none; min-height: 168px; max-height: 100%; display: flex; flex-direction: column; padding: 0 8px; border-radius: 0 0 28px 28px; background: var(--glass-card); transition: height .3s cubic-bezier(.2,.8,.2,1); }
+.ard-adaptive-calendar { width: 100%; max-width: 440px; height: min(740px, calc(100dvh - 32px)); min-height: 520px; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); border-radius: 28px; color: var(--ink); }
+.ard-adaptive-calendar__panel { flex: none; min-height: 0; max-height: 100%; display: flex; flex-direction: column; padding: 0 8px; border-radius: 0 0 28px 28px; background: var(--glass-card); transition: height .3s cubic-bezier(.2,.8,.2,1); }
 .ard-adaptive-calendar.is-dragging .ard-adaptive-calendar__panel { transition: none; }
 .ard-adaptive-calendar__head { display: flex; align-items: center; gap: 2px; min-height: 56px; padding: 0 4px; }
 .ard-adaptive-calendar__head h3 { flex: 1; min-width: 0; margin: 0; font-size: 18px; }
@@ -3323,8 +3328,11 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-adaptive-calendar__weekdays { display: grid; grid-template-columns: repeat(7,1fr); height: 24px; flex: none; text-align: center; font-size: 12px; color: var(--muted); }
 .ard-adaptive-calendar__viewport { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .ard-adaptive-calendar__grid { height: 100%; display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); grid-template-rows: repeat(var(--ac-rows,6),minmax(0,1fr)); flex: 1; min-height: 0; touch-action: pan-y; }
-.ard-adaptive-calendar__day { display: flex; flex-direction: column; align-items: center; position: relative; min-width: 0; min-height: 0; padding: 1px; border: 0; background: transparent; color: var(--ink); font: inherit; border-radius: 12px; overflow: hidden; }
-.ard-adaptive-calendar__number { display: grid; place-items: center; width: 34px; height: 30px; flex: none; border-radius: 12px; }
+/* Поле внутри рамки выбранного дня (Денис 04.12.2026: «внутри зелёной рамки»): ячейка 6 сверху и снизу, 4 по бокам, рамка 2 — до числа и нижней строки остаётся 4.
+   Строка недели и компактного месяца — 47: 6 + число 26 + 3 + точка 6 + 6. Продукт добавил в ячейку свою строку (сумму дня) — поднимает --ac-cell, высоту панели
+   adaptive-calendar.js считает по ней и по настоящей шапке */
+.ard-adaptive-calendar__day { display: flex; flex-direction: column; align-items: center; position: relative; min-width: 0; min-height: 0; padding: 6px 4px; border: 0; background: transparent; color: var(--ink); font: inherit; border-radius: 12px; overflow: hidden; }
+.ard-adaptive-calendar__number { display: grid; place-items: center; width: min(32px, 100%); height: 26px; flex: none; border-radius: 8px; }
 /* Сегодня — сероватый фон числа, выбранный день — рамка вокруг ячейки (Денис 04.12.2026). Совпали — видно и то и другое */
 .ard-adaptive-calendar__day[aria-current="date"] .ard-adaptive-calendar__number { background: color-mix(in srgb, var(--ink) 9%, transparent); font-weight: 700; }
 .ard-adaptive-calendar__day[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -3335,19 +3343,19 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-adaptive-calendar__day:not([aria-pressed="true"]):focus-visible, .ard-adaptive-calendar__handle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* События дня. Неделя и компактный месяц — по точке на событие цветом его аватара (--cat); полный месяц — точка и название без подложки, длинное тает к краю
    (Денис 04.12.2026, как в прежнем календаре Suyber). Сколько названий помещается, считает adaptive-calendar.js: обрезанных строк нет, остаток — «+2» */
-.ard-adaptive-calendar__dots { display: flex; justify-content: center; gap: 3px; flex: none; height: 6px; max-width: 33px; margin: 2px 0 4px; overflow: hidden; }
+.ard-adaptive-calendar__dots { display: flex; justify-content: center; gap: 3px; flex: none; height: 6px; max-width: 33px; margin: 3px 0 0; overflow: hidden; }
 .ard-adaptive-calendar__dots i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--cat, var(--accent)); }
 .ard-adaptive-calendar__dots i.is-outline { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
 .ard-adaptive-calendar__names { display: none; }
 .ard-adaptive-calendar[data-view="full"] .ard-adaptive-calendar__dots { display: none; }
-.ard-adaptive-calendar[data-view="full"] .ard-adaptive-calendar__names { display: block; flex: 1 1 0; min-height: 0; width: 100%; padding: 2px 2px 0 4px; overflow: hidden; text-align: left; font-size: 11px; line-height: 14px; animation: fade .2s; }
+.ard-adaptive-calendar[data-view="full"] .ard-adaptive-calendar__names { display: block; flex: 1 1 0; min-height: 0; width: 100%; padding: 2px 0 0 2px; overflow: hidden; text-align: left; font-size: 11px; line-height: 14px; animation: fade .2s; }
 .ard-adaptive-calendar__names > span { display: block; position: relative; height: 14px; margin-bottom: 2px; padding-left: 7px; overflow: hidden; white-space: nowrap; }
 .ard-adaptive-calendar__names > span[hidden] { display: none; }
 .ard-adaptive-calendar__names > span:not(.is-more)::before { content: ""; position: absolute; left: 0; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--cat, var(--accent)); }
 .ard-adaptive-calendar__names > span.is-outline::before { background: transparent; box-shadow: inset 0 0 0 1px var(--muted); }
 .ard-adaptive-calendar__names > .is-more { color: var(--muted); font-variant-numeric: tabular-nums; }
 .ard-adaptive-calendar__names > .is-cut { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - min(32px, 30%)), transparent); mask-image: linear-gradient(to right, #000 calc(100% - min(32px, 30%)), transparent); }
-.ard-adaptive-calendar[data-view="week"] .ard-adaptive-calendar__grid:not(.ard-adaptive-calendar__ghost) { grid-template-rows: 44px; }
+.ard-adaptive-calendar[data-view="week"] .ard-adaptive-calendar__grid:not(.ard-adaptive-calendar__ghost) { grid-template-rows: 47px; }
 .ard-adaptive-calendar__ghost { position: absolute; inset: 0; pointer-events: none; }
 .ard-adaptive-calendar__handle { height: 44px; flex: none; display: grid; place-items: center; cursor: ns-resize; touch-action: none; }
 .ard-adaptive-calendar__handle > span { width: 40px; height: 5px; border-radius: 3px; background: var(--line); }

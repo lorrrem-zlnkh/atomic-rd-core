@@ -481,7 +481,7 @@ p { margin: 0; }
 .search svg { top: 50%; transform: translateY(-50%); }
 .search { margin-bottom: 4px; }
 
-/* Домовой */
+/* Альфред */
 .mascot-say { display: flex; gap: 12px; align-items: flex-end; }
 .mascot-say img { width: 72px; height: 72px; flex: none; object-fit: cover; object-position: center top; border-radius: 50%; }
 .domo { object-fit: contain; flex: none; }
@@ -573,7 +573,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 .sheet .auth-list .btn { min-height: 52px; }
 
 @media (max-width: 959px) {
-  /* Приветствие целиком на экране: домовой и отступы ужимаются по высоте */
+  /* Приветствие целиком на экране: Альфред и отступы ужимаются по высоте */
 
 
   .sheet .auth-list { gap: 6px; }
@@ -651,7 +651,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 .list-tools .field, .list-tools .search { gap: 0; display: grid; }
 .list-tools .search .field, .list-tools .sort { height: 48px; }
 
-/* Домовой в поиске — в кружке */
+/* Альфред в поиске — в кружке */
 .mascot-say img {
   width: 64px; height: 64px; border-radius: 50%; object-fit: cover; object-position: center top;
   background: var(--accent-band); border: 1px solid var(--glass-card-border); box-shadow: var(--glass-hl);
@@ -779,9 +779,13 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 .spot-res {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   display: flex; flex-direction: column; justify-content: flex-end; gap: 16px;
-  padding: calc(16px + env(safe-area-inset-top)) 16px 12px;
+  padding: calc(var(--spot-top) + 16px) 16px 12px;
   width: 100%; max-width: 640px; margin: 0 auto;
   animation: up .28s cubic-bezier(.2, .8, .2, 1);
+  /* Прокрученное растворяется под верхним краем, а не срезается; непрокрученный список целый — поле сверху 16 */
+  --spot-top: var(--safe-t, 0px); --spot-fade: 20px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent var(--spot-top), rgb(0 0 0 / .5) calc(var(--spot-top) + var(--spot-fade) * .45), #000 calc(var(--spot-top) + var(--spot-fade)));
+  mask-image: linear-gradient(to bottom, transparent var(--spot-top), rgb(0 0 0 / .5) calc(var(--spot-top) + var(--spot-fade) * .45), #000 calc(var(--spot-top) + var(--spot-fade)));
 }
 .spot-res > :first-child { margin-top: auto; }
 .spot-group h3 { margin: 0 4px 8px; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--muted); }
@@ -812,7 +816,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
   .spot-field > svg { width: 26px; height: 26px; stroke-width: 1.8; }
   .spot-field input { font-size: 24px; }
   .spot-close { display: none; }
-  .spot-res { flex: 0 1 auto; max-height: 56vh; max-width: 680px; justify-content: flex-start; padding: 12px 24px 24px; animation: fade .2s; }
+  .spot-res { flex: 0 1 auto; max-height: 56vh; max-width: 680px; justify-content: flex-start; padding: 12px 24px 24px; animation: fade .2s; --spot-top: 0px; --spot-fade: 12px; }
   .spot-res > :first-child { margin-top: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .spot, .spot-res { animation: none; } }
@@ -955,8 +959,8 @@ body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { transl
      «верхнюю шапку тоже скруглять», «при открытии боттом шитов также»). Тот же приём, что у каркаса кабинета (ard-account.css, 28.11.2026).
      Страница под самой полосой (--safe-t больше нуля: приложение, полный экран) затемняется вместе с ней — углы там не нужны, радиус 0.
      Цвет углов — фон страницы, он же должен стоять в meta theme-color; у каркаса кабинета — цвет его подложки (--ard-scrim-corner) */
-  .scrim, .spot { --r: max(0px, 28px - var(--safe-t, 0px) * 100); --corner: var(--ard-scrim-corner, var(--bg)); }
-  .scrim::before, .spot::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: var(--r); pointer-events: none;
+  .scrim, .spot, .dialog-scrim, .ard-drawer__scrim, .ard-adaptive-calendar__modal { --r: max(0px, 28px - var(--safe-t, 0px) * 100); --corner: var(--ard-scrim-corner, var(--bg)); }
+  .scrim::before, .spot::before, .dialog-scrim::before, .ard-drawer__scrim::before, .ard-adaptive-calendar__modal::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: var(--r); pointer-events: none;
     background: radial-gradient(circle at 100% 100%, transparent calc(var(--r) - .5px), var(--corner) var(--r)) left / var(--r) 100% no-repeat,
       radial-gradient(circle at 0 100%, transparent calc(var(--r) - .5px), var(--corner) var(--r)) right / var(--r) 100% no-repeat; }
   html.kb-open .scrim::before { top: var(--ard-vvt, 0px); }

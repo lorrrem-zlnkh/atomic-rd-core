@@ -31,6 +31,11 @@ import AppKit
     // Полный экран: пустая панель инструментов скрыта, пока macOS его не покинула
     NotificationCenter.default.post(name: NSWindow.willEnterFullScreenNotification, object: w)
     #expect(w.toolbar?.isVisible == false && full == [true])
+    // Шапку на весь экран правим, только когда она в отдельном окне: обычное окно это не трогает
+    let before = inset()   // панель инструментов скрыта, AppKit переложил шапку
+    NotificationCenter.default.post(name: NSWindow.didEnterFullScreenNotification, object: w)
+    NotificationCenter.default.post(name: NSWindow.didUpdateNotification, object: w)
+    #expect(inset() == before && ArdMacMetrics.fullScreenLightsTop == 14)
     NotificationCenter.default.post(name: NSWindow.willExitFullScreenNotification, object: w)
     #expect(w.toolbar?.isVisible == false && full == [true, false])
     NotificationCenter.default.post(name: NSWindow.didExitFullScreenNotification, object: w)

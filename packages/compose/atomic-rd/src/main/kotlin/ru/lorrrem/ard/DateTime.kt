@@ -413,7 +413,8 @@ private fun EventDot(e: ArdCalendarEvent, size: Dp, modifier: Modifier = Modifie
     Box(if (e.outline) dot.border(1.dp, t.c(ArdTokens.muted), CircleShape) else dot.background(t.c(e.color ?: t.accent), CircleShape))
 }
 
-/** Ячейка адаптивного календаря: число, под ним точки или, в полном месяце, названия. Обрезанных строк нет: не вошли — последняя строка «+2». */
+/** Ячейка адаптивного календаря: число, под ним точки или, в полном месяце, названия. Обрезанных строк нет: не вошли — последняя строка «+2».
+ *  Поле 6 сверху и снизу, 4 по бокам; рамка выбранного дня 2, внутри неё остаётся 4. */
 @Composable
 private fun AdaptiveDay(d: ArdDate, cellWidth: Dp, height: Dp, full: Boolean, outside: Boolean, isSelected: Boolean, isToday: Boolean, events: List<ArdCalendarEvent>, onTap: () -> Unit) {
     val t = LocalArdTheme.current
@@ -423,18 +424,19 @@ private fun AdaptiveDay(d: ArdDate, cellWidth: Dp, height: Dp, full: Boolean, ou
         Modifier.size(cellWidth, height)
             .then(if (isSelected) Modifier.border(2.dp, t.c(t.accent), shape) else Modifier)
             .clip(shape).clickable(role = Role.Button, onClick = onTap)
-            .semantics { contentDescription = "${d.day} ${ArdDates.monthsGenitive[d.month - 1]} ${d.year}" + (if (events.isEmpty()) "" else ", ${events.joinToString { it.title }}"); if (isSelected) selected = true },
+            .semantics { contentDescription = "${d.day} ${ArdDates.monthsGenitive[d.month - 1]} ${d.year}" + (if (events.isEmpty()) "" else ", ${events.joinToString { it.title }}"); if (isSelected) selected = true }
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(34.dp, 28.dp).background(if (isToday) t.c(ArdTokens.ink).copy(alpha = .09f) else Color.Transparent, shape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(32.dp, 26.dp).background(if (isToday) t.c(ArdTokens.ink).copy(alpha = .09f) else Color.Transparent, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
             Text("${d.day}", style = TextStyle(color = ink, fontSize = 14.sp, fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal, fontFeatureSettings = "tnum"))
         }
         if (events.isEmpty()) return@Column
-        if (!full) Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) { events.take(4).forEach { EventDot(it, 6.dp) } }
+        if (!full) Row(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) { events.take(4).forEach { EventDot(it, 6.dp) } }
         else {
-            val rows = ((height - 30.dp) / 16.dp).toInt().coerceAtLeast(1)
+            val rows = ((height - 40.dp) / 16.dp).toInt().coerceAtLeast(1)
             val show = if (events.size <= rows) events.size else (rows - 1).coerceAtLeast(1)
-            Column(Modifier.fillMaxWidth().padding(start = 4.dp, top = 2.dp, end = 2.dp)) {
+            Column(Modifier.fillMaxWidth().padding(start = 2.dp, top = 2.dp)) {
                 events.take(show).forEach { e ->
                     Row(Modifier.height(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         EventDot(e, 5.dp)
@@ -447,7 +449,7 @@ private fun AdaptiveDay(d: ArdDate, cellWidth: Dp, height: Dp, full: Boolean, ou
     }
 }
 
-/** Адаптивный календарь — `.ard-adaptive-calendar`: ручка под сеткой тянет высоту — неделя, компактный месяц (строки 40), полный (76);
+/** Адаптивный календарь — `.ard-adaptive-calendar`: ручка под сеткой тянет высоту — неделя, компактный месяц (строки 47), полный (76);
  *  горизонтальный свайп листает недели или месяцы. Сегодня — сероватый фон числа, выбранный день — рамка. Неделя и компактный месяц —
  *  по точке на событие цветом его аватара, до четырёх; полный — точка и название, не вошли — «+2». Под сеткой — события выбранного дня.
  *  [toToday] — увеличь число по повторному нажатию на вкладку «Календарь»: календарь вернётся к сегодняшнему дню. */
@@ -472,7 +474,7 @@ fun ArdAdaptiveCalendar(
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val cell = maxWidth / 7
-            val rowH = if (view == ArdCalendarView.Full) 76.dp else 40.dp
+            val rowH = if (view == ArdCalendarView.Full) 76.dp else 47.dp
             Column(Modifier.pointerInput(view) {
                 var dx = 0f
                 detectHorizontalDragGestures(onDragEnd = { if (dx > step * 1.5f) navigate(-1) else if (dx < -step * 1.5f) navigate(1); dx = 0f }) { _, d -> dx += d }

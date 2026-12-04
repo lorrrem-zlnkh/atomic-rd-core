@@ -12,9 +12,9 @@
 **Веб, по ссылке** — закреплённая версия с CDN jsDelivr (берёт файлы из этого репозитория по тегу):
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lorrrem-zlnkh/atomic-rd-core@v26.3.29.0/dist/atomic-rd.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lorrrem-zlnkh/atomic-rd-core@v26.4.0.0/dist/atomic-rd.css">
 <script type="module">
-  import { fillIcons } from "https://cdn.jsdelivr.net/gh/lorrrem-zlnkh/atomic-rd-core@v26.3.29.0/dist/atomic-rd.mjs";
+  import { fillIcons } from "https://cdn.jsdelivr.net/gh/lorrrem-zlnkh/atomic-rd-core@v26.4.0.0/dist/atomic-rd.mjs";
   fillIcons();
 </script>
 ```
@@ -22,7 +22,7 @@
 **npm, из GitHub** — тот же пакет и обёртки React:
 
 ```sh
-npm install "github:lorrrem-zlnkh/atomic-rd-core#v26.3.29.0"
+npm install "github:lorrrem-zlnkh/atomic-rd-core#v26.4.0.0"
 ```
 
 ```js

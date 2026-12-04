@@ -14,7 +14,7 @@ function acFit(box) {
   const rows = Math.max(1, Math.floor(box.clientHeight / 16)), show = total <= rows ? total : Math.max(1, rows - 1);
   names.forEach((n, i) => { n.hidden = i >= show; });
   more.hidden = show >= total || rows < 2; more.textContent = `+${total - Math.min(show, names.length)}`;
-  names.forEach(n => n.classList.toggle('is-cut', !n.hidden && n.scrollWidth > n.clientWidth + 1));
+  names.forEach(n => n.classList.toggle('is-cut', !n.hidden && n.scrollWidth > n.clientWidth));
 }
 export function startAdaptiveCalendars(scope = document) {
   scope.querySelectorAll('.ard-adaptive-calendar:not([data-ac-ready])').forEach(root => {
@@ -52,7 +52,12 @@ export function startAdaptiveCalendars(scope = document) {
       const enter = grid.animate([{transform:incoming,opacity:0},{transform:'translate(0,0)',opacity:1}],motion);
       animations=[out,enter];out.finished.then(()=>copy.remove()).catch(()=>copy.remove());
     }
-    const sizes = () => { const h = root.clientHeight || 700; return [168, Math.min(388, h * .7), h]; };
+    /* Высота панели — от настоящих частей: шапка (продукт может её скрыть), дни недели, ручка и строки. Неделя 47, компактный месяц — шесть строк --ac-cell */
+    const sizes = () => {
+      const h = root.clientHeight || 700, cell = parseFloat(getComputedStyle(root).getPropertyValue('--ac-cell')) || 47;
+      const top = viewport.offsetTop - (viewport.offsetParent === panel ? 0 : panel.offsetTop), base = handle.offsetHeight ? top + handle.offsetHeight : 124;
+      return [Math.min(base + 47, h), Math.min(base + cell * 6, h), h];
+    };
     const dateText = d => d.toLocaleDateString(locale,{day:'numeric',month:'long',year:'numeric'});
     function list(target) {
       target.replaceChildren(); const title=document.createElement('h4'); title.textContent=dateText(selected); target.append(title);

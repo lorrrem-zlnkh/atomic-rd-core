@@ -70,6 +70,8 @@ public enum ArdMacMetrics {
     public static let barHeight: CGFloat = 52
     /// Кнопки окна от верхнего и левого края: по центру полосы и на линии плашек боковой панели.
     public static let lightsInset: CGFloat = 19
+    /// Кнопки окна от верхнего края на весь экран, когда курсор у края и они выезжают поверх страницы: шапка там 32, под ними поле панели 22.
+    public static let fullScreenLightsTop: CGFloat = 14
 }
 
 #if os(macOS)
@@ -87,6 +89,7 @@ public final class ArdMacWindow {
     private let inset: (CGFloat) -> CGFloat
     private let onFullScreen: (Bool) -> Void
     private var watchers: [NSObjectProtocol] = []
+    private var fullScreenWatchers: [NSObjectProtocol] = []
     private var step: CGFloat = 0
 
     /// `lightsInset` — отступ кнопок окна по ширине содержимого; `onFullScreen` — сказать странице, что кнопок окна нет (или снова есть).
@@ -107,12 +110,13 @@ public final class ArdMacWindow {
         // Пустую панель инструментов на весь экран macOS рисует непрозрачной чёрной полосой: перед входом скрыть
         watch(NSWindow.willEnterFullScreenNotification, window) { $0.window?.toolbar?.isVisible = false; $0.onFullScreen(true) }
         watch(NSWindow.willExitFullScreenNotification, window) { $0.onFullScreen(false) }
+        watch(NSWindow.didEnterFullScreenNotification, window) { $0.watchFullScreenTitle() }
         // Возвращать только после выхода: раньше macOS просьбу не принимает, и кнопки окна встают слишком высоко
-        watch(NSWindow.didExitFullScreenNotification, window) { $0.window?.toolbar?.isVisible = true; $0.placeLights(); $0.placeLightsLater() }
+        watch(NSWindow.didExitFullScreenNotification, window) { $0.stopFullScreenTitle(); $0.window?.toolbar?.isVisible = true; $0.placeLights(); $0.placeLightsLater() }
         placeLights()
-        if window.styleMask.contains(.fullScreen) { onFullScreen(true) }
+        if window.styleMask.contains(.fullScreen) { onFullScreen(true); watchFullScreenTitle() }
     }
-    deinit { watchers.forEach(NotificationCenter.default.removeObserver) }
+    deinit { (watchers + fullScreenWatchers).forEach(NotificationCenter.default.removeObserver) }
 
     /// macOS не смогла войти в полный экран: вернуть шапку и место под кнопки окна.
     public func failedToEnterFullScreen() { window?.toolbar?.isVisible = true; onFullScreen(false); placeLightsLater() }
@@ -120,19 +124,42 @@ public final class ArdMacWindow {
     /// Страница загрузилась заново и не знает, что окно на весь экран.
     public func syncFullScreen() { onFullScreen(window?.styleMask.contains(.fullScreen) ?? false) }
 
-    private func watch(_ name: Notification.Name, _ object: Any, _ action: @escaping @MainActor (ArdMacWindow) -> Void) {
-        watchers.append(NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
+    private func watch(_ name: Notification.Name, _ object: Any, _ action: @escaping @MainActor (ArdMacWindow) -> Void) { watchers.append(observe(name, object, action)) }
+    private func observe(_ name: Notification.Name, _ object: Any?, _ action: @escaping @MainActor (ArdMacWindow) -> Void) -> NSObjectProtocol {
+        NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { if let self { action(self) } }
-        })
+        }
+    }
+
+    // На весь экран macOS держит шапку в отдельном окне и выдвигает её, когда курсор у верхнего края: вместе с кнопками окна — непрозрачная полоса цвета системы,
+    // тёмная и поверх светлой страницы. Шапку собирают заново и кнопки переставляют, когда они выезжают, поэтому смотрим при каждом обновлении окон
+    private func watchFullScreenTitle() {
+        stopFullScreenTitle()
+        fullScreenWatchers = [observe(NSWindow.didUpdateNotification, nil) { $0.tidyFullScreenTitle() }]
+        if let close = window?.standardWindowButton(.closeButton) {
+            close.postsFrameChangedNotifications = true
+            fullScreenWatchers.append(observe(NSView.frameDidChangeNotification, close) { $0.tidyFullScreenTitle() })
+        }
+        tidyFullScreenTitle()
+    }
+    private func stopFullScreenTitle() { fullScreenWatchers.forEach(NotificationCenter.default.removeObserver); fullScreenWatchers = [] }
+    /// Фон шапки рисует служебный слой AppKit, настройки для него нет. Окно шапки живёт только на весь экран, возвращать слой не нужно.
+    /// Не нашёлся (другая версия macOS) — шапка остаётся системной, остальное работает.
+    private func tidyFullScreenTitle() {
+        guard let window, window.styleMask.contains(.fullScreen), let title = window.standardWindowButton(.closeButton)?.window, title !== window else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for layer in title.contentView?.layer?.sublayers ?? [] where layer.name == "NSOpaqueBackstop" && !layer.isHidden { layer.isHidden = true }
+        CATransaction.commit()
+        placeLights()
     }
     private func placeLightsLater() { DispatchQueue.main.async { [weak self] in self?.placeLights() } }
     private func placeLights() {
-        guard let window, !window.styleMask.contains(.fullScreen),
-              let close = window.standardWindowButton(.closeButton), let mini = window.standardWindowButton(.miniaturizeButton),
+        guard let window, let close = window.standardWindowButton(.closeButton), let mini = window.standardWindowButton(.miniaturizeButton),
               let zoom = window.standardWindowButton(.zoomButton), let bar = close.superview else { return }
         if step <= 0 { step = mini.frame.minX > close.frame.minX ? mini.frame.minX - close.frame.minX : 20 }
-        let d = inset(window.contentView?.bounds.width ?? window.frame.width)
-        let y = bar.isFlipped ? d : bar.bounds.height - d - close.frame.height
+        let d = inset(window.contentView?.bounds.width ?? window.frame.width), top = window.styleMask.contains(.fullScreen) ? ArdMacMetrics.fullScreenLightsTop : d
+        let y = bar.isFlipped ? top : bar.bounds.height - top - close.frame.height
         for (i, button) in [close, mini, zoom].enumerated() {
             let at = NSPoint(x: d + CGFloat(i) * step, y: y)
             if button.frame.origin != at { button.setFrameOrigin(at) }

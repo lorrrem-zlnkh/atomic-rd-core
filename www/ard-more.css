@@ -246,7 +246,8 @@ body > .ard-macbar { display: none; position: fixed; z-index: 31; inset: 0 0 aut
 /* Верхнее поле содержимого в широком окне: заголовок ниже строки кнопок окна. Продукт ставит его сам: main { padding-top: var(--ard-mac-top) } */
 html.platform-mac { --ard-mac-top: 40px; }
 html.platform-mac.mac-fullscreen { --ard-mac-top: 32px; }
-html.mac-fullscreen .ard-section-nav--window:not(.ard-section-nav--bottom) { padding-top: 14px; }
+/* 22: курсор у верхнего края экрана — кнопки окна выезжают в 14 от края, поверх панели, и не ложатся на бренд */
+html.mac-fullscreen .ard-section-nav--window:not(.ard-section-nav--bottom) { padding-top: 22px; }
 html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-macbar { background: var(--bg); box-shadow: 0 1px 0 var(--line-soft); }
 
 /* В рамке демо — внутри неё */
@@ -1421,8 +1422,8 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 @media (prefers-reduced-motion: reduce) { .ard-term:target, .ard-term.is-highlighted { animation: none; background: var(--accent-band); } }
 
 /* Adaptive mobile calendar: week / compact month / full month. */
-.ard-adaptive-calendar { width: 100%; max-width: 440px; height: min(740px, calc(100dvh - 32px)); min-height: 420px; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); border-radius: 28px; color: var(--ink); }
-.ard-adaptive-calendar__panel { flex: none; min-height: 168px; max-height: 100%; display: flex; flex-direction: column; padding: 0 8px; border-radius: 0 0 28px 28px; background: var(--glass-card); transition: height .3s cubic-bezier(.2,.8,.2,1); }
+.ard-adaptive-calendar { width: 100%; max-width: 440px; height: min(740px, calc(100dvh - 32px)); min-height: 520px; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); border-radius: 28px; color: var(--ink); }
+.ard-adaptive-calendar__panel { flex: none; min-height: 0; max-height: 100%; display: flex; flex-direction: column; padding: 0 8px; border-radius: 0 0 28px 28px; background: var(--glass-card); transition: height .3s cubic-bezier(.2,.8,.2,1); }
 .ard-adaptive-calendar.is-dragging .ard-adaptive-calendar__panel { transition: none; }
 .ard-adaptive-calendar__head { display: flex; align-items: center; gap: 2px; min-height: 56px; padding: 0 4px; }
 .ard-adaptive-calendar__head h3 { flex: 1; min-width: 0; margin: 0; font-size: 18px; }
@@ -1432,8 +1433,11 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-adaptive-calendar__weekdays { display: grid; grid-template-columns: repeat(7,1fr); height: 24px; flex: none; text-align: center; font-size: 12px; color: var(--muted); }
 .ard-adaptive-calendar__viewport { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .ard-adaptive-calendar__grid { height: 100%; display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); grid-template-rows: repeat(var(--ac-rows,6),minmax(0,1fr)); flex: 1; min-height: 0; touch-action: pan-y; }
-.ard-adaptive-calendar__day { display: flex; flex-direction: column; align-items: center; position: relative; min-width: 0; min-height: 0; padding: 1px; border: 0; background: transparent; color: var(--ink); font: inherit; border-radius: 12px; overflow: hidden; }
-.ard-adaptive-calendar__number { display: grid; place-items: center; width: 34px; height: 30px; flex: none; border-radius: 12px; }
+/* Поле внутри рамки выбранного дня (Денис 04.12.2026: «внутри зелёной рамки»): ячейка 6 сверху и снизу, 4 по бокам, рамка 2 — до числа и нижней строки остаётся 4.
+   Строка недели и компактного месяца — 47: 6 + число 26 + 3 + точка 6 + 6. Продукт добавил в ячейку свою строку (сумму дня) — поднимает --ac-cell, высоту панели
+   adaptive-calendar.js считает по ней и по настоящей шапке */
+.ard-adaptive-calendar__day { display: flex; flex-direction: column; align-items: center; position: relative; min-width: 0; min-height: 0; padding: 6px 4px; border: 0; background: transparent; color: var(--ink); font: inherit; border-radius: 12px; overflow: hidden; }
+.ard-adaptive-calendar__number { display: grid; place-items: center; width: min(32px, 100%); height: 26px; flex: none; border-radius: 8px; }
 /* Сегодня — сероватый фон числа, выбранный день — рамка вокруг ячейки (Денис 04.12.2026). Совпали — видно и то и другое */
 .ard-adaptive-calendar__day[aria-current="date"] .ard-adaptive-calendar__number { background: color-mix(in srgb, var(--ink) 9%, transparent); font-weight: 700; }
 .ard-adaptive-calendar__day[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -1444,19 +1448,19 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-adaptive-calendar__day:not([aria-pressed="true"]):focus-visible, .ard-adaptive-calendar__handle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* События дня. Неделя и компактный месяц — по точке на событие цветом его аватара (--cat); полный месяц — точка и название без подложки, длинное тает к краю
    (Денис 04.12.2026, как в прежнем календаре Suyber). Сколько названий помещается, считает adaptive-calendar.js: обрезанных строк нет, остаток — «+2» */
-.ard-adaptive-calendar__dots { display: flex; justify-content: center; gap: 3px; flex: none; height: 6px; max-width: 33px; margin: 2px 0 4px; overflow: hidden; }
+.ard-adaptive-calendar__dots { display: flex; justify-content: center; gap: 3px; flex: none; height: 6px; max-width: 33px; margin: 3px 0 0; overflow: hidden; }
 .ard-adaptive-calendar__dots i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--cat, var(--accent)); }
 .ard-adaptive-calendar__dots i.is-outline { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
 .ard-adaptive-calendar__names { display: none; }
 .ard-adaptive-calendar[data-view="full"] .ard-adaptive-calendar__dots { display: none; }
-.ard-adaptive-calendar[data-view="full"] .ard-adaptive-calendar__names { display: block; flex: 1 1 0; min-height: 0; width: 100%; padding: 2px 2px 0 4px; overflow: hidden; text-align: left; font-size: 11px; line-height: 14px; animation: fade .2s; }
+.ard-adaptive-calendar[data-view="full"] .ard-adaptive-calendar__names { display: block; flex: 1 1 0; min-height: 0; width: 100%; padding: 2px 0 0 2px; overflow: hidden; text-align: left; font-size: 11px; line-height: 14px; animation: fade .2s; }
 .ard-adaptive-calendar__names > span { display: block; position: relative; height: 14px; margin-bottom: 2px; padding-left: 7px; overflow: hidden; white-space: nowrap; }
 .ard-adaptive-calendar__names > span[hidden] { display: none; }
 .ard-adaptive-calendar__names > span:not(.is-more)::before { content: ""; position: absolute; left: 0; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--cat, var(--accent)); }
 .ard-adaptive-calendar__names > span.is-outline::before { background: transparent; box-shadow: inset 0 0 0 1px var(--muted); }
 .ard-adaptive-calendar__names > .is-more { color: var(--muted); font-variant-numeric: tabular-nums; }
 .ard-adaptive-calendar__names > .is-cut { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - min(32px, 30%)), transparent); mask-image: linear-gradient(to right, #000 calc(100% - min(32px, 30%)), transparent); }
-.ard-adaptive-calendar[data-view="week"] .ard-adaptive-calendar__grid:not(.ard-adaptive-calendar__ghost) { grid-template-rows: 44px; }
+.ard-adaptive-calendar[data-view="week"] .ard-adaptive-calendar__grid:not(.ard-adaptive-calendar__ghost) { grid-template-rows: 47px; }
 .ard-adaptive-calendar__ghost { position: absolute; inset: 0; pointer-events: none; }
 .ard-adaptive-calendar__handle { height: 44px; flex: none; display: grid; place-items: center; cursor: ns-resize; touch-action: none; }
 .ard-adaptive-calendar__handle > span { width: 40px; height: 5px; border-radius: 3px; background: var(--line); }

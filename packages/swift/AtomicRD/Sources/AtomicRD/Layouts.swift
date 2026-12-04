@@ -50,7 +50,7 @@ public struct ArdSpotGroup<Content: View>: View {
     }
 }
 
-/// Подсказка домового — `.spot-hint`: аватар 56 слева, бабл на стекле справа; снизу списка, не в центре.
+/// Подсказка Альфреда — `.spot-hint`: аватар 56 слева, бабл на стекле справа; снизу списка, не в центре.
 public struct ArdSpotHint: View {
     @Environment(\.colorScheme) private var scheme
     let image: Image?; let text: String
