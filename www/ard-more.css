@@ -526,7 +526,7 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
   background: var(--accent); border: 2px solid var(--ink); }
 /* Кольцо. Раскладка — по ширине карточки, а не окна: рядом с боковой панелью карточка узкая и в широком окне (Денис 04.12.2026, снимок с порванными
    названиями: «сделать вертикальную перестройку виджета в таком кейсе, данные снизу в несколько колонок»). Легенда стоит рядом, пока ей остаётся 180px,
-   с суммами (--sum) — 280. Дальше кольцо сверху по центру, легенда под ним: проценты — одной колонкой, суммы — в колонках не уже 140 */
+   с суммами (--sum) — 280. Дальше кольцо сверху по центру, легенда под ним: проценты — одной колонкой, суммы — от 270 в две колонки с линией между ними */
 .ard-chart__donut-row { container: ard-donut / inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
 .ard-donut { position: relative; width: 168px; height: 168px; flex: none; margin-inline: auto; }
 .ard-donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -555,12 +555,12 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
 .ard-chart__legend--sum .ard-chart__key > small { grid-area: pct; text-align: right; font-size: 11px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ard-chart__legend--sum .ard-chart__key > i { grid-area: bar; height: 6px; margin-top: 6px; border-radius: var(--ard-r-full); background: var(--glass-field); overflow: hidden; }
 .ard-chart__legend--sum .ard-chart__key > i::after { content: ""; display: block; width: calc(var(--v) * 1%); height: 100%; border-radius: inherit; background: var(--c, var(--ink)); }
-@container ard-donut (max-width: 471.98px) {
-  .ard-chart__legend--sum { grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 16px 20px; align-items: start; }
-}
-/* В колонке сумма и доля стоят под названием. Уже 300 колонка одна, и сумме снова хватает места справа */
-@container ard-donut (min-width: 300px) and (max-width: 471.98px) {
-  .ard-chart__legend--sum .ard-chart__key { grid-template-areas: "dot name name" ". sum pct" ". bar bar"; align-items: baseline; }
+/* Две колонки: сумма и доля под названием, посередине промежутка линия на всю высоту списка — и рядом с пустой ячейкой последнего ряда
+   (Денис 04.12.2026: «добавь вертикальный разделитель между колонками»). Уже 270 колонка одна, сумме снова хватает места справа */
+@container ard-donut (min-width: 270px) and (max-width: 471.98px) {
+  .ard-chart__legend--sum { position: relative; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; align-items: start; }
+  .ard-chart__legend--sum:has(> :nth-child(2))::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% - .5px); width: 1px; background: var(--line); pointer-events: none; }
+  .ard-chart__legend--sum .ard-chart__key { grid-template-areas: "dot name name" ". sum pct" ". bar bar"; gap: 0 8px; align-items: baseline; }
   .ard-chart__legend--sum .ard-chart__key::before { align-self: start; margin-top: 5px; }
   .ard-chart__legend--sum .ard-chart__key > b { text-align: left; }
 }
@@ -986,10 +986,9 @@ th[aria-sort="descending"] .ard-datatable__sort svg { transform: rotate(180deg);
 .ard-chip--assist svg { color: var(--subtle); }
 .ard-chip--elevated { border-color: var(--glass-card-border); background: var(--glass-card); box-shadow: 0 0 0 .5px var(--glass-contour), 0 2px 8px rgba(0, 0, 0, .08);
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+/* Выбранный чип — тёмная заливка. Галочки нет: ширину задаёт заголовок, текст стоит ровно в любом состоянии и ряд не сдвигается (Денис 04.12.2026) */
 .ard-chip--filter .ard-chip__check { display: none; }
-.ard-chip--filter[aria-pressed="true"] { padding-left: 8px; background: var(--ctl); border-color: var(--ctl); color: var(--ctl-fg); }
-.ard-chip--filter[aria-pressed="true"] .ard-chip__check { display: block; }
-.ard-chip--filter[aria-pressed="true"] .ard-chip__icon { display: none; }
+.ard-chip--filter[aria-pressed="true"] { background: var(--ctl); border-color: var(--ctl); color: var(--ctl-fg); }
 .ard-chip--filter:has(.ard-chip__icon) { padding-left: 8px; }
 .ard-chip--filter .ard-chip__drop { margin-right: -6px; }
 /* Счётчик в чипе (из Lkit, 30.10.2026): число справа, табличные цифры; у выбранного — цвета плашки */
@@ -1435,14 +1434,28 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-adaptive-calendar__grid { height: 100%; display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); grid-template-rows: repeat(var(--ac-rows,6),minmax(0,1fr)); flex: 1; min-height: 0; touch-action: pan-y; }
 .ard-adaptive-calendar__day { display: flex; flex-direction: column; align-items: center; position: relative; min-width: 0; min-height: 0; padding: 1px; border: 0; background: transparent; color: var(--ink); font: inherit; border-radius: 12px; overflow: hidden; }
 .ard-adaptive-calendar__number { display: grid; place-items: center; width: 34px; height: 30px; flex: none; border-radius: 12px; }
-.ard-adaptive-calendar__day[aria-pressed="true"] .ard-adaptive-calendar__number { background: var(--ctl); color: var(--ctl-fg); }
-.ard-adaptive-calendar__day[aria-current="date"] .ard-adaptive-calendar__number { box-shadow: inset 0 0 0 1px var(--ink); }
+/* Сегодня — сероватый фон числа, выбранный день — рамка вокруг ячейки (Денис 04.12.2026). Совпали — видно и то и другое */
+.ard-adaptive-calendar__day[aria-current="date"] .ard-adaptive-calendar__number { background: color-mix(in srgb, var(--ink) 9%, transparent); font-weight: 700; }
+.ard-adaptive-calendar__day[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.ard-adaptive-calendar__day[aria-pressed="true"] .ard-adaptive-calendar__number { font-weight: 700; }
 .ard-adaptive-calendar__day.is-outside { color: var(--muted); }
-.ard-adaptive-calendar__day:focus-visible, .ard-adaptive-calendar__handle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.ard-adaptive-calendar__dot { width: 4px; height: 4px; background: var(--accent); border-radius: 50%; flex: none; }
-.ard-adaptive-calendar__chips { display: block; opacity: 0; transition: opacity .2s; width: 100%; font-size: 10px; text-align: left; }
-.ard-adaptive-calendar__chips span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 4px; background: var(--accent-band); margin: 2px 0; padding: 2px; color: var(--ink); }
-.ard-adaptive-calendar[data-view="full"] .ard-adaptive-calendar__chips { opacity: 1; }
+/* Стрелки двигают сам выбор, рамка и есть фокус; отдельное кольцо — только если в фокусе не выбранный день */
+.ard-adaptive-calendar__day[aria-pressed="true"]:focus-visible { outline: none; }
+.ard-adaptive-calendar__day:not([aria-pressed="true"]):focus-visible, .ard-adaptive-calendar__handle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* События дня. Неделя и компактный месяц — по точке на событие цветом его аватара (--cat); полный месяц — точка и название без подложки, длинное тает к краю
+   (Денис 04.12.2026, как в прежнем календаре Suyber). Сколько названий помещается, считает adaptive-calendar.js: обрезанных строк нет, остаток — «+2» */
+.ard-adaptive-calendar__dots { display: flex; justify-content: center; gap: 3px; flex: none; height: 6px; max-width: 33px; margin: 2px 0 4px; overflow: hidden; }
+.ard-adaptive-calendar__dots i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--cat, var(--accent)); }
+.ard-adaptive-calendar__dots i.is-outline { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
+.ard-adaptive-calendar__names { display: none; }
+.ard-adaptive-calendar[data-view="full"] .ard-adaptive-calendar__dots { display: none; }
+.ard-adaptive-calendar[data-view="full"] .ard-adaptive-calendar__names { display: block; flex: 1 1 0; min-height: 0; width: 100%; padding: 2px 2px 0 4px; overflow: hidden; text-align: left; font-size: 11px; line-height: 14px; animation: fade .2s; }
+.ard-adaptive-calendar__names > span { display: block; position: relative; height: 14px; margin-bottom: 2px; padding-left: 7px; overflow: hidden; white-space: nowrap; }
+.ard-adaptive-calendar__names > span[hidden] { display: none; }
+.ard-adaptive-calendar__names > span:not(.is-more)::before { content: ""; position: absolute; left: 0; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--cat, var(--accent)); }
+.ard-adaptive-calendar__names > span.is-outline::before { background: transparent; box-shadow: inset 0 0 0 1px var(--muted); }
+.ard-adaptive-calendar__names > .is-more { color: var(--muted); font-variant-numeric: tabular-nums; }
+.ard-adaptive-calendar__names > .is-cut { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - min(32px, 30%)), transparent); mask-image: linear-gradient(to right, #000 calc(100% - min(32px, 30%)), transparent); }
 .ard-adaptive-calendar[data-view="week"] .ard-adaptive-calendar__grid:not(.ard-adaptive-calendar__ghost) { grid-template-rows: 44px; }
 .ard-adaptive-calendar__ghost { position: absolute; inset: 0; pointer-events: none; }
 .ard-adaptive-calendar__handle { height: 44px; flex: none; display: grid; place-items: center; cursor: ns-resize; touch-action: none; }
@@ -1459,7 +1472,7 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-adaptive-calendar__modal .sheet-head { touch-action: none; }
 .ard-adaptive-calendar__modal .sheet-body { padding-top: 28px; padding-bottom: calc(var(--fade-b, 48px) + 16px); }
 .ard-adaptive-calendar__modal .ard-adaptive-calendar__event { margin-bottom: 0; }
-@media(prefers-reduced-motion:reduce) { .ard-adaptive-calendar__panel, .ard-adaptive-calendar__agenda, .ard-adaptive-calendar__chips { transition: none; } }
+@media(prefers-reduced-motion:reduce) { .ard-adaptive-calendar__panel, .ard-adaptive-calendar__agenda { transition: none; } .ard-adaptive-calendar__names { animation: none !important; } }
 
 .ard-datepicker__popover .ard-calendar { width: 100%; box-sizing: border-box; }
 .ard-datepicker__popover .ard-calendar__grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -1516,8 +1529,6 @@ html:root .ard-form-field--invalid :is(.ard-form-field__control, .ard-input-grou
 
 /* The selected item follows the inset of the outer navigation capsule. */
 .ard-nav--item-selected.ard-navbar .ard-navbar__item { border-radius: var(--ard-r-full); }
-.ard-adaptive-calendar__dot { margin: 3px 0 4px; }
-
 :is(.ard-adaptive-calendar__event, .ard-list, .ard-stepper__panel) { background: var(--ard-card-background); border: 1px solid var(--ard-card-border); -webkit-backdrop-filter: var(--ard-card-blur); backdrop-filter: var(--ard-card-blur); }
 
 /* Whole-item navigation keeps icon and label together inside its hit target. */

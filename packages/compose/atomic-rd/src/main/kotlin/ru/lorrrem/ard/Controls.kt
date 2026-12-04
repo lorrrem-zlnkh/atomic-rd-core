@@ -71,7 +71,7 @@ fun ArdTextField(label: String, value: String, onValueChange: (String) -> Unit, 
 }
 
 /** Чип-фильтр — как `.ard-chip--filter` в вебе и `ArdFilterChip` во Flutter: высота 32, радиус 10, кромка `line`;
- *  выбранный — заливка `ctl`, подпись `ctlFg` и галочка. */
+ *  выбранный — заливка `ctl` и подпись `ctlFg`, без галочки: ширину задаёт подпись, ряд при выборе не сдвигается. */
 @Composable
 fun ArdFilterChip(label: String, selected: Boolean, onSelectedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val t = LocalArdTheme.current
@@ -86,11 +86,9 @@ fun ArdFilterChip(label: String, selected: Boolean, onSelectedChange: (Boolean) 
             Modifier.height(32.dp)
                 .background(if (selected) t.c(ArdTokens.ctl) else Color.Transparent, shape)
                 .border(1.dp, if (selected) t.c(ArdTokens.ctl) else t.c(ArdTokens.line), shape)
-                .padding(start = if (selected) 8.dp else 16.dp, end = 16.dp),
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (selected) Text("✓", style = TextStyle(color = fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
             Text(label, style = TextStyle(color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
         }
     }

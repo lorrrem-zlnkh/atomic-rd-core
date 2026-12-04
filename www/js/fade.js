@@ -40,6 +40,8 @@ const SLIDERS_AND_TABS = [
   '.ard-svc-sectabs', '.ard-media-actions', '.ard-media-stories',
 ].join(', ');
 
+// Стеклянные шапки экранов: волосок снизу появляется, когда под шапку что-то ушло
+const HEADS = ".ard-fin-top, .ard-svc-top, .ard-media-top, .ard-crm-stage__head";
 const AREAS = ".ard-fade-y, .sheet-body";
 const BUTTON = "button, .btn, .icon-btn, [role=button]";
 const areaObservers = new WeakMap();
@@ -191,5 +193,7 @@ export function startFades() {
     if (!(t instanceof Element)) return;
     if (t.matches(STRIPS)) strip(t);
     if (t.matches(AREAS)) area(t);
+    const head = t.previousElementSibling;
+    if (head?.matches(HEADS)) head.toggleAttribute("data-scrolled", t.scrollTop > 1);
   }, { capture: true, passive: true });
 }

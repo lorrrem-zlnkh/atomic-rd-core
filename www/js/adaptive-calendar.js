@@ -4,6 +4,18 @@ const acISO = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}
 const acDate = s => { const a = (s || '').split('-').map(Number); return a.length === 3 && a.every(Number.isFinite) ? new Date(a[0], a[1]-1, a[2]) : new Date(); };
 const acAdd = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
 const acMonth = (d, n) => new Date(d.getFullYear(), d.getMonth()+n, Math.min(d.getDate(), new Date(d.getFullYear(), d.getMonth()+n+1, 0).getDate()));
+/** К сегодняшнему дню: зовут по повторному нажатию на вкладку «Календарь» (двойной тап по ней). */
+export function calendarToday(scope = document) {
+  scope.querySelectorAll('.ard-adaptive-calendar[data-ac-ready]').forEach(root => root.querySelector('[data-ac-today]')?.click());
+}
+/* Названия событий: показываем столько строк по 16 px, сколько целиком входит в ячейку; не вошли — последняя строка «+2» */
+function acFit(box) {
+  const names = [...box.querySelectorAll(':scope > span:not(.is-more)')], more = box.querySelector(':scope > .is-more'), total = Number(box.dataset.total);
+  const rows = Math.max(1, Math.floor(box.clientHeight / 16)), show = total <= rows ? total : Math.max(1, rows - 1);
+  names.forEach((n, i) => { n.hidden = i >= show; });
+  more.hidden = show >= total || rows < 2; more.textContent = `+${total - Math.min(show, names.length)}`;
+  names.forEach(n => n.classList.toggle('is-cut', !n.hidden && n.scrollWidth > n.clientWidth + 1));
+}
 export function startAdaptiveCalendars(scope = document) {
   scope.querySelectorAll('.ard-adaptive-calendar:not([data-ac-ready])').forEach(root => {
     root.dataset.acReady = 'true';
@@ -13,7 +25,10 @@ export function startAdaptiveCalendars(scope = document) {
     let selected = acDate(root.dataset.selected || root.dataset.today), today = acDate(root.dataset.today);
     let visible = new Date(selected);
     let mode = ['week','compact','full'].includes(root.dataset.view) ? root.dataset.view : 'compact';
-    const events = [...root.querySelectorAll('[data-calendar-event]')].map(el => ({date:el.dataset.date, title:el.dataset.title || el.textContent, time:el.dataset.time || L('Весь день','All day')}));
+    const events = [...root.querySelectorAll('[data-calendar-event]')].map(el => ({date:el.dataset.date, title:el.dataset.title || el.textContent, time:el.dataset.time || L('Весь день','All day'), color:el.style.getPropertyValue('--cat'), outline:el.hasAttribute('data-outline')}));
+    const fits = 'ResizeObserver' in window ? new ResizeObserver(list => list.forEach(e => acFit(e.target))) : null;
+    // Событие цветом своего аватара: --cat из разметки, без него — акцент
+    const mark = (tag, e, text) => { const n = document.createElement(tag); if (e.color) n.style.setProperty('--cat', e.color); n.classList.toggle('is-outline', e.outline); if (text) n.textContent = e.title; return n; };
     root.innerHTML = `<div class="ard-adaptive-calendar__panel"><header class="ard-adaptive-calendar__head"><h3 aria-live="polite"></h3><button type="button" data-ac-prev aria-label="${L('Назад','Previous')}">‹</button><button type="button" data-ac-today>${L('Сегодня','Today')}</button><button type="button" data-ac-next aria-label="${L('Вперёд','Next')}">›</button></header><div class="ard-adaptive-calendar__weekdays" aria-hidden="true">${(en?['Mo','Tu','We','Th','Fr','Sa','Su']:['Пн','Вт','Ср','Чт','Пт','Сб','Вс']).map(w=>`<span>${w}</span>`).join('')}</div><div class="ard-adaptive-calendar__viewport"><div class="ard-adaptive-calendar__grid" role="group" aria-label="${L('Дни календаря','Calendar days')}"></div></div><div class="ard-adaptive-calendar__handle" role="slider" tabindex="0" aria-label="${L('Высота календаря','Calendar height')}" aria-valuemin="0" aria-valuemax="2" aria-orientation="vertical"><span></span></div></div><section class="ard-adaptive-calendar__agenda" aria-live="polite"></section>`;
     const panel=root.querySelector('.ard-adaptive-calendar__panel'), grid=root.querySelector('.ard-adaptive-calendar__grid'), handle=root.querySelector('.ard-adaptive-calendar__handle'), agenda=root.querySelector('.ard-adaptive-calendar__agenda');
     let dragging = null, swipe = null, suppressClick = false, gridKey = '';
@@ -57,7 +72,7 @@ export function startAdaptiveCalendars(scope = document) {
       const start=acAdd(first,-((first.getDay()+6)%7));
       const nextKey = `${acISO(start)}:${mode==='week'}:${acISO(selected)}`;
       if (gridKey !== nextKey) {
-      gridKey = nextKey;
+      gridKey = nextKey;fits?.disconnect();
       grid.style.setProperty('--ac-rows',mode==='week'?1:6);grid.replaceChildren();
       for(let i=0;i<(mode==='week'?7:42);i++) {
         const d=acAdd(start,i), iso=acISO(d), ev=events.filter(e=>e.date===iso), b=document.createElement('button');b.type='button';b.dataset.date=iso;
@@ -66,7 +81,13 @@ export function startAdaptiveCalendars(scope = document) {
         b.setAttribute('aria-label',`${dateText(d)}${ev.length?`, ${L('событий','events')}: ${ev.length}`:''}`);
         if(iso===acISO(today)) b.setAttribute('aria-current','date');
         const num=document.createElement('span');num.className='ard-adaptive-calendar__number';num.textContent=d.getDate();b.append(num);
-        if(ev.length) { const dot=document.createElement('i');dot.className='ard-adaptive-calendar__dot';dot.setAttribute('aria-hidden','true');b.append(dot);const chips=document.createElement('span');chips.className='ard-adaptive-calendar__chips';ev.slice(0,2).forEach(e=>{const chip=document.createElement('span');chip.textContent=e.title;chips.append(chip);});b.append(chips); }
+        if(ev.length) {
+          const dots=document.createElement('span'), names=document.createElement('span'), more=document.createElement('span');
+          dots.className='ard-adaptive-calendar__dots';dots.setAttribute('aria-hidden','true');dots.append(...ev.slice(0,4).map(e=>mark('i',e)));
+          names.className='ard-adaptive-calendar__names';names.setAttribute('aria-hidden','true');names.dataset.total=ev.length;
+          more.className='is-more';more.hidden=true;names.append(...ev.slice(0,8).map(e=>mark('span',e,true)),more);
+          b.append(dots,names);fits?.observe(names);
+        }
         grid.append(b);
       }
       if (!grid.querySelector('[tabindex="0"]')) grid.firstElementChild.tabIndex=0;

@@ -417,7 +417,7 @@ public struct ArdChartSlice {
 /// Кольцо — `.ard-donut`: 168, дорожка `glassField`, доли цветами категорий, в центре — сумма и подпись; рядом легенда с процентами
 /// (цветом одним смысл не передаём). До шести долей, остальное — в «Другое».
 /// Раскладка — по ширине карточки: легенда рядом, пока ей остаётся 180, с суммами — 280; дальше кольцо сверху, под ним проценты
-/// одной колонкой, суммы — в колонках не уже 140.
+/// одной колонкой, суммы от 270 — в две колонки с линией между ними.
 public struct ArdDonutChart: View {
     @Environment(\.colorScheme) private var scheme
     let slices: [ArdChartSlice]; let centerValue: String?; let centerLabel: String?; let otherLabel: String
@@ -437,12 +437,14 @@ public struct ArdDonutChart: View {
             if sums {
                 VStack(spacing: 24) {
                     ring(s)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 20, alignment: .topLeading)], alignment: .leading, spacing: 16) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 20, alignment: .topLeading), count: 2), alignment: .leading, spacing: 16) {
                         let pct = ArdChartMath.percents(s.map(\.value))
                         ForEach(s.indices, id: \.self) { i in ArdDonutSumKey(slice: s[i], percent: pct[i], stacked: true) }
                     }
+                    // Линия посередине промежутка, на всю высоту списка — и рядом с пустой ячейкой последнего ряда
+                    .overlay { if s.count > 1 { Rectangle().fill(ArdTokens.line.resolve(scheme)).frame(width: 1) } }
                 }
-                .frame(minWidth: 300, idealWidth: 300, maxWidth: .infinity)   // две колонки по 140 и промежуток 20
+                .frame(minWidth: 270, idealWidth: 270, maxWidth: .infinity)
             }
             VStack(spacing: 24) { ring(s); legend(s, sums) }.frame(maxWidth: .infinity)
         }
@@ -494,7 +496,7 @@ struct ArdDonutSumKey: View {
         let dot = RoundedRectangle(cornerRadius: 3).fill(slice.color.resolve(scheme)).frame(width: 10, height: 10)
         VStack(alignment: .leading, spacing: 6) {
             if stacked {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     dot
                     VStack(alignment: .leading, spacing: 2) { name; HStack(alignment: .firstTextBaseline, spacing: 10) { sum; Spacer(minLength: 0); share } }
                 }
@@ -506,7 +508,7 @@ struct ArdDonutSumKey: View {
                     .overlay(alignment: .leading) { Capsule().fill(slice.color.resolve(scheme)).frame(width: g.size.width * CGFloat(percent) / 100) }
             }
             .frame(height: 6)
-            .padding(.leading, 20)
+            .padding(.leading, stacked ? 18 : 20)
         }
         .font(ardSans(13))
         .accessibilityElement(children: .combine)

@@ -473,7 +473,7 @@ fun ArdLineChart(series: List<ArdChartSeries>, modifier: Modifier = Modifier, ti
 /** Кольцо — `.ard-donut`: до шести долей цветами категорий, итог в центре ([centerValue] 800, [centerLabel] 11 `muted`),
  *  легенда рядом — цвет, подпись и проценты: цветом одним смысл не передаётся. Кольцо дорисовывается при появлении.
  *  [ArdChartSlice.amount] хотя бы у одной доли — в легенде сумма, доля и полоса. Раскладка — по ширине карточки: легенда рядом,
- *  пока ей остаётся 180, с суммами — 280; дальше кольцо сверху, под ним проценты одной колонкой, суммы — в колонках не уже 140. */
+ *  пока ей остаётся 180, с суммами — 280; дальше кольцо сверху, под ним проценты одной колонкой, суммы от 270 — в две колонки с линией между ними. */
 @Composable
 fun ArdDonutChart(slices: List<ArdChartSlice>, modifier: Modifier = Modifier, title: String? = null, centerValue: String? = null, centerLabel: String? = null, size: Dp = 140.dp) {
     val t = LocalArdTheme.current
@@ -519,14 +519,19 @@ fun ArdDonutChart(slices: List<ArdChartSlice>, modifier: Modifier = Modifier, ti
     }
     ChartCard(title, null, null, false, modifier) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // Две колонки по 140 и промежуток 20; уже 300 колонка одна, и сумме хватает места справа
-            val columns = if (sums) ((maxWidth + 20.dp) / 160.dp).toInt().coerceAtLeast(1) else 1
+            // Уже 270 колонка одна, и сумме хватает места справа
+            val columns = if (sums && maxWidth >= 270.dp) 2 else 1
             if (maxWidth >= size + 20.dp + side) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 ring()
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (sums) 12.dp else 8.dp)) { slices.indices.forEach { line(it, false) } }
             } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 ring()
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (columns > 1) 16.dp else if (sums) 12.dp else 8.dp)) {
+                // Линия посередине промежутка, на всю высоту списка — и рядом с пустой ячейкой последнего ряда
+                val rule = t.c(ArdTokens.line)
+                Column(
+                    Modifier.fillMaxWidth().drawBehind { if (columns > 1 && slices.size > 1) drawRect(rule, Offset(this.size.width / 2 - .5.dp.toPx(), 0f), Size(1.dp.toPx(), this.size.height)) },
+                    verticalArrangement = Arrangement.spacedBy(if (columns > 1) 16.dp else if (sums) 12.dp else 8.dp),
+                ) {
                     slices.indices.chunked(columns).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                             row.forEach { i -> Box(Modifier.weight(1f)) { line(i, columns > 1) } }
@@ -547,7 +552,7 @@ private fun DonutSumKey(label: String, color: Color, amount: String, share: Stri
     val sum = @Composable { m: Modifier -> Text(amount, m, style = TextStyle(color = t.c(ArdTokens.ink), fontSize = 13.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")) }
     val pct = @Composable { Text(share, style = TextStyle(color = t.c(ArdTokens.muted), fontSize = 11.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum")) }
     Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = if (stacked) Alignment.Top else Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = if (stacked) Alignment.Top else Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (stacked) 8.dp else 10.dp)) {
             Box(Modifier.padding(top = if (stacked) 5.dp else 0.dp).size(10.dp).background(color, RoundedCornerShape(3.dp)))
             if (stacked) Column(Modifier.weight(1f)) {
                 name(Modifier)
@@ -557,7 +562,7 @@ private fun DonutSumKey(label: String, color: Color, amount: String, share: Stri
                 Column(horizontalAlignment = Alignment.End) { sum(Modifier); pct() }
             }
         }
-        Box(Modifier.padding(start = 20.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(t.c(ArdTokens.glassField))) {
+        Box(Modifier.padding(start = if (stacked) 18.dp else 20.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(t.c(ArdTokens.glassField))) {
             Box(Modifier.fillMaxWidth(part.coerceIn(0f, 1f)).fillMaxHeight().background(color, CircleShape))
         }
     }

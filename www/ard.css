@@ -665,6 +665,9 @@ html:root:root:root:root :is(.ard-input-group, .ard-combobox__control, .ard-sear
 html:root :is(.btn, .icon-btn, .ard-tabs__tab, .ard-toggle, .ard-calendar__day):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Swipe rows keep content legible while revealing the deletion surface. */
+[data-swipe-away] { touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: transform .2s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+[data-swipe-away] img { -webkit-user-drag: none; }
+.ard-swipe-away--dragging { transition: none !important; cursor: grabbing; }
 .ard-swipe__row { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
 .ard-swipe--dragging .ard-swipe__row { transition: none; cursor: grabbing; }
 :is(.ard-swipe--dragging, .ard-swipe--open) .ard-swipe__row { background: color-mix(in srgb, var(--card) 76%, transparent); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }

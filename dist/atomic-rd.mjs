@@ -1,4 +1,4 @@
-// Atomic RD 26.3.28.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.3.29.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
 export const I = {
   overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
@@ -436,6 +436,8 @@ const SLIDERS_AND_TABS = [
   '.ard-svc-sectabs', '.ard-media-actions', '.ard-media-stories',
 ].join(', ');
 
+// Стеклянные шапки экранов: волосок снизу появляется, когда под шапку что-то ушло
+const HEADS = ".ard-fin-top, .ard-svc-top, .ard-media-top, .ard-crm-stage__head";
 const AREAS = ".ard-fade-y, .sheet-body";
 const BUTTON = "button, .btn, .icon-btn, [role=button]";
 const areaObservers = new WeakMap();
@@ -587,6 +589,8 @@ export function startFades() {
     if (!(t instanceof Element)) return;
     if (t.matches(STRIPS)) strip(t);
     if (t.matches(AREAS)) area(t);
+    const head = t.previousElementSibling;
+    if (head?.matches(HEADS)) head.toggleAttribute("data-scrolled", t.scrollTop > 1);
   }, { capture: true, passive: true });
 }
 
@@ -700,6 +704,50 @@ export function startAvatarLoading(root = document) {
   return () => observer.disconnect();
 }
 
+/* Карточка, которую убирают смахиванием в любую сторону: data-swipe-away. Крестика на ней нет (Денис 04.12.2026: «Крестик убрать, удаление смахиванием»).
+   Дальше трети ширины или резкий взмах — карточка уезжает и приходит событие ard:swipe-away; страница прячет её и предлагает вернуть.
+   С клавиатуры — Delete, когда фокус на карточке. Вертикальная прокрутка страницы не перехватывается (touch-action: pan-y) */
+export function startSwipeAway() {
+  if (document.documentElement.dataset.ardAwayReady) return;
+  document.documentElement.dataset.ardAwayReady = 'true';
+  let drag = null, block = null;
+  const away = (el, dir) => {
+    const end = () => { el.classList.remove('ard-swipe-away--leaving'); el.style.removeProperty('transform'); el.style.removeProperty('opacity'); el.dispatchEvent(new CustomEvent('ard:swipe-away', { bubbles: true })); };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return end();
+    el.classList.add('ard-swipe-away--leaving'); el.style.transform = `translateX(${dir * 110}%)`; el.style.opacity = '0';
+    setTimeout(end, 220);
+  };
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest?.('[data-swipe-away]');
+    if (el && e.button === 0 && !e.target.closest('input,select,textarea')) drag = { el, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, at: e.timeStamp, moved: false };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved) {
+      if (Math.abs(dy) > 6 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+      if (Math.abs(dx) < 6) return;
+      drag.moved = true; drag.el.setPointerCapture(e.pointerId); drag.el.classList.add('ard-swipe-away--dragging');
+    }
+    drag.dx = dx; drag.el.style.transform = `translateX(${dx}px)`; drag.el.style.opacity = String(Math.max(.3, 1 - Math.abs(dx) / drag.el.offsetWidth));
+  });
+  const finish = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag, w = d.el.offsetWidth; drag = null;
+    if (!d.moved) return;
+    d.el.classList.remove('ard-swipe-away--dragging');
+    block = d.el; setTimeout(() => { block = null; }, 0);   // нажатие после перетаскивания карточку не открывает
+    const fast = Math.abs(d.dx) > 40 && Math.abs(d.dx) / Math.max(1, e.timeStamp - d.at) > .6;
+    if (e.type === 'pointerup' && (Math.abs(d.dx) > w / 3 || fast)) away(d.el, Math.sign(d.dx));
+    else { d.el.style.removeProperty('transform'); d.el.style.removeProperty('opacity'); }
+  };
+  document.addEventListener('pointerup', finish); document.addEventListener('pointercancel', finish);
+  document.addEventListener('click', e => { if (block?.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  document.addEventListener('keydown', e => {
+    const el = (e.key === 'Delete' || e.key === 'Backspace') && !e.target.closest?.('input,select,textarea,[contenteditable]') && e.target.closest?.('[data-swipe-away]');
+    if (el) { e.preventDefault(); away(el, -1); }
+  });
+}
 // Delegated handlers also cover catalogue fragments mounted after startup.
 export function startSwipeDelete() {
   if (document.documentElement.dataset.ardSwipeReady) return;
@@ -1006,6 +1054,18 @@ const acISO = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}
 const acDate = s => { const a = (s || '').split('-').map(Number); return a.length === 3 && a.every(Number.isFinite) ? new Date(a[0], a[1]-1, a[2]) : new Date(); };
 const acAdd = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
 const acMonth = (d, n) => new Date(d.getFullYear(), d.getMonth()+n, Math.min(d.getDate(), new Date(d.getFullYear(), d.getMonth()+n+1, 0).getDate()));
+/** К сегодняшнему дню: зовут по повторному нажатию на вкладку «Календарь» (двойной тап по ней). */
+export function calendarToday(scope = document) {
+  scope.querySelectorAll('.ard-adaptive-calendar[data-ac-ready]').forEach(root => root.querySelector('[data-ac-today]')?.click());
+}
+/* Названия событий: показываем столько строк по 16 px, сколько целиком входит в ячейку; не вошли — последняя строка «+2» */
+function acFit(box) {
+  const names = [...box.querySelectorAll(':scope > span:not(.is-more)')], more = box.querySelector(':scope > .is-more'), total = Number(box.dataset.total);
+  const rows = Math.max(1, Math.floor(box.clientHeight / 16)), show = total <= rows ? total : Math.max(1, rows - 1);
+  names.forEach((n, i) => { n.hidden = i >= show; });
+  more.hidden = show >= total || rows < 2; more.textContent = `+${total - Math.min(show, names.length)}`;
+  names.forEach(n => n.classList.toggle('is-cut', !n.hidden && n.scrollWidth > n.clientWidth + 1));
+}
 export function startAdaptiveCalendars(scope = document) {
   scope.querySelectorAll('.ard-adaptive-calendar:not([data-ac-ready])').forEach(root => {
     root.dataset.acReady = 'true';
@@ -1015,7 +1075,10 @@ export function startAdaptiveCalendars(scope = document) {
     let selected = acDate(root.dataset.selected || root.dataset.today), today = acDate(root.dataset.today);
     let visible = new Date(selected);
     let mode = ['week','compact','full'].includes(root.dataset.view) ? root.dataset.view : 'compact';
-    const events = [...root.querySelectorAll('[data-calendar-event]')].map(el => ({date:el.dataset.date, title:el.dataset.title || el.textContent, time:el.dataset.time || L('Весь день','All day')}));
+    const events = [...root.querySelectorAll('[data-calendar-event]')].map(el => ({date:el.dataset.date, title:el.dataset.title || el.textContent, time:el.dataset.time || L('Весь день','All day'), color:el.style.getPropertyValue('--cat'), outline:el.hasAttribute('data-outline')}));
+    const fits = 'ResizeObserver' in window ? new ResizeObserver(list => list.forEach(e => acFit(e.target))) : null;
+    // Событие цветом своего аватара: --cat из разметки, без него — акцент
+    const mark = (tag, e, text) => { const n = document.createElement(tag); if (e.color) n.style.setProperty('--cat', e.color); n.classList.toggle('is-outline', e.outline); if (text) n.textContent = e.title; return n; };
     root.innerHTML = `<div class="ard-adaptive-calendar__panel"><header class="ard-adaptive-calendar__head"><h3 aria-live="polite"></h3><button type="button" data-ac-prev aria-label="${L('Назад','Previous')}">‹</button><button type="button" data-ac-today>${L('Сегодня','Today')}</button><button type="button" data-ac-next aria-label="${L('Вперёд','Next')}">›</button></header><div class="ard-adaptive-calendar__weekdays" aria-hidden="true">${(en?['Mo','Tu','We','Th','Fr','Sa','Su']:['Пн','Вт','Ср','Чт','Пт','Сб','Вс']).map(w=>`<span>${w}</span>`).join('')}</div><div class="ard-adaptive-calendar__viewport"><div class="ard-adaptive-calendar__grid" role="group" aria-label="${L('Дни календаря','Calendar days')}"></div></div><div class="ard-adaptive-calendar__handle" role="slider" tabindex="0" aria-label="${L('Высота календаря','Calendar height')}" aria-valuemin="0" aria-valuemax="2" aria-orientation="vertical"><span></span></div></div><section class="ard-adaptive-calendar__agenda" aria-live="polite"></section>`;
     const panel=root.querySelector('.ard-adaptive-calendar__panel'), grid=root.querySelector('.ard-adaptive-calendar__grid'), handle=root.querySelector('.ard-adaptive-calendar__handle'), agenda=root.querySelector('.ard-adaptive-calendar__agenda');
     let dragging = null, swipe = null, suppressClick = false, gridKey = '';
@@ -1059,7 +1122,7 @@ export function startAdaptiveCalendars(scope = document) {
       const start=acAdd(first,-((first.getDay()+6)%7));
       const nextKey = `${acISO(start)}:${mode==='week'}:${acISO(selected)}`;
       if (gridKey !== nextKey) {
-      gridKey = nextKey;
+      gridKey = nextKey;fits?.disconnect();
       grid.style.setProperty('--ac-rows',mode==='week'?1:6);grid.replaceChildren();
       for(let i=0;i<(mode==='week'?7:42);i++) {
         const d=acAdd(start,i), iso=acISO(d), ev=events.filter(e=>e.date===iso), b=document.createElement('button');b.type='button';b.dataset.date=iso;
@@ -1068,7 +1131,13 @@ export function startAdaptiveCalendars(scope = document) {
         b.setAttribute('aria-label',`${dateText(d)}${ev.length?`, ${L('событий','events')}: ${ev.length}`:''}`);
         if(iso===acISO(today)) b.setAttribute('aria-current','date');
         const num=document.createElement('span');num.className='ard-adaptive-calendar__number';num.textContent=d.getDate();b.append(num);
-        if(ev.length) { const dot=document.createElement('i');dot.className='ard-adaptive-calendar__dot';dot.setAttribute('aria-hidden','true');b.append(dot);const chips=document.createElement('span');chips.className='ard-adaptive-calendar__chips';ev.slice(0,2).forEach(e=>{const chip=document.createElement('span');chip.textContent=e.title;chips.append(chip);});b.append(chips); }
+        if(ev.length) {
+          const dots=document.createElement('span'), names=document.createElement('span'), more=document.createElement('span');
+          dots.className='ard-adaptive-calendar__dots';dots.setAttribute('aria-hidden','true');dots.append(...ev.slice(0,4).map(e=>mark('i',e)));
+          names.className='ard-adaptive-calendar__names';names.setAttribute('aria-hidden','true');names.dataset.total=ev.length;
+          more.className='is-more';more.hidden=true;names.append(...ev.slice(0,8).map(e=>mark('span',e,true)),more);
+          b.append(dots,names);fits?.observe(names);
+        }
         grid.append(b);
       }
       if (!grid.querySelector('[tabindex="0"]')) grid.firstElementChild.tabIndex=0;
@@ -1391,7 +1460,7 @@ export async function fillIcons(root = document) {
 export function setTheme(v) {
   v === "system" ? delete document.documentElement.dataset.theme : (document.documentElement.dataset.theme = v);
 }
-export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); }
+export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); }
 // Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
 globalThis.AtomicRD = { startPageScrollbar, startTooltips, startRefresh, startMacWindow, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startAdaptiveCalendars };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

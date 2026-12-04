@@ -768,9 +768,6 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
   .list-tools .sort .gsel::before { width: 20px; height: 20px; }
 }
 
-/* Подписи в строках плотнее по горизонтали */
-.row .s { letter-spacing: -.03em; word-spacing: -.12em; }
-
 /* ---------- поиск как Spotlight ---------- */
 .spot {
   position: fixed; z-index: 45; left: 0; right: 0; top: 0; height: 100dvh;
@@ -898,9 +895,9 @@ body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { transl
 
   /* Короткое окно ввода (вход по коду): стоит над клавиатурой по высоте содержимого и растёт вверх, когда появляется новое поле */
   html.kb-open .sheet:is(.sheet--compact, .sheet-compact) { top: calc(var(--ard-vvt, 0px) + var(--ard-vvh, 100dvh) - 4px); height: auto; max-height: calc(var(--ard-vvh, 100dvh) - 12px - var(--safe-t, 0px)); transform: translateY(-100%); }
-  /* Поиск: размытие и затемнение доходят до клавиатуры — страница под строкой поиска не просвечивает чёткой */
+  /* Поиск: ниже строки до клавиатуры — сплошной цвет полосы, страница там не просвечивает */
   html.kb-open .spot { top: var(--ard-vvt, 0px); height: var(--ard-vvh, 100dvh); }
-  html.kb-open .spot::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 320px; pointer-events: none; background: color-mix(in srgb, var(--bg, #000) 45%, transparent); -webkit-backdrop-filter: blur(28px) saturate(1.6); backdrop-filter: blur(28px) saturate(1.6); }
+  html.kb-open .spot::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 320px; pointer-events: none; }
   html.kb-open .spot-bar { padding-bottom: 10px; }
 }
 /* Окно-сцена (пустое состояние, ошибка в окне): текст по центру; в полях и на кнопках выравнивание своё */
@@ -953,7 +950,20 @@ body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { transl
 .spot { background: color-mix(in srgb, var(--bg, #000) 45%, transparent); }
 /* Mobile search must dim the page even when Android disables backdrop blur. */
 @media (max-width: 719px) {
-  .spot, html.kb-open .spot::after { background: var(--scrim); }
+  .spot { background: var(--scrim); }
+  /* Затемнение поиска и окон — скруглённый лист, в углах цвет полосы со временем (Денис 04.12.2026: «скругления нижней части, но чтобы фон не просвечивался»,
+     «верхнюю шапку тоже скруглять», «при открытии боттом шитов также»). Тот же приём, что у каркаса кабинета (ard-account.css, 28.11.2026).
+     Страница под самой полосой (--safe-t больше нуля: приложение, полный экран) затемняется вместе с ней — углы там не нужны, радиус 0.
+     Цвет углов — фон страницы, он же должен стоять в meta theme-color; у каркаса кабинета — цвет его подложки (--ard-scrim-corner) */
+  .scrim, .spot { --r: max(0px, 28px - var(--safe-t, 0px) * 100); --corner: var(--ard-scrim-corner, var(--bg)); }
+  .scrim::before, .spot::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: var(--r); pointer-events: none;
+    background: radial-gradient(circle at 100% 100%, transparent calc(var(--r) - .5px), var(--corner) var(--r)) left / var(--r) 100% no-repeat,
+      radial-gradient(circle at 0 100%, transparent calc(var(--r) - .5px), var(--corner) var(--r)) right / var(--r) 100% no-repeat; }
+  html.kb-open .scrim::before { top: var(--ard-vvt, 0px); }
+  html.kb-open .spot::after { top: calc(100% - 28px); height: calc(28px + 100dvh);
+    background: radial-gradient(circle at 100% 0, transparent 27.5px, var(--corner) 28px) left top / 28px 28px no-repeat,
+      radial-gradient(circle at 0 0, transparent 27.5px, var(--corner) 28px) right top / 28px 28px no-repeat,
+      linear-gradient(var(--corner) 0 0) 0 28px / 100% 100% no-repeat; }
 }
 .spot-group .list { border-radius: 22px; }
 .shot-file { border: 1px solid var(--glass-card-border); height: 100%; box-sizing: border-box; }
@@ -1032,6 +1042,7 @@ html.kb-open .spot-bar { padding-bottom: 10px; }
    и --nav-blur (навигация: full/nav — значение, none — none). */
 :root {
   --nav-blur: blur(28px) saturate(180%);
+  --ard-hairline-glass: color-mix(in srgb, var(--ink) 26%, transparent);   /* волосок 0,5 у стеклянных шапок и круглых кнопок: виден и там, где контур стекла выключен (nav) */
   /* Фон навигации на уровне nav: полупрозрачный, как --glass на full (правило 4) */
   --nav-bg: rgba(255, 255, 255, .62);
 }
@@ -1067,7 +1078,7 @@ html:is(.glass-nav, [data-glass="nav"]) :is(.ard-section-nav, .ard-navbar, .ard-
 }
 
 /* No blur: modal separation remains visible; floating surfaces cover content. */
-html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.spot, .spot::after) { background: var(--scrim); }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .spot { background: var(--scrim); }
 html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.toast, .ard-snackbar) { background: #0c0c0c !important; }
 html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .hero { background: #141414; }
 html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.ard-svc-sectabs, .ard-svc-tabgrid) { background: var(--bg); }
@@ -1079,7 +1090,7 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-g
 .icon-btn.ard-close > :is(svg, .lucide), .spot-close > :is(svg, .lucide) { color: inherit; }
 
 /* Overlay effects follow the system setting; content is never blurred. */
-html:is(.glass-none, [data-glass="none"]) .spot, html:is(.glass-none, [data-glass="none"]).kb-open .spot::after { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--scrim); }
+html:is(.glass-none, [data-glass="none"]) .spot { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--scrim); }
 html:is(.glass-none, [data-glass="none"]) .spot :is(.spot-field, .spot-close, .list, .bubble) { background: var(--card); }
 .btn.ghost { border-color: var(--glass-border); }
 html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .btn.ghost { border-color: var(--control-edge); box-shadow: none; }

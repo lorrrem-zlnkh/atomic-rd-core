@@ -38,7 +38,7 @@ public struct ArdTextField: View {
 }
 
 /// Чип-фильтр — как `.ard-chip--filter` в вебе и `ArdFilterChip` во Flutter: высота 32, радиус 10,
-/// кромка `line`; выбранный — заливка `ctl`, подпись `ctlFg` и галочка.
+/// кромка `line`; выбранный — заливка `ctl` и подпись `ctlFg`, без галочки.
 public struct ArdFilterChip: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.ardTheme) private var theme
@@ -49,12 +49,10 @@ public struct ArdFilterChip: View {
 
     public var body: some View {
         Button { selected.toggle() } label: {
-            HStack(spacing: 8) {
-                if selected { Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold)) }
-                Text(label).font(.custom(ArdTokens.fontSans, size: 13).weight(.semibold))
-            }
+            // Галочки нет: ширину задаёт подпись, ряд при выборе не сдвигается
+            Text(label).font(.custom(ArdTokens.fontSans, size: 13).weight(.semibold))
             .foregroundStyle(selected ? ArdTokens.ctlFg.resolve(scheme) : ArdTokens.subtle.resolve(scheme))
-            .padding(.leading, selected ? 8 : 16).padding(.trailing, 16)
+            .padding(.horizontal, 16)
             .frame(height: 32)
             .background(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.sm)).fill(selected ? ArdTokens.ctl.resolve(scheme) : .clear))
             .overlay(RoundedRectangle(cornerRadius: theme.radius(ArdTokens.Radius.sm))
