@@ -12,6 +12,7 @@ export function Progress(p: { value?: number } & HTMLAttributes<HTMLDivElement>)
 export function Skeleton(p: { circle?: boolean } & HTMLAttributes<HTMLSpanElement>): JSX.Element;
 export function Alert(p: { title: ReactNode; icon?: string; tone?: "info" | "warn" | "accent"; children?: ReactNode } & Omit<HTMLAttributes<HTMLDivElement>, "title">): JSX.Element;
 export function Empty(p: { title: ReactNode; text?: ReactNode; image?: string; children?: ReactNode } & Omit<HTMLAttributes<HTMLDivElement>, "title">): JSX.Element;
+export function RefreshButton(p: { label?: string; busy?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>): JSX.Element;
 export function IconButton(p: { icon: string; label: string; lemon?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>): JSX.Element;
 export function Segmented<T>(p: { options: [T, ReactNode][]; value: T; onChange?: (v: T) => void; label?: string } & Omit<HTMLAttributes<HTMLDivElement>, "onChange">): JSX.Element;
 export function Checkbox(p: { label: ReactNode; checked?: boolean; defaultChecked?: boolean; onCheckedChange?: (v: boolean) => void } & Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "type">): JSX.Element;

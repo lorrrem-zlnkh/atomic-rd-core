@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -208,6 +209,18 @@ fun ArdIconButton(icon: String, label: String, onClick: () -> Unit, modifier: Mo
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { ArdIcon(icon, size = if (lemon) 26.dp else 22.dp, tint = if (lemon) t.c(ArdTokens.plus) else t.c(ArdTokens.ink)) }
+}
+
+/** «Обновить» — `.ard-refresh`: круглая кнопка 32 без подложки, значок 16, берёт данные с сервера заново. Стоит в строке названия продукта (`brand` у `ArdSectionNav`).
+ *  Пока [busy], стрелки крутятся и нажатие ничего не делает. Чем кончилось, говорит продукт: не вышло — прежние данные остаются. */
+@Composable
+fun ArdRefreshButton(onClick: () -> Unit, modifier: Modifier = Modifier, busy: Boolean = false, label: String = "Обновить данные") {
+    val t = LocalArdTheme.current
+    val turn = if (busy) rememberInfiniteTransition(label = "ardRefresh").animateFloat(0f, 360f, infiniteRepeatable(tween(800, easing = LinearEasing)), label = "turn").value else 0f
+    Box(
+        modifier.size(32.dp).clip(CircleShape).clickable(enabled = !busy, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { ArdIcon("refresh-cw", Modifier.rotate(turn), size = 16.dp, tint = if (busy) t.c(ArdTokens.ink) else t.c(ArdTokens.muted)) }
 }
 
 /** Сегменты — `.seg`: подложка `field`, пилюля 36, выбранный — поверхность `card` и полужирная подпись. */

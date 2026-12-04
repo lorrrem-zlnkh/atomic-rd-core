@@ -324,6 +324,11 @@
 .ard-popover { width: 280px; padding: var(--ard-s-4); border-radius: var(--ard-r-lg); background: var(--glass-strong); border: 1px solid var(--glass-border);
   -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--glass-shadow), var(--glass-hl); display: grid; gap: var(--ard-s-2); }
 .ard-tooltip { display: inline-block; padding: 6px 10px; border-radius: var(--ard-r-sm); background: rgba(12, 12, 12, .92); color: var(--paper); font: 500 12px/16px var(--ard-font); border: 1px solid rgba(255,255,255,.1); }
+/* Слой подсказок (js/tooltip.js): один на всё приложение, в верхнем слое браузера; z-index — для браузеров без popover */
+.ard-tooltip--layer { position: fixed; z-index: 2147483000; inset: 0 auto auto 0; width: auto; height: auto; max-width: min(280px, calc(100vw - 16px)); margin: 0; overflow: visible; letter-spacing: .01em; overflow-wrap: anywhere;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .25); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s; }
+.ard-tooltip--layer.is-on { opacity: 1; visibility: visible; }
+.ard-tooltip--layer:not(.is-on) { transition: none; }
 
 /* ---------- Командная палитра ---------- */
 .ard-command { border-radius: var(--ard-r-xl); background: var(--glass-strong); border: 1px solid var(--glass-border); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);

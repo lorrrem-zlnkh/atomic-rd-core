@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement as h } from "react";
 import { renderToStaticMarkup as r } from "react-dom/server";
-import { Button, Badge, Chip, Card, TextField, FilterChip, Switch, Icon, Kbd, Separator, Spinner, Progress, Skeleton, Alert, Empty, IconButton, Segmented, Checkbox, Accordion, Avatar, AvatarGroup, Breadcrumb, Pagination, RadioGroup, Slider, Tabs, ToggleGroup, Otp, Row, List, PageHead, Tooltip, Toast, Rating, ConfirmDialog, Fab, Snackbar, Informer, ErrorState, Amount, Collapsible, Swatches } from "../src/index.js";
+import { RefreshButton, Button, Badge, Chip, Card, TextField, FilterChip, Switch, Icon, Kbd, Separator, Spinner, Progress, Skeleton, Alert, Empty, IconButton, Segmented, Checkbox, Accordion, Avatar, AvatarGroup, Breadcrumb, Pagination, RadioGroup, Slider, Tabs, ToggleGroup, Otp, Row, List, PageHead, Tooltip, Toast, Rating, ConfirmDialog, Fab, Snackbar, Informer, ErrorState, Amount, Collapsible, Swatches } from "../src/index.js";
 
 test("кнопки", () => {
   assert.equal(r(h(Button, null, "Сохранить")), '<button type="button" class="btn">Сохранить</button>');
@@ -39,6 +39,10 @@ test("индикаторы", () => {
 test("уведомление и пустое состояние", () => {
   assert.equal(r(h(Alert, { title: "Курс ЦБ обновлён" }, "Итоги пересчитаны")), '<div class="ard-alert"><span data-icon="info" class="ard-alert__icon"></span><div class="ard-alert__title">Курс ЦБ обновлён</div><div class="ard-alert__text">Итоги пересчитаны</div></div>');
   assert.equal(r(h(Empty, { title: "Ничего не нашлось", text: "Попробуй другое слово" })), '<div class="ard-empty"><span class="ard-empty__title">Ничего не нашлось</span><span>Попробуй другое слово</span></div>');
+});
+test("обновить", () => {
+  assert.equal(r(h(RefreshButton)), '<button type="button" class="ard-refresh" aria-label="Обновить данные" data-tip="Обновить данные" aria-busy="false"><span data-icon="refresh-cw" aria-hidden="true"></span></button>');
+  assert.match(r(h(RefreshButton, { busy: true, label: "Refresh" })), /aria-label="Refresh".*aria-busy="true"/);
 });
 test("кнопка-иконка, сегменты, чекбокс", () => {
   assert.equal(r(h(IconButton, { icon: "search", label: "Поиск" })), '<button type="button" class="icon-btn" aria-label="Поиск"><span data-icon="search" aria-hidden="true"></span></button>');

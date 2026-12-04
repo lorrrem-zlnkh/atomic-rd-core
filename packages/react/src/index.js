@@ -83,6 +83,11 @@ export function IconButton({ icon, label, lemon = false, className, type = "butt
   return h("button", { type, className: cx("icon-btn", lemon && "plus", className), "aria-label": label, ...rest }, h(Icon, { name: icon }));
 }
 
+/** «Обновить» `.ard-refresh`: данные с сервера заново; busy — стрелки крутятся, нажатие ничего не делает. Стоит в строке названия продукта. */
+export function RefreshButton({ label = "Обновить данные", busy = false, onClick, className, ...rest }) {
+  return h("button", { type: "button", className: cx("ard-refresh", className), "aria-label": label, "data-tip": label, "aria-busy": busy, onClick: e => { if (!busy) onClick?.(e); }, ...rest }, h(Icon, { name: "refresh-cw" }));
+}
+
 /** Сегменты `.seg`: options [[value, title]], value, onChange. */
 export function Segmented({ options, value, onChange, label, className, ...rest }) {
   return h("div", { className: cx("seg", className), role: "group", "aria-label": label, ...rest },

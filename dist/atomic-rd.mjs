@@ -1,4 +1,4 @@
-// Atomic RD 26.3.24.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.3.27.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
 export const I = {
   overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
@@ -1131,7 +1131,8 @@ export function startAdaptiveCalendars(scope = document) {
     grid.addEventListener('pointerdown',e=>{if(e.button===0)swipe={id:e.pointerId,x:e.clientX,y:e.clientY};});
     grid.addEventListener('pointerup',e=>{if(!swipe)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4){suppressClick=true;navigate(dx<0?1:-1);setTimeout(()=>{suppressClick=false;},0);}});
     grid.addEventListener('pointercancel',()=>{swipe=null;});
-    let wheelAt=0;grid.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&Math.abs(e.deltaX)>12){e.preventDefault();if(Date.now()-wheelAt>350){navigate(e.deltaX>0?1:-1);wheelAt=Date.now();}}},{passive:false});
+    // passive обязателен: со слушателем wheel, который может отменить прокрутку, и неподвижным экраном приложения WebKit не прокручивает страницу над календарём (styles.css, html[data-app])
+    let wheelAt=0;grid.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&Math.abs(e.deltaX)>12&&Date.now()-wheelAt>350){navigate(e.deltaX>0?1:-1);wheelAt=Date.now();}},{passive:true});
     const observer=new ResizeObserver(()=>{if(root.isConnected&&!dragging)panel.style.height=`${sizes()[['week','compact','full'].indexOf(mode)]}px`;});observer.observe(root);
     render();
   });
@@ -1145,7 +1146,8 @@ export function startPageScrollbar({ label = 'Page scroll', content = document.q
   if (typeof content === 'string') content = document.querySelector(content);
   content ||= document.body;
   const root = document.documentElement, body = document.body;
-  const media = matchMedia(`(min-width:${minWidth}px) and (any-pointer:fine)`);
+  // В приложении для Mac — при любой ширине окна: системная дорожка в WKWebView чёрная при тёмной системе и светлой теме продукта (Денис 04.12.2026)
+  const media = matchMedia(root.classList.contains('platform-mac') ? 'all' : `(min-width:${minWidth}px) and (any-pointer:fine)`);
   const contrast = matchMedia('(forced-colors:active)');
   const thumb = document.createElement('div');
   thumb.className = 'ard-page-scrollbar'; thumb.hidden = true; thumb.tabIndex = 0;
@@ -1180,12 +1182,12 @@ export function startPageScrollbar({ label = 'Page scroll', content = document.q
     const locked = suspended || bs.position === 'fixed' || ['hidden', 'clip'].includes(bs.overflowY) || ['hidden', 'clip'].includes(rs.overflowY);
     thumb.hidden = !enabled || range <= 1 || locked;
     if (thumb.hidden) { if (drag) release(); return; }
-    const inset = Math.max(0, number(style, 'inset', 16));
-    const track = Math.max(0, viewport - inset * 2);
+    const inset = Math.max(0, number(style, 'inset', 16)), from = Math.max(0, number(style, 'inset-top', inset)); // сверху больше, если там шапка окна
+    const track = Math.max(0, viewport - from - inset);
     const size = Math.min(track, Math.max(number(style, 'min-thumb', 40), track * viewport / page.scrollHeight));
     travel = track - size;
     const progress = Math.max(0, Math.min(1, page.scrollTop / range));
-    thumb.style.height = `${size}px`; thumb.style.top = `${inset + travel * progress}px`;
+    thumb.style.height = `${size}px`; thumb.style.top = `${from + travel * progress}px`;
     thumb.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
   }
   function refresh() { if (!destroyed && !frame) frame = requestAnimationFrame(update); }
@@ -1238,6 +1240,126 @@ export function startPageScrollbar({ label = 'Page scroll', content = document.q
   ardPageScrollbarController = controller; update(); return controller;
 }
 
+/* ======================= Подсказки ======================= */
+// Один слой поверх всего: подсказка у элемента с data-tip. Раньше она была частью кнопки (::after), и соседний стеклянный блок её перекрывал:
+// у стекла свой слой (Денис 04.12.2026: «Тултипы всегда сверху»). Стоит над элементом, не помещается — под ним, от края окна не ближе 8 px.
+// Только мышь и клавиатура: на касании подсказок нет. Без скрипта остаётся прежняя, на одном CSS.
+// Расширенная подсказка и карточка при наведении (.ard-tip, .ard-hovercard) поднимаются в тот же верхний слой, пока открыты.
+let ardTooltips;
+export function startTooltips({ delay = 250, gap = 8 } = {}) {
+  if (ardTooltips || !document.body) return ardTooltips;
+  const root = document.documentElement, off = new AbortController(), on = (t, e, f, o) => t.addEventListener(e, f, { ...o, signal: off.signal });
+  const top = "showPopover" in HTMLElement.prototype;   // верхний слой браузера: выше любого z-index и открытых окон
+  const tip = document.createElement("div");
+  tip.className = "ard-tooltip ard-tooltip--layer";
+  tip.setAttribute("aria-hidden", "true");              // то же слово уже в aria-label кнопки
+  if (top) tip.popover = "manual";
+  document.body.append(tip); root.classList.add("ard-tips");
+  const text = el => el.dataset.tip || el.getAttribute("aria-label") || "";
+  let target = null, timer = 0, watch = 0;
+
+  const hide = () => {
+    clearTimeout(timer); clearInterval(watch); target = null;
+    tip.classList.remove("is-on"); if (top && tip.matches(":popover-open")) tip.hidePopover();
+  };
+  const place = () => {
+    tip.textContent = text(target);
+    const r = target.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, above = r.top - gap - h >= gap;
+    const x = Math.max(gap, Math.min(r.left + r.width / 2 - w / 2, root.clientWidth - w - gap));
+    tip.style.translate = `${Math.round(x)}px ${Math.round(above ? r.top - gap - h : r.bottom + gap)}px`;
+  };
+  const show = () => {
+    if (!target?.isConnected || !text(target)) return hide();
+    if (top) { if (tip.matches(":popover-open")) tip.hidePopover(); tip.showPopover(); }   // открыть заново — встать выше окна, которое появилось позже
+    place(); tip.classList.add("is-on");
+    // экран перерисовали — кнопки под курсором больше нет; подпись сменилась («Скопировано») — показать новую
+    watch = setInterval(() => { if (!target?.isConnected || !target.getClientRects().length) hide(); else if (tip.textContent !== text(target)) place(); }, 200);
+  };
+  const start = el => { if (el === target) return; hide(); target = el; timer = setTimeout(show, delay); };
+  on(document, "pointerover", e => {
+    if (e.pointerType !== "mouse") return;
+    const el = e.target.closest?.("[data-tip]");
+    if (el) start(el); else if (target) hide();
+    const h = host(e.target); if (h) lift(h);
+  });
+  on(root, "pointerleave", hide);
+  on(document, "focusin", e => { if (e.target.matches?.("[data-tip]:focus-visible")) start(e.target); const h = host(e.target); if (h) lift(h); });
+  on(document, "focusout", hide);
+  on(document, "pointerdown", hide, { capture: true });
+  on(document, "keydown", e => { if (["Escape", "Enter", " "].includes(e.key)) hide(); }, { capture: true });
+  on(window, "blur", hide);
+  on(window, "scroll", e => { hide(); lifted.forEach(put); }, { capture: true, passive: true });
+  on(window, "resize", () => { hide(); lifted.forEach(put); });
+
+  /* ---------- карточки с содержимым: открывает их CSS, здесь они только поднимаются в верхний слой ---------- */
+  const lifted = new Set(), host = t => top && t.closest?.(".ard-tip, .ard-hovercard"), card = h => h.querySelector(":scope > .ard-rich-tooltip, :scope > .ard-hovercard__card");
+  const open = h => h.isConnected && h.matches(":hover, :focus-within, .ard-tip--open, .ard-hovercard--open") && !h.matches(".ard-tip--dismissed");
+  function put(h) {
+    const c = card(h); if (!c) return;
+    const r = h.getBoundingClientRect(), w = c.offsetWidth, k = c.offsetHeight, below = h.matches(".ard-hovercard"), g = below ? 4 : gap;
+    const up = r.top - g - k, down = r.bottom + g, fits = down + k <= innerHeight - gap;
+    const y = below ? (fits || up < gap ? down : up) : (up >= gap || !fits ? up : down);
+    c.style.left = `${Math.round(Math.max(gap, Math.min(r.left, root.clientWidth - w - gap)))}px`; c.style.top = `${Math.round(y)}px`;
+  }
+  function drop(h) {
+    const c = card(h); lifted.delete(h); if (!c) return;
+    if (c.matches(":popover-open")) c.hidePopover();
+    c.removeAttribute("popover"); c.classList.remove("ard-lifted"); c.style.left = c.style.top = "";
+  }
+  function lift(h) {
+    const c = card(h); if (lifted.has(h) || !c) return;
+    lifted.add(h); c.classList.add("ard-lifted"); c.popover = "manual"; c.showPopover(); put(h);
+    const t = setInterval(() => {   // закрыли — вернуть на место, когда карточка погаснет
+      if (!lifted.has(h)) return clearInterval(t);
+      if (!open(h) && (!h.isConnected || getComputedStyle(c).visibility === "hidden")) { clearInterval(t); drop(h); }
+    }, 120);
+  }
+  return ardTooltips = {
+    hide,
+    destroy() { hide(); [...lifted].forEach(drop); off.abort(); tip.remove(); root.classList.remove("ard-tips"); ardTooltips = undefined; },
+  };
+}
+
+/* ======================= Приложение на компьютере ======================= */
+// «Обновить» (.ard-refresh): кнопка стоит в боковой панели и в шапке окна на Mac, крутятся все сразу, второе нажатие не запускает второе обновление.
+// job() берёт данные с сервера заново и сам говорит, чем кончилось: не вышло — прежние данные остаются на экране.
+export function startRefresh(job, { root = document, minimum = 400 } = {}) {
+  let busy = false;
+  const mark = v => { busy = v; root.querySelectorAll(".ard-refresh").forEach(b => b.setAttribute("aria-busy", String(v))); };
+  const run = async () => {
+    if (busy) return false;
+    mark(true);
+    // меньше полоборота стрелок выглядит как моргание
+    try { await Promise.all([job(), new Promise(r => setTimeout(r, minimum))]); return true; } finally { mark(false); }
+  };
+  const click = e => { if (e.target.closest?.(".ard-refresh")) run().catch(err => console.error(err)); };
+  root.addEventListener("click", click);
+  // меню перерисовали, пока шло обновление, — новая кнопка тоже крутится: sync() после отрисовки
+  return { run, sync: () => mark(busy), destroy: () => root.removeEventListener("click", click) };
+}
+
+// Окно приложения для Mac: страница в WKWebView идёт под прозрачную шапку, кнопки окна лежат поверх неё. Звать только в приложении для Mac, до startPageScrollbar().
+// title и logo — шапка узкого окна; end — HTML справа, обычно «Обновить»; drag и zoom — просьбы оболочке двигать окно и развернуть его.
+// Оболочка на AppKit — ArdMacWindow в пакете Swift: место кнопок окна и полный экран.
+const ARD_MAC_ZONE = 56, ARD_MAC_BUSY = "a, button, input, select, textarea, label, summary, [role=button], [role=scrollbar], [role=slider], [role=tab], [role=switch], [role=menuitem], [contenteditable], .gsel, .seg, [data-no-drag]";
+export function startMacWindow({ title = document.title, logo = "", end = "", drag, zoom } = {}) {
+  const root = document.documentElement, old = document.querySelector("body > .ard-macbar");
+  root.classList.add("platform-mac"); root.dataset.app = "";   // надписи не выделяются: styles.css, html[data-app]
+  if (old) return old;
+  const bar = document.createElement("div"), name = document.createElement("span"), right = document.createElement("span");
+  bar.className = "ard-macbar"; name.className = "ard-macbar__title"; right.className = "ard-macbar__end";
+  if (logo) { const i = new Image(20, 20); i.src = logo; i.alt = ""; name.append(i); }
+  name.append(title); right.innerHTML = end; bar.append(name, right); document.body.append(bar);
+  // Окно двигают за пустое место верхней полосы, двойной щелчок его разворачивает. Поверх страницы открыто окно или шторка — не двигаем
+  document.addEventListener("mousedown", e => {
+    if (e.button !== 0 || e.clientY > ARD_MAC_ZONE || e.target.closest?.(ARD_MAC_BUSY) || document.querySelector(".sheet, .spot, .dialog, dialog[open], .ard-sidesheet")) return;
+    e.detail >= 2 ? zoom?.() : drag?.();
+  });
+  return bar;
+}
+/** Оболочка сообщает о полном экране: кнопок окна там нет, и место под них убирается. */
+export function setMacFullscreen(on) { document.documentElement.classList.toggle("mac-fullscreen", !!on); }
+
 
 /* ---------- Atomic RD: запуск ---------- */
 // Иконки: <span data-icon="имя"></span> → SVG. Интерфейсные — сразу из I; остальные — из лёгкого набора lucide-ui.json
@@ -1269,7 +1391,7 @@ export async function fillIcons(root = document) {
 export function setTheme(v) {
   v === "system" ? delete document.documentElement.dataset.theme : (document.documentElement.dataset.theme = v);
 }
-export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); }
+export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); }
 // Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
-globalThis.AtomicRD = { startPageScrollbar, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startAdaptiveCalendars };
+globalThis.AtomicRD = { startPageScrollbar, startTooltips, startRefresh, startMacWindow, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startAdaptiveCalendars };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

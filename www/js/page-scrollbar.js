@@ -6,7 +6,8 @@ export function startPageScrollbar({ label = 'Page scroll', content = document.q
   if (typeof content === 'string') content = document.querySelector(content);
   content ||= document.body;
   const root = document.documentElement, body = document.body;
-  const media = matchMedia(`(min-width:${minWidth}px) and (any-pointer:fine)`);
+  // В приложении для Mac — при любой ширине окна: системная дорожка в WKWebView чёрная при тёмной системе и светлой теме продукта (Денис 04.12.2026)
+  const media = matchMedia(root.classList.contains('platform-mac') ? 'all' : `(min-width:${minWidth}px) and (any-pointer:fine)`);
   const contrast = matchMedia('(forced-colors:active)');
   const thumb = document.createElement('div');
   thumb.className = 'ard-page-scrollbar'; thumb.hidden = true; thumb.tabIndex = 0;
@@ -41,12 +42,12 @@ export function startPageScrollbar({ label = 'Page scroll', content = document.q
     const locked = suspended || bs.position === 'fixed' || ['hidden', 'clip'].includes(bs.overflowY) || ['hidden', 'clip'].includes(rs.overflowY);
     thumb.hidden = !enabled || range <= 1 || locked;
     if (thumb.hidden) { if (drag) release(); return; }
-    const inset = Math.max(0, number(style, 'inset', 16));
-    const track = Math.max(0, viewport - inset * 2);
+    const inset = Math.max(0, number(style, 'inset', 16)), from = Math.max(0, number(style, 'inset-top', inset)); // сверху больше, если там шапка окна
+    const track = Math.max(0, viewport - from - inset);
     const size = Math.min(track, Math.max(number(style, 'min-thumb', 40), track * viewport / page.scrollHeight));
     travel = track - size;
     const progress = Math.max(0, Math.min(1, page.scrollTop / range));
-    thumb.style.height = `${size}px`; thumb.style.top = `${inset + travel * progress}px`;
+    thumb.style.height = `${size}px`; thumb.style.top = `${from + travel * progress}px`;
     thumb.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
   }
   function refresh() { if (!destroyed && !frame) frame = requestAnimationFrame(update); }

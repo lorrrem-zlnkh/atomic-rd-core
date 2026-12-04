@@ -435,10 +435,11 @@ public struct ArdSectionNav<Value: Hashable, Footer: View>: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.ardTheme) private var theme
     let items: [ArdSectionNavItem<Value>]; @Binding var selection: Value; let layout: ArdSectionNavLayout
-    let brand: String?; let brandKicker: String?; let sectionLabel: String?; let footer: Footer
+    let brand: String?; let brandKicker: String?; let sectionLabel: String?; let onRefresh: (() async -> Void)?; let footer: Footer
+    /// `onRefresh` — «Обновить» у правого края строки названия: данные с сервера заново (`ArdRefreshButton`).
     public init(_ items: [ArdSectionNavItem<Value>], selection: Binding<Value>, layout: ArdSectionNavLayout = .automatic, brand: String? = nil, brandKicker: String? = nil,
-                sectionLabel: String? = nil, @ViewBuilder footer: () -> Footer = { EmptyView() }) {
-        self.items = items; self._selection = selection; self.layout = layout; self.brand = brand; self.brandKicker = brandKicker; self.sectionLabel = sectionLabel; self.footer = footer()
+                sectionLabel: String? = nil, onRefresh: (() async -> Void)? = nil, @ViewBuilder footer: () -> Footer = { EmptyView() }) {
+        self.items = items; self._selection = selection; self.layout = layout; self.brand = brand; self.brandKicker = brandKicker; self.sectionLabel = sectionLabel; self.onRefresh = onRefresh; self.footer = footer()
     }
     public var body: some View {
         ArdCompactReader { compact in
@@ -476,11 +477,14 @@ public struct ArdSectionNav<Value: Hashable, Footer: View>: View {
     var sidePanel: some View {
         VStack(alignment: .leading, spacing: 2) {
             if let brand {
-                VStack(alignment: .leading, spacing: 2) {
-                    if let brandKicker { Text(brandKicker.uppercased()).font(ardSans(10, .semibold)).kerning(0.8).foregroundStyle(ArdTokens.muted.resolve(scheme)) }
-                    Text(brand).font(ardSans(18, .heavy)).kerning(-0.36).foregroundStyle(ArdTokens.ink.resolve(scheme))
+                HStack(spacing: 4) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let brandKicker { Text(brandKicker.uppercased()).font(ardSans(10, .semibold)).kerning(0.8).foregroundStyle(ArdTokens.muted.resolve(scheme)) }
+                        Text(brand).font(ardSans(18, .heavy)).kerning(-0.36).foregroundStyle(ArdTokens.ink.resolve(scheme))
+                    }
+                    if let onRefresh { Spacer(minLength: 0); ArdRefreshButton(action: onRefresh) }
                 }
-                .padding(.horizontal, 10).padding(.top, 4).padding(.bottom, 8)
+                .padding(.leading, 10).padding(.trailing, onRefresh == nil ? 10 : 6).padding(.top, 4).padding(.bottom, 8)
             }
             if let sectionLabel { Text(sectionLabel).font(ardSans(12, .bold)).foregroundStyle(ArdTokens.muted.resolve(scheme)).padding(.horizontal, 10).padding(.top, 12).padding(.bottom, 6) }
             ForEach(items.indices, id: \.self) { i in

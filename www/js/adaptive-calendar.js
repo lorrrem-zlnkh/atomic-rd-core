@@ -129,7 +129,8 @@ export function startAdaptiveCalendars(scope = document) {
     grid.addEventListener('pointerdown',e=>{if(e.button===0)swipe={id:e.pointerId,x:e.clientX,y:e.clientY};});
     grid.addEventListener('pointerup',e=>{if(!swipe)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4){suppressClick=true;navigate(dx<0?1:-1);setTimeout(()=>{suppressClick=false;},0);}});
     grid.addEventListener('pointercancel',()=>{swipe=null;});
-    let wheelAt=0;grid.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&Math.abs(e.deltaX)>12){e.preventDefault();if(Date.now()-wheelAt>350){navigate(e.deltaX>0?1:-1);wheelAt=Date.now();}}},{passive:false});
+    // passive обязателен: со слушателем wheel, который может отменить прокрутку, и неподвижным экраном приложения WebKit не прокручивает страницу над календарём (styles.css, html[data-app])
+    let wheelAt=0;grid.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&Math.abs(e.deltaX)>12&&Date.now()-wheelAt>350){navigate(e.deltaX>0?1:-1);wheelAt=Date.now();}},{passive:true});
     const observer=new ResizeObserver(()=>{if(root.isConnected&&!dragging)panel.style.height=`${sizes()[['week','compact','full'].indexOf(mode)]}px`;});observer.observe(root);
     render();
   });

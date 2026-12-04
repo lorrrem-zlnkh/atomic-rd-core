@@ -1,4 +1,4 @@
-/* Atomic RD 26.3.24.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
+/* Atomic RD 26.3.27.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
 /* Atomic RD — общие токены и компоненты. Продуктовые композиции: ui-kit/products/. */
 :root {
   color-scheme: light;
@@ -94,6 +94,16 @@
 html, body { margin: 0; background: var(--bg); color: var(--ink); overflow-x: clip; overscroll-behavior-x: none; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
 body { overscroll-behavior-y: contain; }
+/* Приложение на компьютере: экран стоит на месте, прокручивается только содержимое. За край страница не «пружинит» вместе с боковой панелью и шапкой
+   (Денис 04.12.2026: «лейаут строго фиксирован»). В приложении для Mac — при любой ширине окна. Сайтам без data-app правило не ставим:
+   в Safari и WKWebView страница перестаёт прокручиваться там, где под курсором есть слушатель wheel с passive: false — на блоке, документе или окне.
+   Проверка в настоящем WebKit — tools/webkit-scroll.swift */
+@media (min-width: 960px) { html[data-app], html[data-app] body { overscroll-behavior-y: none; } }
+html.platform-mac, html.platform-mac body { overscroll-behavior-y: none; }
+/* Приложение, а не сайт: <html data-app>. Надписи не выделяются ни мышью, ни ⌘A (Денис 04.12.2026: «Начало проскакивать выделение текста, убрать»).
+   Выделяются поля и то, что копируют: код и всё с классом can-select — документы, комментарии, номера, текст ошибки для поддержки */
+html[data-app] { -webkit-user-select: none; user-select: none; }
+html[data-app] :is(input, textarea, [contenteditable]:not([contenteditable="false"]), pre, code, .can-select) { -webkit-user-select: text; user-select: text; }
 body {
   font-family: var(--mono); font-size: 14px; line-height: 20px;
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
@@ -485,19 +495,17 @@ p { margin: 0; }
 .empty-mascot { width: 160px; height: 160px; object-fit: contain; margin-bottom: -4px; }
 @keyframes wave-in { from { transform: translateY(16px) scale(.9); opacity: 0; } }
 
-/* Подсказки при наведении: тёмная плашка со скруглением */
+/* Подсказка — один слой поверх всего приложения, его ведёт js/tooltip.js (класс ard-tips на html). Без скрипта остаётся запасная, из самой кнопки:
+   её может перекрыть соседний стеклянный блок */
 [data-tip] { position: relative; }
 @media (hover: hover) {
-  [data-tip]::after {
-    content: attr(data-tip); position: absolute; z-index: 50; top: calc(100% + 8px); left: 50%;
-    transform: translate(-50%, -4px); padding: 6px 10px; border-radius: var(--ard-r-sm); white-space: nowrap;
-    background: rgba(20, 20, 20, .92); color: var(--paper); font: 500 12px/16px var(--mono); letter-spacing: .01em;
+  html:not(.ard-tips) [data-tip]::after {
+    content: attr(data-tip); position: absolute; z-index: 50; bottom: calc(100% + 8px); left: 50%;
+    transform: translate(-50%, 4px); padding: 6px 10px; border: 1px solid rgba(255, 255, 255, .1); border-radius: var(--ard-r-sm); white-space: nowrap;
+    background: rgba(12, 12, 12, .92); color: var(--paper); font: 500 12px/16px var(--mono); letter-spacing: .01em;
     box-shadow: 0 6px 20px rgba(0, 0, 0, .25); opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s;
   }
-  [data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); transition-delay: .25s; }
-
-  .head-actions [data-tip]:last-child::after { left: auto; right: 0; transform: translate(0, -4px); }
-  .head-actions [data-tip]:last-child:hover::after { transform: translate(0, 0); }
+  html:not(.ard-tips) [data-tip]:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); transition-delay: .25s; }
 }
 
 /* Полоса прокрутки: тонкая, скруглённая, «нависает» с отступом от краёв */
@@ -697,7 +705,6 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
   -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
   width: max-content;
 }
-@media (hover: hover) { [data-tip]::after { background: rgba(12, 12, 12, .92); border: 1px solid rgba(255, 255, 255, .1); } }
 /* Содержимое окна не сжимается по высоте: прокручивается целиком, а не сплющивает переключатели */
 .sheet-body { grid-auto-rows: max-content; align-content: start; }
 
@@ -1444,6 +1451,11 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) [data-
 .ard-popover { width: 280px; padding: var(--ard-s-4); border-radius: var(--ard-r-lg); background: var(--glass-strong); border: 1px solid var(--glass-border);
   -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--glass-shadow), var(--glass-hl); display: grid; gap: var(--ard-s-2); }
 .ard-tooltip { display: inline-block; padding: 6px 10px; border-radius: var(--ard-r-sm); background: rgba(12, 12, 12, .92); color: var(--paper); font: 500 12px/16px var(--ard-font); border: 1px solid rgba(255,255,255,.1); }
+/* Слой подсказок (js/tooltip.js): один на всё приложение, в верхнем слое браузера; z-index — для браузеров без popover */
+.ard-tooltip--layer { position: fixed; z-index: 2147483000; inset: 0 auto auto 0; width: auto; height: auto; max-width: min(280px, calc(100vw - 16px)); margin: 0; overflow: visible; letter-spacing: .01em; overflow-wrap: anywhere;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .25); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s; }
+.ard-tooltip--layer.is-on { opacity: 1; visibility: visible; }
+.ard-tooltip--layer:not(.is-on) { transition: none; }
 
 /* ---------- Командная палитра ---------- */
 .ard-command { border-radius: var(--ard-r-xl); background: var(--glass-strong); border: 1px solid var(--glass-border); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
@@ -2043,6 +2055,9 @@ html:is([data-glass-tone="light"]):not(.glass-nav, .glass-none, [data-glass="nav
 .ard-section-nav__brand > span { display: grid; gap: 2px; min-width: 0; }
 .ard-section-nav__brand small { font-size: 10px; line-height: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .ard-section-nav__brand b { font-weight: 700; }
+/* Строка названия: бренд-ссылка и у правого края «Обновить»; иконка — на линии чисел справа */
+.ard-section-nav__head { display: flex; align-items: center; gap: 4px; padding-right: 6px; }
+.ard-section-nav__head > .ard-section-nav__brand { flex: 1; min-width: 0; padding-right: 0; }
 .ard-section-nav__foot { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 8px; }
 .ard-section-nav__me { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 4px 8px 4px 4px; border-radius: var(--ard-r-full); color: var(--ink); text-decoration: none; font-weight: 600; }
 .ard-section-nav__me img { width: 36px; height: 36px; flex: none; border-radius: 50%; object-fit: cover; }
@@ -2055,12 +2070,12 @@ html:is([data-glass-tone="light"]):not(.glass-nav, .glass-none, [data-glass="nav
   .ard-section-nav:not(.ard-section-nav--side) { position: fixed; z-index: 20; top: auto; left: 12px; right: 12px; bottom: max(8px, calc(var(--safe-b) - 12px)); width: auto; height: 68px; max-width: 520px; margin: 0 auto;
     display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 6px; border-radius: 34px; }
   .ard-section-nav:not(.ard-section-nav--side) .ard-section-nav__item { display: grid; place-items: center; align-content: center; gap: 2px; padding: 0; border-radius: 28px; font-size: 10px; line-height: 12px; letter-spacing: .02em; }
-  .ard-section-nav:not(.ard-section-nav--side) :is(.ard-section-nav__brand, .ard-section-nav__foot, .ard-section-nav__item--desktop) { display: none; }
+  .ard-section-nav:not(.ard-section-nav--side) :is(.ard-section-nav__head, .ard-section-nav__brand, .ard-section-nav__foot, .ard-section-nav__item--desktop) { display: none; }
 }
 .ard-section-nav--bottom { position: fixed; z-index: 20; top: auto; left: 12px; right: 12px; bottom: max(8px, calc(var(--safe-b) - 12px)); width: auto; height: 68px; max-width: 520px; margin: 0 auto;
     display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 6px; border-radius: 34px; }
 .ard-section-nav--bottom .ard-section-nav__item { display: grid; place-items: center; align-content: center; gap: 2px; padding: 0; border-radius: 28px; font-size: 10px; line-height: 12px; letter-spacing: .02em; }
-.ard-section-nav--bottom :is(.ard-section-nav__brand, .ard-section-nav__foot, .ard-section-nav__item--desktop) { display: none; }
+.ard-section-nav--bottom :is(.ard-section-nav__head, .ard-section-nav__brand, .ard-section-nav__foot, .ard-section-nav__item--desktop) { display: none; }
 /* Десктоп: панель слева, как в «Заметках» — поля 14 10 12, строки 36 с зазором 2, иконка 20; наведение на невыбранный — --accent-band */
 @media (min-width: 960px) {
   .ard-section-nav:not(.ard-section-nav--bottom) { position: fixed; z-index: 20; top: 16px; bottom: 16px; left: 16px; right: auto; width: 248px; height: auto; max-width: none; margin: 0;
@@ -2091,6 +2106,26 @@ html:is([data-glass-tone="light"]):not(.glass-nav, .glass-none, [data-glass="nav
 .ard-section-nav--side.ard-section-nav--window { position: fixed; top: var(--ard-window-inset); bottom: var(--ard-window-inset); left: var(--ard-window-inset);
     border-radius: calc(var(--ard-window-radius) - var(--ard-window-inset));
     padding: calc(var(--ard-lights-inset) - var(--ard-window-inset) + var(--ard-lights-size) + var(--ard-lights-gap) - 1px) calc(var(--ard-lights-inset) - var(--ard-window-inset) - 1px) 12px; }
+/* Приложение для Mac (класс platform-mac на html, startMacWindow()). Уже 960 боковой панели нет, и у окна своя шапка 52: слева кнопки окна, по центру логотип
+   и название, справа «Обновить». Высота идёт через --safe-t, как статус-бар телефона: всё, что его учитывает, само встаёт ниже. От 960 шапки нет, кнопки окна
+   лежат на боковой панели (--window). На весь экран (mac-fullscreen ставит оболочка) кнопок окна нет — и места под них тоже */
+.ard-macbar { --ard-lights-inset: 19px; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; height: 52px; padding: 0 12px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: 0 .5px 0 var(--glass-contour), 0 2px 0 transparent; color: var(--ink); -webkit-user-select: none; user-select: none; }
+.ard-macbar__title { grid-column: 2; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; }
+.ard-macbar__title img { width: 20px; height: 20px; flex: none; border-radius: var(--ard-r-xs); }
+.ard-macbar__end { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 4px; }
+body > .ard-macbar { display: none; position: fixed; z-index: 31; inset: 0 0 auto; }
+@media (max-width: 959.98px) {
+  html.platform-mac { --safe-t: 52px; --ard-scrollbar-inset-top: 60px; }
+  html.platform-mac body > .ard-macbar { display: grid; }
+}
+/* Верхнее поле содержимого в широком окне: заголовок ниже строки кнопок окна. Продукт ставит его сам: main { padding-top: var(--ard-mac-top) } */
+html.platform-mac { --ard-mac-top: 40px; }
+html.platform-mac.mac-fullscreen { --ard-mac-top: 32px; }
+html.mac-fullscreen .ard-section-nav--window:not(.ard-section-nav--bottom) { padding-top: 14px; }
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-macbar { background: var(--bg); box-shadow: 0 1px 0 var(--line-soft); }
+
 /* В рамке демо — внутри неё */
 .ard-frame .ard-section-nav { position: absolute; }
 .ard-frame .ard-section-nav--bottom { bottom: 10px; left: 10px; right: 10px; }
@@ -2205,6 +2240,20 @@ html:is([data-glass-tone="light"]):not(.glass-nav, .glass-none, [data-glass="nav
 .ard-icon-button:not([class*="--"])[aria-pressed="true"] { color: var(--ink); }
 .ard-icon-button--filled[aria-pressed="false"] { background: var(--glass-field); color: var(--subtle); box-shadow: inset 0 0 0 1px var(--glass-card-border); }
 .ard-icon-button--tonal[aria-pressed="true"], .ard-icon-button--outlined[aria-pressed="true"] { background: var(--ctl); color: var(--ctl-fg); border-color: var(--ctl-border); }
+
+/* «Обновить»: данные с сервера заново. Стоит в строке названия продукта — в боковой панели и в шапке окна на Mac (Денис 04.12.2026).
+   32 без подложки, зона нажатия 44; пока идёт обновление (aria-busy) — стрелки крутятся. Повторное нажатие в это время ничего не делает: startRefresh() */
+.ard-refresh { position: relative; display: grid; place-items: center; flex: none; width: 32px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
+  transition: background var(--ard-dur-short) var(--ard-ease-standard), color var(--ard-dur-short) var(--ard-ease-standard); }
+.ard-refresh::before { content: ""; position: absolute; inset: -6px; }
+.ard-refresh svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ard-refresh:hover { background: var(--accent-band); color: var(--ink); }
+.ard-refresh:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-refresh:disabled { opacity: var(--ard-disabled); pointer-events: none; }
+.ard-refresh[aria-busy="true"] { color: var(--ink); cursor: default; }
+.ard-refresh[aria-busy="true"] svg { animation: ard-refresh-turn .8s linear infinite; }
+@keyframes ard-refresh-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .ard-refresh[aria-busy="true"] svg { animation: none; opacity: .5; } }
 
 /* Сплит-кнопка: действие + стрелка меню */
 .ard-split { display: inline-flex; gap: 2px; }
@@ -2522,6 +2571,9 @@ th[aria-sort="descending"] .ard-datatable__sort svg { transform: rotate(180deg);
   transition: opacity var(--ard-dur-short) var(--ard-ease-standard), transform var(--ard-dur-short) var(--ard-ease-standard), visibility 0s linear var(--ard-dur-short); }
 .ard-tip:hover > .ard-rich-tooltip, .ard-tip:focus-within > .ard-rich-tooltip, .ard-tip--open > .ard-rich-tooltip { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 .ard-tip > .ard-rich-tooltip::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px; }
+/* Пока карточка открыта, js/tooltip.js держит её в верхнем слое браузера: соседнее стекло её не перекроет, край окна не обрежет */
+.ard-lifted.ard-lifted[popover] { position: fixed; inset: auto; bottom: auto; right: auto; height: auto; margin: 0; overflow: visible; color: inherit; }
+.ard-lifted.ard-lifted[popover]::before, .ard-lifted.ard-lifted[popover]::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: -8px; bottom: -8px; height: auto; }
 
 /* ======================= Панели с изменяемым размером ======================= */
 .ard-resizable { display: flex; min-height: 260px; max-width: 760px; border-radius: var(--ard-r-xl); overflow: hidden; }
