@@ -23,7 +23,8 @@ export function startAdaptiveCalendars(scope = document) {
     const locale = en ? 'en-GB' : 'ru-RU';
     const L = (ru,enText) => en ? enText : ru;
     let selected = acDate(root.dataset.selected || root.dataset.today), today = acDate(root.dataset.today);
-    let visible = new Date(selected);
+    // Период помним отдельно от выбранного дня: продукт перерисовал экран и вернул data-period — человек остаётся там, куда долистал
+    let visible = /^\d{4}-\d{2}-\d{2}$/.test(root.dataset.period || '') ? acDate(root.dataset.period) : new Date(selected);
     let mode = ['week','compact','full'].includes(root.dataset.view) ? root.dataset.view : 'compact';
     const events = [...root.querySelectorAll('[data-calendar-event]')].map(el => ({date:el.dataset.date, title:el.dataset.title || el.textContent, time:el.dataset.time || L('Весь день','All day'), color:el.style.getPropertyValue('--cat'), outline:el.hasAttribute('data-outline')}));
     const fits = 'ResizeObserver' in window ? new ResizeObserver(list => list.forEach(e => acFit(e.target))) : null;

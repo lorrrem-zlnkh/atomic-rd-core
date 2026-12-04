@@ -1,4 +1,4 @@
-// Atomic RD 26.4.0.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.4.2.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
 export const I = {
   overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
@@ -1073,7 +1073,8 @@ export function startAdaptiveCalendars(scope = document) {
     const locale = en ? 'en-GB' : 'ru-RU';
     const L = (ru,enText) => en ? enText : ru;
     let selected = acDate(root.dataset.selected || root.dataset.today), today = acDate(root.dataset.today);
-    let visible = new Date(selected);
+    // Период помним отдельно от выбранного дня: продукт перерисовал экран и вернул data-period — человек остаётся там, куда долистал
+    let visible = /^\d{4}-\d{2}-\d{2}$/.test(root.dataset.period || '') ? acDate(root.dataset.period) : new Date(selected);
     let mode = ['week','compact','full'].includes(root.dataset.view) ? root.dataset.view : 'compact';
     const events = [...root.querySelectorAll('[data-calendar-event]')].map(el => ({date:el.dataset.date, title:el.dataset.title || el.textContent, time:el.dataset.time || L('Весь день','All day'), color:el.style.getPropertyValue('--cat'), outline:el.hasAttribute('data-outline')}));
     const fits = 'ResizeObserver' in window ? new ResizeObserver(list => list.forEach(e => acFit(e.target))) : null;

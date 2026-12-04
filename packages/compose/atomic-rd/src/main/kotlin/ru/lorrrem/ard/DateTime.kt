@@ -452,20 +452,22 @@ private fun AdaptiveDay(d: ArdDate, cellWidth: Dp, height: Dp, full: Boolean, ou
 /** Адаптивный календарь — `.ard-adaptive-calendar`: ручка под сеткой тянет высоту — неделя, компактный месяц (строки 47), полный (76);
  *  горизонтальный свайп листает недели или месяцы. Сегодня — сероватый фон числа, выбранный день — рамка. Неделя и компактный месяц —
  *  по точке на событие цветом его аватара, до четырёх; полный — точка и название, не вошли — «+2». Под сеткой — события выбранного дня.
- *  [toToday] — увеличь число по повторному нажатию на вкладку «Календарь»: календарь вернётся к сегодняшнему дню. */
+ *  [toToday] — увеличь число по повторному нажатию на вкладку «Календарь»: календарь вернётся к сегодняшнему дню.
+ *  [initialPeriod] — неделя или месяц при создании: дата из [onPeriodChange], если человек уже листал; без неё — период выбранного дня. */
 @Composable
 fun ArdAdaptiveCalendar(
     selected: ArdDate, onSelect: (ArdDate) -> Unit, modifier: Modifier = Modifier, events: List<ArdCalendarEvent> = emptyList(),
     view: ArdCalendarView = ArdCalendarView.Compact, onViewChange: (ArdCalendarView) -> Unit = {}, today: ArdDate = remember { ArdDate.today() },
     emptyText: String = "Событий нет", handleLabel: String = "Высота календаря", toToday: Int = 0,
+    initialPeriod: ArdDate? = null, onPeriodChange: (ArdDate) -> Unit = {},
 ) {
     val t = LocalArdTheme.current
-    var period by remember { mutableStateOf(selected) }
+    var period by remember { mutableStateOf(initialPeriod ?: selected) }
     val byDay = events.groupBy { it.date }
     androidx.compose.runtime.LaunchedEffect(toToday) { if (toToday > 0) { period = today; onSelect(today) } }
     val step = with(LocalDensity.current) { 32.dp.toPx() }
     var drag by remember { mutableFloatStateOf(0f) }
-    fun navigate(n: Int) { period = if (view == ArdCalendarView.Week) period.plusDays(7L * n) else period.plusMonths(n) }
+    fun navigate(n: Int) { period = if (view == ArdCalendarView.Week) period.plusDays(7L * n) else period.plusMonths(n); onPeriodChange(period) }
     Column(modifier.ardGlass(radius = ArdTokens.Radius.lg).padding(12.dp), verticalArrangement = Arrangement.spacedBy(ArdTokens.Space.s2)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${ArdDates.months[period.month - 1]} ${period.year}", Modifier.weight(1f).padding(start = 8.dp), style = TextStyle(color = t.c(ArdTokens.ink), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold))
