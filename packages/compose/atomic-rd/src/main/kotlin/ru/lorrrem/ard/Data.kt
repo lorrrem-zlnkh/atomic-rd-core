@@ -365,8 +365,8 @@ data class ArdChartBar(val label: String, val value: Double, val display: String
 /** Серия линии: значения через равные шаги; [muted] — прошлый период пунктиром; [area] — лимонная заливка под линией. */
 data class ArdChartSeries(val label: String, val values: List<Double>, val muted: Boolean = false, val area: Boolean = false)
 
-/** Доля кольца: цвет категории ([color]), подпись доли в легенде ([display], по умолчанию — проценты). */
-data class ArdChartSlice(val label: String, val value: Double, val color: ArdColorPair = ArdTokens.catOther, val display: String? = null)
+/** Доля кольца: цвет категории ([color]), подпись доли в легенде ([display], по умолчанию — проценты), сумма доли ([amount], «7 011 ₽»). */
+data class ArdChartSlice(val label: String, val value: Double, val color: ArdColorPair = ArdTokens.catOther, val display: String? = null, val amount: String? = null)
 
 /** Доли кольца в процентах с округлением, сумма — ровно 100 (остаток — самой большой доле). */
 fun ardPercents(values: List<Double>): List<Int> {
@@ -471,7 +471,9 @@ fun ArdLineChart(series: List<ArdChartSeries>, modifier: Modifier = Modifier, ti
 }
 
 /** Кольцо — `.ard-donut`: до шести долей цветами категорий, итог в центре ([centerValue] 800, [centerLabel] 11 `muted`),
- *  легенда рядом — цвет, подпись и проценты: цветом одним смысл не передаётся. Кольцо дорисовывается при появлении. */
+ *  легенда рядом — цвет, подпись и проценты: цветом одним смысл не передаётся. Кольцо дорисовывается при появлении.
+ *  [ArdChartSlice.amount] хотя бы у одной доли — в легенде сумма, доля и полоса. Раскладка — по ширине карточки: легенда рядом,
+ *  пока ей остаётся 180, с суммами — 280; дальше кольцо сверху, под ним проценты одной колонкой, суммы — в колонках не уже 140. */
 @Composable
 fun ArdDonutChart(slices: List<ArdChartSlice>, modifier: Modifier = Modifier, title: String? = null, centerValue: String? = null, centerLabel: String? = null, size: Dp = 140.dp) {
     val t = LocalArdTheme.current
@@ -482,36 +484,81 @@ fun ArdDonutChart(slices: List<ArdChartSlice>, modifier: Modifier = Modifier, ti
     androidx.compose.runtime.LaunchedEffect(Unit) { started = true }
     val track = t.c(ArdTokens.ink).copy(alpha = .06f)
     val colors = slices.map { t.c(it.color) }
-    ChartCard(title, null, null, false, modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.matchParentSize().semantics { contentDescription = slices.mapIndexed { i, s -> "${s.label} ${pct[i]}%" }.joinToString(", ") }) {
-                    val stroke = this.size.minDimension * .14f
-                    val inset = stroke / 2
-                    val arcSize = Size(this.size.width - stroke, this.size.height - stroke)
-                    drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
-                    var start = -90f
-                    val gap = if (slices.size > 1) 2f else 0f
-                    slices.forEachIndexed { i, s ->
-                        val sweep = (s.value / total * 360).toFloat() * progress
-                        if (sweep > gap) drawArc(colors[i], start + gap / 2, sweep - gap, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
-                        start += sweep
-                    }
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (centerValue != null) Text(centerValue, style = TextStyle(color = t.c(ArdTokens.ink), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum"))
-                    if (centerLabel != null) Text(centerLabel, style = TextStyle(color = t.c(ArdTokens.muted), fontSize = 11.sp))
-                }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val sums = slices.any { it.amount != null }
+    val side = if (sums) 280.dp else 180.dp
+    val ring = @Composable {
+        Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.matchParentSize().semantics { contentDescription = slices.mapIndexed { i, s -> "${s.label} ${pct[i]}%" }.joinToString(", ") }) {
+                val stroke = this.size.minDimension * .14f
+                val inset = stroke / 2
+                val arcSize = Size(this.size.width - stroke, this.size.height - stroke)
+                drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+                var start = -90f
+                val gap = if (slices.size > 1) 2f else 0f
                 slices.forEachIndexed { i, s ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.size(10.dp).background(colors[i], CircleShape))
-                        Text(s.label, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = t.c(ArdTokens.ink), fontSize = 13.sp))
-                        Text(s.display ?: "${pct[i]}%", style = TextStyle(color = t.c(ArdTokens.subtle), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"))
+                    val sweep = (s.value / total * 360).toFloat() * progress
+                    if (sweep > gap) drawArc(colors[i], start + gap / 2, sweep - gap, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
+                    start += sweep
+                }
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (centerValue != null) Text(centerValue, style = TextStyle(color = t.c(ArdTokens.ink), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFeatureSettings = "tnum"))
+                if (centerLabel != null) Text(centerLabel, style = TextStyle(color = t.c(ArdTokens.muted), fontSize = 11.sp))
+            }
+        }
+    }
+    val line = @Composable { i: Int, stacked: Boolean ->
+        val s = slices[i]
+        val share = s.display ?: "${pct[i]}%"
+        if (sums) DonutSumKey(s.label, colors[i], s.amount ?: "", share, (s.value / total).toFloat(), stacked)
+        else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.padding(top = 5.dp).size(10.dp).background(colors[i], CircleShape))
+            Text(s.label, Modifier.weight(1f), style = TextStyle(color = t.c(ArdTokens.ink), fontSize = 13.sp, lineHeight = 20.sp))
+            Text(share, style = TextStyle(color = t.c(ArdTokens.subtle), fontSize = 13.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"))
+        }
+    }
+    ChartCard(title, null, null, false, modifier) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Две колонки по 140 и промежуток 20; уже 300 колонка одна, и сумме хватает места справа
+            val columns = if (sums) ((maxWidth + 20.dp) / 160.dp).toInt().coerceAtLeast(1) else 1
+            if (maxWidth >= size + 20.dp + side) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                ring()
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (sums) 12.dp else 8.dp)) { slices.indices.forEach { line(it, false) } }
+            } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                ring()
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (columns > 1) 16.dp else if (sums) 12.dp else 8.dp)) {
+                    slices.indices.chunked(columns).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                            row.forEach { i -> Box(Modifier.weight(1f)) { line(i, columns > 1) } }
+                            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+/** Строка легенды с суммой — `.ard-chart__legend--sum`: название, сумма, доля и полоса; [stacked] — сумма и доля под названием, для узкой колонки. */
+@Composable
+private fun DonutSumKey(label: String, color: Color, amount: String, share: String, part: Float, stacked: Boolean) {
+    val t = LocalArdTheme.current
+    val name = @Composable { m: Modifier -> Text(label, m, style = TextStyle(color = t.c(ArdTokens.ink), fontSize = 13.sp, lineHeight = 20.sp)) }
+    val sum = @Composable { m: Modifier -> Text(amount, m, style = TextStyle(color = t.c(ArdTokens.ink), fontSize = 13.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")) }
+    val pct = @Composable { Text(share, style = TextStyle(color = t.c(ArdTokens.muted), fontSize = 11.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum")) }
+    Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = if (stacked) Alignment.Top else Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.padding(top = if (stacked) 5.dp else 0.dp).size(10.dp).background(color, RoundedCornerShape(3.dp)))
+            if (stacked) Column(Modifier.weight(1f)) {
+                name(Modifier)
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) { sum(Modifier.weight(1f)); pct() }
+            } else {
+                name(Modifier.weight(1f))
+                Column(horizontalAlignment = Alignment.End) { sum(Modifier); pct() }
+            }
+        }
+        Box(Modifier.padding(start = 20.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(t.c(ArdTokens.glassField))) {
+            Box(Modifier.fillMaxWidth(part.coerceIn(0f, 1f)).fillMaxHeight().background(color, CircleShape))
         }
     }
 }

@@ -407,14 +407,17 @@ struct ArdLinePath: Shape {
     }
 }
 
-/// Доля кольца: подпись, значение, цвет категории (`ArdTokens.cat…`).
+/// Доля кольца: подпись, значение, цвет категории (`ArdTokens.cat…`). `amount` — сумма «7 011 ₽»: есть хотя бы у одной доли —
+/// в легенде сумма, доля и полоса. Больше шести долей с суммами кольцо сольёт в «Другое» без суммы — сложи хвост сам.
 public struct ArdChartSlice {
-    public let label: String; public let value: Double; public let color: ArdColorPair
-    public init(_ label: String, value: Double, color: ArdColorPair) { self.label = label; self.value = value; self.color = color }
+    public let label: String; public let value: Double; public let color: ArdColorPair; public let amount: String?
+    public init(_ label: String, value: Double, color: ArdColorPair, amount: String? = nil) { self.label = label; self.value = value; self.color = color; self.amount = amount }
 }
 
 /// Кольцо — `.ard-donut`: 168, дорожка `glassField`, доли цветами категорий, в центре — сумма и подпись; рядом легенда с процентами
 /// (цветом одним смысл не передаём). До шести долей, остальное — в «Другое».
+/// Раскладка — по ширине карточки: легенда рядом, пока ей остаётся 180, с суммами — 280; дальше кольцо сверху, под ним проценты
+/// одной колонкой, суммы — в колонках не уже 140.
 public struct ArdDonutChart: View {
     @Environment(\.colorScheme) private var scheme
     let slices: [ArdChartSlice]; let centerValue: String?; let centerLabel: String?; let otherLabel: String
@@ -428,27 +431,47 @@ public struct ArdDonutChart: View {
         return head + [ArdChartSlice(otherLabel, value: rest, color: ArdTokens.catOther)]
     }
     public var body: some View {
-        let s = Self.limited(slices, otherLabel: otherLabel), total = max(s.reduce(0) { $0 + $1.value }, 0.0001), pct = ArdChartMath.percents(s.map(\.value))
-        ArdFlowLayout(spacing: 24) {
-            ZStack {
-                Circle().stroke(ArdTokens.glassField.resolve(scheme), lineWidth: 26)
-                ForEach(s.indices, id: \.self) { i in
-                    let from = s.prefix(i).reduce(0) { $0 + $1.value } / total, to = from + s[i].value / total
-                    Circle().trim(from: from, to: max(from, to - 0.006)).stroke(s[i].color.resolve(scheme), style: StrokeStyle(lineWidth: 26)).rotationEffect(.degrees(-90))
+        let s = Self.limited(slices, otherLabel: otherLabel), sums = s.contains { $0.amount != nil }, side: CGFloat = sums ? 280 : 180
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 24) { ring(s); legend(s, sums).frame(minWidth: side, idealWidth: side, maxWidth: .infinity) }
+            if sums {
+                VStack(spacing: 24) {
+                    ring(s)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 20, alignment: .topLeading)], alignment: .leading, spacing: 16) {
+                        let pct = ArdChartMath.percents(s.map(\.value))
+                        ForEach(s.indices, id: \.self) { i in ArdDonutSumKey(slice: s[i], percent: pct[i], stacked: true) }
+                    }
                 }
-                VStack(spacing: 2) {
-                    if let centerValue { Text(centerValue).font(ardSans(18, .heavy)).monospacedDigit().foregroundStyle(ArdTokens.ink.resolve(scheme)) }
-                    if let centerLabel { Text(centerLabel).font(ardSans(12)).foregroundStyle(ArdTokens.muted.resolve(scheme)) }
-                }
+                .frame(minWidth: 300, idealWidth: 300, maxWidth: .infinity)   // две колонки по 140 и промежуток 20
             }
-            .padding(13)
-            .frame(width: 168, height: 168)
-            .accessibilityElement(children: .combine)
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(s.indices, id: \.self) { i in
-                    HStack(spacing: 8) {
+            VStack(spacing: 24) { ring(s); legend(s, sums) }.frame(maxWidth: .infinity)
+        }
+    }
+    private func ring(_ s: [ArdChartSlice]) -> some View {
+        let total = max(s.reduce(0) { $0 + $1.value }, 0.0001)
+        return ZStack {
+            Circle().stroke(ArdTokens.glassField.resolve(scheme), lineWidth: 26)
+            ForEach(s.indices, id: \.self) { i in
+                let from = s.prefix(i).reduce(0) { $0 + $1.value } / total, to = from + s[i].value / total
+                Circle().trim(from: from, to: max(from, to - 0.006)).stroke(s[i].color.resolve(scheme), style: StrokeStyle(lineWidth: 26)).rotationEffect(.degrees(-90))
+            }
+            VStack(spacing: 2) {
+                if let centerValue { Text(centerValue).font(ardSans(18, .heavy)).monospacedDigit().foregroundStyle(ArdTokens.ink.resolve(scheme)) }
+                if let centerLabel { Text(centerLabel).font(ardSans(12)).foregroundStyle(ArdTokens.muted.resolve(scheme)) }
+            }
+        }
+        .padding(13)
+        .frame(width: 168, height: 168)
+        .accessibilityElement(children: .combine)
+    }
+    private func legend(_ s: [ArdChartSlice], _ sums: Bool) -> some View {
+        let pct = ArdChartMath.percents(s.map(\.value))
+        return VStack(alignment: .leading, spacing: sums ? 12 : 8) {
+            ForEach(s.indices, id: \.self) { i in
+                if sums { ArdDonutSumKey(slice: s[i], percent: pct[i], stacked: false) } else {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Circle().fill(s[i].color.resolve(scheme)).frame(width: 10, height: 10)
-                        Text(s[i].label).foregroundStyle(ArdTokens.ink.resolve(scheme))
+                        Text(s[i].label).foregroundStyle(ArdTokens.ink.resolve(scheme)).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 12)
                         Text("\(pct[i])%").monospacedDigit().foregroundStyle(ArdTokens.muted.resolve(scheme))
                     }
@@ -456,8 +479,37 @@ public struct ArdDonutChart: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            .frame(minWidth: 180)
         }
+    }
+}
+
+/// Строка легенды с суммой — `.ard-chart__legend--sum`: название, сумма, доля и полоса. `stacked` — сумма и доля под названием, для узкой колонки.
+struct ArdDonutSumKey: View {
+    @Environment(\.colorScheme) private var scheme
+    let slice: ArdChartSlice; let percent: Int; let stacked: Bool
+    var body: some View {
+        let name = Text(slice.label).foregroundStyle(ArdTokens.ink.resolve(scheme)).fixedSize(horizontal: false, vertical: true)
+        let sum = Text(slice.amount ?? "").font(ardSans(13, .bold)).monospacedDigit().foregroundStyle(ArdTokens.ink.resolve(scheme))
+        let share = Text("\(percent)%").font(ardSans(11)).monospacedDigit().foregroundStyle(ArdTokens.muted.resolve(scheme))
+        let dot = RoundedRectangle(cornerRadius: 3).fill(slice.color.resolve(scheme)).frame(width: 10, height: 10)
+        VStack(alignment: .leading, spacing: 6) {
+            if stacked {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    dot
+                    VStack(alignment: .leading, spacing: 2) { name; HStack(alignment: .firstTextBaseline, spacing: 10) { sum; Spacer(minLength: 0); share } }
+                }
+            } else {
+                HStack(spacing: 10) { dot; name; Spacer(minLength: 0); VStack(alignment: .trailing, spacing: 0) { sum; share } }
+            }
+            GeometryReader { g in
+                Capsule().fill(ArdTokens.glassField.resolve(scheme))
+                    .overlay(alignment: .leading) { Capsule().fill(slice.color.resolve(scheme)).frame(width: g.size.width * CGFloat(percent) / 100) }
+            }
+            .frame(height: 6)
+            .padding(.leading, 20)
+        }
+        .font(ardSans(13))
+        .accessibilityElement(children: .combine)
     }
 }
 

@@ -196,6 +196,8 @@ private func day(_ y: Int, _ m: Int, _ d: Int) -> Date {
     _ = ArdChart("Расходы в месяц", value: "18 450 ₽", delta: "+6% к сентябрю", deltaWorse: true) { ArdBarChart([ArdChartBar("окт", value: 18450, accent: true)]) }.body
     _ = ArdLineChart([ArdChartSeries("Октябрь", values: [0, 2, 5, 11]), ArdChartSeries("Сентябрь", values: [0, 3, 6, 9], muted: true)], axis: ["1", "31"]).body
     _ = ArdDonutChart(slices, centerValue: "18 450 ₽", centerLabel: "21 платёж").body
+    _ = ArdDonutChart([ArdChartSlice("Работа и ИИ", value: 38, color: ArdTokens.catWork, amount: "7 011 ₽")]).body
+    _ = ArdDonutSumKey(slice: ArdChartSlice("Связь", value: 18, color: ArdTokens.catTel, amount: "3 321 ₽"), percent: 18, stacked: true).body
     _ = ArdSparkline([3, 5, 4, 8]).body
 }
 

@@ -1,4 +1,4 @@
-/* Atomic RD 26.3.27.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
+/* Atomic RD 26.3.28.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
 /* Atomic RD — общие токены и компоненты. Продуктовые композиции: ui-kit/products/. */
 :root {
   color-scheme: light;
@@ -2097,7 +2097,7 @@ html:is([data-glass-tone="light"]):not(.glass-nav, .glass-none, [data-glass="nav
 .ard-section-nav--side .ard-section-nav__item[aria-current="page"] .ard-section-nav__count { color: inherit; opacity: .7; }
 /* Окно настольного приложения (Mac, Windows): панель в --ard-window-inset от краёв окна, кнопки окна поверх неё.
    Радиус панели = радиус окна − отступ (28 − 8 = 20). Левый край плашек строк — на линии левого края кнопок окна:
-   боковое поле = кнопки (24) − отступ панели (8) − рамка стекла (1) = 15. Сверху — кнопки (14) и такой же зазор 16 до бренда: 45 */
+   боковое поле = кнопки (19) − отступ панели (8) − рамка стекла (1) = 10. Сверху — кнопки (14) и зазор 16 до бренда: 19 − 8 + 14 + 16 − 1 = 40 */
 @media (min-width: 960px) {
   .ard-section-nav--window:not(.ard-section-nav--bottom) { position: fixed; top: var(--ard-window-inset); bottom: var(--ard-window-inset); left: var(--ard-window-inset);
     border-radius: calc(var(--ard-window-radius) - var(--ard-window-inset));
@@ -2401,22 +2401,46 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
 .ard-chart__area { fill: var(--accent-band); stroke: none; }
 .ard-chart__marker { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
   background: var(--accent); border: 2px solid var(--ink); }
-/* Кольцо */
-.ard-chart__donut-row { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
-.ard-donut { position: relative; width: 168px; height: 168px; flex: none; }
+/* Кольцо. Раскладка — по ширине карточки, а не окна: рядом с боковой панелью карточка узкая и в широком окне (Денис 04.12.2026, снимок с порванными
+   названиями: «сделать вертикальную перестройку виджета в таком кейсе, данные снизу в несколько колонок»). Легенда стоит рядом, пока ей остаётся 180px,
+   с суммами (--sum) — 280. Дальше кольцо сверху по центру, легенда под ним: проценты — одной колонкой, суммы — в колонках не уже 140 */
+.ard-chart__donut-row { container: ard-donut / inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+.ard-donut { position: relative; width: 168px; height: 168px; flex: none; margin-inline: auto; }
 .ard-donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .ard-donut__track { fill: none; stroke: var(--glass-field); stroke-width: 5; }
-.ard-donut__seg { fill: none; stroke: var(--c, var(--ink)); stroke-width: 5; stroke-dasharray: var(--v) 100; stroke-dashoffset: calc(var(--o) * -1); transition: stroke-width var(--ard-dur-short); }
+/* butt: общее правило иконок скругляет концы линий, и доли заходили друг на друга */
+.ard-donut__seg { fill: none; stroke: var(--c, var(--ink)); stroke-width: 5; stroke-linecap: butt; stroke-dasharray: var(--v) 100; stroke-dashoffset: calc(var(--o) * -1); transition: stroke-width var(--ard-dur-short); }
 .ard-donut__seg:hover { stroke-width: 6.5; }
 .ard-donut__center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2px; }
 .ard-donut__center b { font-size: 20px; line-height: 24px; font-variant-numeric: tabular-nums; }
 .ard-donut__center span { font-size: 11px; color: var(--muted); }
-.ard-chart__legend { display: grid; gap: 8px; flex: 1; min-width: 180px; margin: 0; padding: 0; list-style: none; }
+.ard-chart__legend { display: grid; gap: 8px; flex: 1; min-width: min(100%, 180px); margin: 0; padding: 0; list-style: none; }
 .ard-chart__legend--row { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .ard-chart__key { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .ard-chart__key::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c, var(--ink)); }
 .ard-chart__key b { margin-left: auto; font-variant-numeric: tabular-nums; }
 .ard-chart__key--line::before { height: 3px; border-radius: 2px; }
+.ard-chart__donut-row .ard-chart__key { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: start; line-height: 20px; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+.ard-chart__donut-row .ard-chart__key::before { margin-top: 5px; }
+.ard-chart__donut-row .ard-chart__key b { margin-left: 0; }
+/* Легенда с суммами: название, сумма, доля и полоса (i, ширина --v) */
+.ard-chart__legend--sum { gap: 12px; min-width: min(100%, 280px); }
+.ard-chart__legend--sum .ard-chart__key { grid-template-areas: "dot name sum" "dot name pct" ". bar bar"; gap: 0 10px; align-items: center; }
+.ard-chart__legend--sum .ard-chart__key::before { grid-area: dot; margin-top: 0; }
+.ard-chart__legend--sum .ard-chart__key > span { grid-area: name; min-width: 0; }
+.ard-chart__legend--sum .ard-chart__key > b { grid-area: sum; text-align: right; }
+.ard-chart__legend--sum .ard-chart__key > small { grid-area: pct; text-align: right; font-size: 11px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ard-chart__legend--sum .ard-chart__key > i { grid-area: bar; height: 6px; margin-top: 6px; border-radius: var(--ard-r-full); background: var(--glass-field); overflow: hidden; }
+.ard-chart__legend--sum .ard-chart__key > i::after { content: ""; display: block; width: calc(var(--v) * 1%); height: 100%; border-radius: inherit; background: var(--c, var(--ink)); }
+@container ard-donut (max-width: 471.98px) {
+  .ard-chart__legend--sum { grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 16px 20px; align-items: start; }
+}
+/* В колонке сумма и доля стоят под названием. Уже 300 колонка одна, и сумме снова хватает места справа */
+@container ard-donut (min-width: 300px) and (max-width: 471.98px) {
+  .ard-chart__legend--sum .ard-chart__key { grid-template-areas: "dot name name" ". sum pct" ". bar bar"; align-items: baseline; }
+  .ard-chart__legend--sum .ard-chart__key::before { align-self: start; margin-top: 5px; }
+  .ard-chart__legend--sum .ard-chart__key > b { text-align: left; }
+}
 
 /* ======================= Таблица данных ======================= */
 .ard-datatable { display: grid; max-width: 820px; border-radius: var(--ard-r-xl); overflow: hidden; }
