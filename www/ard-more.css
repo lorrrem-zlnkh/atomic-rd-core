@@ -1106,6 +1106,9 @@ input.ard-list-item__switch:checked { background: var(--accent); border-color: v
 input.ard-list-item__switch:checked::after { left: 22px; }
 input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
 .ard-list-item--disabled { opacity: var(--ard-disabled); pointer-events: none; }
+/* Недоступен, но щелчок объясняет почему (спека Fima Space 22.12.2026: Альфред без установки — «нужно скачать отдельно»): серый, нажатие остаётся */
+.ard-list-item[aria-disabled="true"]:not(.ard-list-item--disabled) { opacity: var(--ard-disabled); }
+:is(a, button).ard-list-item[aria-disabled="true"]:hover { background: none; }
 .ard-list-subheader { padding: 16px 16px 6px; font: var(--ard-label); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 /* Разделитель: во всю ширину, с отступом слева (под текстом), с отступами с двух сторон */
 .ard-divider { display: block; height: 1px; margin: 0; border: 0; background: var(--ard-hairline); list-style: none; }
