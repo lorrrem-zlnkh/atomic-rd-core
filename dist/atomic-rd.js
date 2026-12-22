@@ -1,4 +1,4 @@
-// Atomic RD 26.5.10.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.5.11.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
 export const I = {
   overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
@@ -1491,7 +1491,7 @@ export function startTooltips({ delay = 250, gap = 8 } = {}) {
   // Подпись — с большой буквы везде (11.12.2026); у открытого меню (aria-haspopup + aria-expanded) подсказки нет — она закрыла бы меню
   const capital = s => s ? s[0].toLocaleUpperCase("ru") + s.slice(1) : s;
   const text = el => el.matches?.('[aria-haspopup][aria-expanded="true"]') ? "" : capital((el.dataset.tip || el.getAttribute("aria-label") || "").trim());
-  let target = null, timer = 0, watch = 0;
+  let target = null, timer = 0, watch = 0, py = null;
 
   const hide = () => {
     clearTimeout(timer); clearInterval(watch); target = null;
@@ -1500,6 +1500,12 @@ export function startTooltips({ delay = 250, gap = 8 } = {}) {
   const place = () => {
     tip.textContent = text(target);
     const r = target.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, above = r.top - gap - h >= gap;
+    // data-tip-cursor — у высокой кнопки (кнопка возврата у края): подпись справа от неё на высоте курсора, сверху или снизу она ушла бы за край окна
+    if (target.hasAttribute("data-tip-cursor") && py != null) {
+      const cx = r.right + gap + w <= root.clientWidth - gap ? r.right + gap : r.left - gap - w;
+      tip.style.translate = `${Math.round(Math.max(gap, cx))}px ${Math.round(Math.max(gap, Math.min(py - h / 2, root.clientHeight - h - gap)))}px`;
+      return;
+    }
     const x = Math.max(gap, Math.min(r.left + r.width / 2 - w / 2, root.clientWidth - w - gap));
     tip.style.translate = `${Math.round(x)}px ${Math.round(above ? r.top - gap - h : r.bottom + gap)}px`;
   };
@@ -1517,7 +1523,8 @@ export function startTooltips({ delay = 250, gap = 8 } = {}) {
     if (el) start(el); else if (target) hide();
     const h = host(e.target); if (h) lift(h);
   });
-  on(root, "pointerleave", hide);
+  on(root, "pointerleave", () => { hide(); root.setAttribute("data-pointer-away", ""); });   // курсор ушёл из окна — :hover не залипает (кнопка возврата у края)
+  on(document, "pointermove", e => { py = e.clientY; if (root.hasAttribute("data-pointer-away")) root.removeAttribute("data-pointer-away"); if (target?.hasAttribute("data-tip-cursor") && tip.classList.contains("is-on")) place(); }, { passive: true });
   on(document, "focusin", e => { if (e.target.matches?.("[data-tip]:focus-visible")) start(e.target); const h = host(e.target); if (h) lift(h); });
   on(document, "focusout", hide);
   on(document, "pointerdown", hide, { capture: true });

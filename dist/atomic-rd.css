@@ -1,4 +1,4 @@
-/* Atomic RD 26.5.10.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
+/* Atomic RD 26.5.11.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
 /* Atomic RD — общие токены и компоненты. Продуктовые композиции: ui-kit/products/. */
 :root {
   color-scheme: light;
@@ -3686,9 +3686,32 @@ html:root .ard-form-field--invalid :is(.ard-form-field__control, .ard-input-grou
   background: var(--glass, var(--card)); border: 1px solid var(--glass-card-border, var(--line)); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 @media (prefers-reduced-motion: reduce) { .ard-orb-shimmer, .ard-orb-label__text { animation: none; background: none; color: var(--muted); } }
 
+/* ---------- Кнопка возврата у края (спека Fima Space 22.12.2026, Денис к FS-36: «кнопку назад, вертикальную, которая появляется при ховере области») ----------
+   .ard-edge-back — зона наведения во всю высоту поля между боковой навигацией и содержимым; внутри .ard-edge-back__btn (<a> или <button>)
+   со стрелкой по центру. Положение задаёт продукт: --ard-edge-back-left / -top / -bottom (по умолчанию — справа от .ard-section-nav--side). */
+.ard-edge-back { --ard-edge-back-w: var(--ard-s-8); --ard-edge-back-btn: 20px; --ard-edge-back-fill: 6%; --ard-edge-back-fill-hover: 11%;
+  position: fixed; z-index: 15; top: var(--ard-edge-back-top, 16px); bottom: var(--ard-edge-back-bottom, 16px); left: var(--ard-edge-back-left, calc(16px + 248px));
+  width: var(--ard-edge-back-w); display: flex; justify-content: center; }
+@media (max-width: 1279px) { .ard-edge-back { --ard-edge-back-w: var(--ard-s-6); } }
+/* Плотная раскладка (поле уже): не уже 16 */
+.ard-edge-back--tight { --ard-edge-back-w: max(16px, var(--ard-edge-back-gap, 16px)); }
+/* Внутри блока (пример на витрине, своя колонка) — по высоте родителя */
+.ard-edge-back--inline { position: absolute; z-index: 1; top: 0; bottom: 0; left: var(--ard-edge-back-left, 0); }
+.ard-edge-back__btn { display: grid; place-items: center; width: min(var(--ard-edge-back-btn), 100%); height: 100%; padding: 0; border: 0; border-radius: var(--ard-r-full); corner-shape: round;
+  background: color-mix(in srgb, var(--plus) var(--ard-edge-back-fill), transparent); color: var(--muted); text-decoration: none; cursor: pointer; font: inherit;
+  opacity: 0; transition: opacity var(--ard-dur-short) var(--ard-ease-standard), background var(--ard-dur-short), color var(--ard-dur-short); }
+.ard-edge-back__btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ard-edge-back:hover .ard-edge-back__btn, .ard-edge-back__btn:focus-visible { opacity: 1; }
+.ard-edge-back__btn:hover { background: color-mix(in srgb, var(--plus) var(--ard-edge-back-fill-hover), transparent); color: var(--ink); }
+.ard-edge-back__btn:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+/* Курсор ушёл из окна — :hover в браузере залипает; html[data-pointer-away] ставит startTooltips() */
+html[data-pointer-away] .ard-edge-back:hover .ard-edge-back__btn:not(:focus-visible) { opacity: 0; }
+@media (max-width: 959px) { .ard-edge-back:not(.ard-edge-back--inline) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ard-edge-back__btn { transition: none; } }
+
 /* Капсулы — круглый угол (решение владельца 22.12.2026, страница «Форма»): у этих элементов скругление не меньше половины высоты,
    сквиркл по умолчанию ломает им концы. :where — специфичность 0, продукт с меньшим радиусом вернёт сквиркл своей строкой. */
-:where(.ard-adaptive-calendar__head > button, .ard-board__grip, .ard-command__item, .ard-input-group--sm, .ard-menu__item, .ard-navdrawer__item, .ard-page-bar__avatar, .ard-progress__bar, .ard-searchbar__bar, .ard-section-nav__item, .ard-section-nav--bottom, .ard-segmented, .ard-segmented__button, .ard-skeleton, .ard-snackbar, .ard-swatches__option > input, .ard-tree__row, .ard-tpl__brand img, .ard-tpl__phone, .ard-tpl__status, .ard-tpl__title em, .toast, .icon-btn, .icon-act, .spot-hint .bubble) { corner-shape: round; }
+:where(.ard-adaptive-calendar__head > button, .ard-board__grip, .ard-command__item, .ard-input-group--sm, .ard-menu__item, .ard-navdrawer__item, .ard-page-bar__avatar, .ard-progress__bar, .ard-searchbar__bar, .ard-section-nav__item, .ard-section-nav--bottom, .ard-segmented, .ard-segmented__button, .ard-skeleton, .ard-snackbar, .ard-swatches__option > input, .ard-tree__row, .ard-tpl__brand img, .ard-tpl__phone, .ard-tpl__status, .ard-tpl__title em, .toast, .icon-btn, .icon-act, .spot-hint .bubble, .ard-edge-back__btn) { corner-shape: round; }
 
 /* Atomic RD — Кабинет (ID): единый аккаунт продуктов. Каркас с боковым меню, шапка профиля, промо и окна,
    чек-лист защиты, плитки (балансы, ярлыки, документы, адреса, семья, подписки), списки настроек со свитчами,
