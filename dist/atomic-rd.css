@@ -1,4 +1,4 @@
-/* Atomic RD 26.5.11.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
+/* Atomic RD 26.5.12.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
 /* Atomic RD — общие токены и компоненты. Продуктовые композиции: ui-kit/products/. */
 :root {
   color-scheme: light;
@@ -3688,9 +3688,10 @@ html:root .ard-form-field--invalid :is(.ard-form-field__control, .ard-input-grou
 
 /* ---------- Кнопка возврата у края (спека Fima Space 22.12.2026, Денис к FS-36: «кнопку назад, вертикальную, которая появляется при ховере области») ----------
    .ard-edge-back — зона наведения во всю высоту поля между боковой навигацией и содержимым; внутри .ard-edge-back__btn (<a> или <button>)
-   со стрелкой по центру. Положение задаёт продукт: --ard-edge-back-left / -top / -bottom (по умолчанию — справа от .ard-section-nav--side). */
+   со стрелкой по центру. Положение задаёт продукт: --ard-edge-back-left / -top / -bottom (по умолчанию — справа от .ard-section-nav--side);
+   слой — --ard-edge-back-z (15), ширина --tight — от --ard-edge-back-gap (поле раскладки продукта). */
 .ard-edge-back { --ard-edge-back-w: var(--ard-s-8); --ard-edge-back-btn: 20px; --ard-edge-back-fill: 6%; --ard-edge-back-fill-hover: 11%;
-  position: fixed; z-index: 15; top: var(--ard-edge-back-top, 16px); bottom: var(--ard-edge-back-bottom, 16px); left: var(--ard-edge-back-left, calc(16px + 248px));
+  position: fixed; z-index: var(--ard-edge-back-z, 15); top: var(--ard-edge-back-top, 16px); bottom: var(--ard-edge-back-bottom, 16px); left: var(--ard-edge-back-left, calc(16px + 248px));
   width: var(--ard-edge-back-w); display: flex; justify-content: center; }
 @media (max-width: 1279px) { .ard-edge-back { --ard-edge-back-w: var(--ard-s-6); } }
 /* Плотная раскладка (поле уже): не уже 16 */
