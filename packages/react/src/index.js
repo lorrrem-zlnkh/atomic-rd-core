@@ -4,16 +4,35 @@
 import { createElement as h, useEffect, useRef, useId, useState } from "react";
 
 const cx = (...a) => a.filter(Boolean).join(" ");
-const CDN = "https://ard.lorrrem.ru/dist/atomic-rd.mjs";
+// atomic-rd-core.mjs — модуль без автозапуска: он не трогает DOM, которым владеет React (иконки, select, доски
+// система переставляла бы сама). Всё, что нужно, вызывается явно — fillIcons(ref), showToast(…) и т. д.
+const CDN = "https://ard.lorrrem.ru/dist/atomic-rd-core.mjs";
+let mod = null, modSrc = "";
 
-/** Подключает скрипт системы один раз и заполняет иконки внутри ref после монтирования. */
+/** Модуль системы (один на страницу, повторный вызов ждёт ту же загрузку). src — свой адрес, например закреплённая версия. */
+export function loadAtomicRD(src = CDN) {
+  if (!mod || modSrc !== src) { modSrc = src; mod = import(/* @vite-ignore */ src); }
+  return mod;
+}
+
+/** Заполняет иконки внутри ref после монтирования. Модуль грузится в ручном режиме. */
 export function useAtomicRD(ref, src = CDN) {
   useEffect(() => {
     let off = false;
-    import(/* @vite-ignore */ src).then(m => { if (!off && ref?.current && m.fillIcons) m.fillIcons(ref.current); }).catch(() => {});
+    loadAtomicRD(src).then(m => { if (!off && ref?.current && m.fillIcons) m.fillIcons(ref.current); }).catch(() => {});
     return () => { off = true; };
   }, [ref, src]);
 }
+
+const call = (name) => (...args) => loadAtomicRD(modSrc || CDN).then(m => m[name](...args));
+/** Тост системы: showToast(text, { action, persistent, loading, duration, id }). Возвращает промис тоста. */
+export const showToast = call("showToast");
+export const hideToast = call("hideToast");
+/** Запрет прокрутки страницы под окном (счётчик: каждому lockScroll — свой unlockScroll). */
+export const lockScroll = call("lockScroll");
+export const unlockScroll = call("unlockScroll");
+/** Тема: "light" | "dark" | "system". */
+export const setTheme = call("setTheme");
 
 /** Иконка Lucide: `<span data-icon>`, SVG подставляет скрипт системы. */
 export function Icon({ name, className, ...rest }) {

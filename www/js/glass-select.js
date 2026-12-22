@@ -6,7 +6,7 @@ let open = null; // { sel, btn, menu }
 function label(sel) { return sel.selectedOptions[0]?.textContent || ""; }
 
 function enhance(sel) {
-  if (done.has(sel) || sel.multiple) return;
+  if (done.has(sel) || sel.multiple || sel.hasAttribute("data-ard-native")) return; // data-ard-native — системный список, без стеклянной кнопки
   done.add(sel);
   const btn = document.createElement("button");
   btn.type = "button";

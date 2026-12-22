@@ -82,3 +82,7 @@ test("виджеты", () => {
   assert.equal((r(h(Collapsible, { title: "3 подписки", items: [["a", "1"], ["b", "2"], ["c", "3"]] })).match(/ard-collapsible__item/g) || []).length, 1);
   assert.match(r(h(Swatches, { options: [["m", "var(--c-media)", "Оранжевый"]], value: "m", name: "c" })), /aria-label="Оранжевый" checked="" value="m"\/><span class="ard-swatches__swatch" style="--c:var\(--c-media\)">/);
 });
+test("ручной режим: обёртки модуля без автозапуска", async () => {
+  const m = await import("../src/index.js");
+  for (const n of ["loadAtomicRD", "showToast", "hideToast", "lockScroll", "unlockScroll", "setTheme"]) assert.equal(typeof m[n], "function", n);
+});
