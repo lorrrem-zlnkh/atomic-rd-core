@@ -13,7 +13,9 @@ export function startTooltips({ delay = 250, gap = 8 } = {}) {
   tip.setAttribute("aria-hidden", "true");              // то же слово уже в aria-label кнопки
   if (top) tip.popover = "manual";
   document.body.append(tip); root.classList.add("ard-tips");
-  const text = el => el.dataset.tip || el.getAttribute("aria-label") || "";
+  // Подпись — с большой буквы везде (11.12.2026); у открытого меню (aria-haspopup + aria-expanded) подсказки нет — она закрыла бы меню
+  const capital = s => s ? s[0].toLocaleUpperCase("ru") + s.slice(1) : s;
+  const text = el => el.matches?.('[aria-haspopup][aria-expanded="true"]') ? "" : capital((el.dataset.tip || el.getAttribute("aria-label") || "").trim());
   let target = null, timer = 0, watch = 0;
 
   const hide = () => {

@@ -1,4 +1,4 @@
-// Atomic RD 26.3.22.1 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
+// Atomic RD 26.4.8.1 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
 package ru.lorrrem.ard
 
 import androidx.compose.animation.core.CubicBezierEasing
@@ -52,7 +52,7 @@ object ArdTokens {
     val catTax = ArdColorPair(Color(0xFF7B5CE0), Color(0xFFA58CFF))
     val catReserve = ArdColorPair(Color(0xFF2FA88A), Color(0xFF4FC3A1))
     val catHome = ArdColorPair(Color(0xFFD98A2B), Color(0xFFD98A2B))
-    object Radius { val xs = 6.dp; val sm = 10.dp; val md = 14.dp; val lg = 20.dp; val xl = 28.dp; val full = 999.dp }
+    object Radius { val xs = 6.dp; val sm = 10.dp; val md = 14.dp; val lg = 20.dp; val xl = 28.dp; val full = 999.dp; val surface = 28.dp; val block = 20.dp; val row = 14.dp; val window = 26.dp }
     object Space { val sHalf = 2.dp; val s1 = 4.dp; val s2 = 8.dp; val s3 = 12.dp; val s4 = 16.dp; val s6 = 24.dp; val s8 = 32.dp }
     object Duration { const val short = 150; const val medium = 300; const val long = 500 }
     object Easing { val standard = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f); val decelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f); val accelerate = CubicBezierEasing(0.3f, 0.0f, 0.8f, 0.15f) }

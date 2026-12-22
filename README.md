@@ -4,7 +4,8 @@
 пакеты React, SwiftUI и Compose. Лицензия — MIT (`LICENSE`). Версия — в `VERSION`, у каждого выпуска тег `vГГ.С.Н.И`.
 
 Зеркало собирается автоматически из основного репозитория при каждом выпуске системы — правки сюда напрямую не
-принимаются, вопросы и предложения — через Issues. Закрытая часть (компоненты продуктов, сайты и лендинги, маскоты
+принимаются, вопросы и предложения — через Issues. С 22.12.2026 в ядре и стили разделов «Кабинет», CRM, «Финансы», «Медиа и соцсети», «Сервисы», «Данные и доступ».
+Закрытая часть (чаты и звонки, сайты и лендинги, Fima Space, Альфред, маскоты
 и логотипы) в зеркало не входит, и пользоваться ею без разрешения нельзя.
 
 ## Подключение
@@ -12,9 +13,9 @@
 **Веб, по ссылке** — закреплённая версия с CDN jsDelivr (берёт файлы из этого репозитория по тегу):
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lorrrem-zlnkh/atomic-rd-core@v26.4.5.0/dist/atomic-rd.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lorrrem-zlnkh/atomic-rd-core@v26.5.4.1/dist/atomic-rd.css">
 <script type="module">
-  import { fillIcons } from "https://cdn.jsdelivr.net/gh/lorrrem-zlnkh/atomic-rd-core@v26.4.5.0/dist/atomic-rd.mjs";
+  import { fillIcons } from "https://cdn.jsdelivr.net/gh/lorrrem-zlnkh/atomic-rd-core@v26.5.4.1/dist/atomic-rd.mjs";
   fillIcons();
 </script>
 ```
@@ -22,7 +23,7 @@
 **npm, из GitHub** — тот же пакет и обёртки React:
 
 ```sh
-npm install "github:lorrrem-zlnkh/atomic-rd-core#v26.4.5.0"
+npm install "github:lorrrem-zlnkh/atomic-rd-core#v26.5.4.1"
 ```
 
 ```js

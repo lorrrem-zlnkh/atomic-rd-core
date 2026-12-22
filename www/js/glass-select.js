@@ -137,3 +137,27 @@ export function startGlassSelects() {
     else if (e.key === "Tab") close();
   }, true);
 }
+
+/* ---------- Затухание длинного значения в поле-выпадающем (11.12.2026) ----------
+   Текст не умещается — data-clip (маска в ard.css гасит хвост перед стрелкой) и полный текст в data-tip кнопки.
+   Свой data-tip кнопки не трогается: помечаем, что подпись поставили мы (data-clip-tip). Поле поиска не трогаем — там крестик очистки. */
+let ardClipFade;
+export function startClipFade(root = document, selector = ".gsel > span, .ard-prop__value > span, [data-fade-clip] > span") {
+  if (ardClipFade) return ardClipFade;
+  const check = (el) => {
+    if (!el.isConnected || el.closest(".search")) return;
+    const over = el.scrollWidth > el.clientWidth + 1, host = el.closest("button, [role='button'], .ard-prop__value") || el.parentElement;
+    el.toggleAttribute("data-clip", over);
+    if (!host) return;
+    if (over && (!host.dataset.tip || host.hasAttribute("data-clip-tip"))) { host.dataset.tip = el.textContent.trim(); host.setAttribute("data-clip-tip", ""); }
+    else if (!over && host.hasAttribute("data-clip-tip")) { delete host.dataset.tip; host.removeAttribute("data-clip-tip"); }
+  };
+  const sizes = new ResizeObserver((list) => list.forEach((e) => check(e.target))), seen = new WeakSet();
+  const texts = new MutationObserver((ms) => ms.forEach((m) => { const el = m.target.nodeType === 1 ? m.target : m.target.parentElement; const t = el?.closest?.(selector.split(",").map((x) => x.trim()).join(",")); if (t) check(t); }));
+  const add = (el) => { if (seen.has(el)) return; seen.add(el); sizes.observe(el); texts.observe(el, { characterData: true, childList: true, subtree: true }); check(el); };
+  const scan = (n) => { if (n.nodeType !== 1) return; if (n.matches(selector)) add(n); n.querySelectorAll(selector).forEach(add); };
+  scan(root.body || root);
+  const mo = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(scan)));
+  mo.observe(root.body || root, { childList: true, subtree: true });
+  return ardClipFade = { destroy() { mo.disconnect(); sizes.disconnect(); texts.disconnect(); ardClipFade = undefined; } };
+}

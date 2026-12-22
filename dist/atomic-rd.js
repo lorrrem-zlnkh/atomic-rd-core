@@ -1,4 +1,4 @@
-// Atomic RD 26.4.5.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.5.4.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
 export const I = {
   overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
@@ -138,7 +138,7 @@ const liquidNode = (name, attrs, ...kids) => { const n = document.createElementN
 let liquidHost = null, liquidUid = 0;
 const liquidKnown = new Map();   // поверхность → { key, filter, near, own }: own — .ard-liquid, иначе плавающая поверхность системы
 // Под этими поверхностями ходит страница, и изгиб на них виден. Стекло в потоке лежит на ровном фоне: гнуть там нечего, а фильтр стоит денег
-const LIQUID_FLOAT = ".glass, .ard-section-nav, .ard-navbar, .ard-bottombar, .ard-rail, .ard-appbar--glass, .ard-appbar--scrolled, .ard-menu, .ard-popover, .gsel-menu, .sheet, .dialog, .ard-sidesheet, .ard-hovercard__card, .ard-rich-tooltip, .ard-command, .ard-combobox__listbox, .ard-searchbar__view, .ard-navmenu__panel, .ard-toaster__toast, .ard-fab, .ard-navdrawer";
+const LIQUID_FLOAT = ".glass, .ard-section-nav, .ard-navbar, .ard-bottombar, .ard-rail, .ard-appbar--glass, .ard-appbar--scrolled, .ard-menu, .ard-popover, .gsel-menu, .sheet, .dialog, .ard-sidesheet, .ard-hovercard__card, .ard-rich-tooltip, .ard-command, .ard-combobox__listbox, .ard-searchbar__view, .ard-navmenu__panel, .ard-toaster__toast, .ard-fab, .ard-navdrawer, .ard-fin-tabbar, .ard-acc-tabbar, .ard-media-tabbar, .ard-svc-tabbar";
 const liquidFloats = el => { const p = getComputedStyle(el).position; return p === "fixed" || p === "absolute" || p === "sticky" || !!el.closest(".ard-backdrop, .ard-bottombar-row, [data-glass-scene]"); };
 const liquidFlat = () => { const h = document.documentElement, l = h.dataset.glass; return h.classList.contains("glass-none") || h.classList.contains("glass-nav") || l === "none" || l === "nav"; };
 
@@ -408,6 +408,30 @@ export function startGlassSelects() {
   }, true);
 }
 
+/* ---------- Затухание длинного значения в поле-выпадающем (11.12.2026) ----------
+   Текст не умещается — data-clip (маска в ard.css гасит хвост перед стрелкой) и полный текст в data-tip кнопки.
+   Свой data-tip кнопки не трогается: помечаем, что подпись поставили мы (data-clip-tip). Поле поиска не трогаем — там крестик очистки. */
+let ardClipFade;
+export function startClipFade(root = document, selector = ".gsel > span, .ard-prop__value > span, [data-fade-clip] > span") {
+  if (ardClipFade) return ardClipFade;
+  const check = (el) => {
+    if (!el.isConnected || el.closest(".search")) return;
+    const over = el.scrollWidth > el.clientWidth + 1, host = el.closest("button, [role='button'], .ard-prop__value") || el.parentElement;
+    el.toggleAttribute("data-clip", over);
+    if (!host) return;
+    if (over && (!host.dataset.tip || host.hasAttribute("data-clip-tip"))) { host.dataset.tip = el.textContent.trim(); host.setAttribute("data-clip-tip", ""); }
+    else if (!over && host.hasAttribute("data-clip-tip")) { delete host.dataset.tip; host.removeAttribute("data-clip-tip"); }
+  };
+  const sizes = new ResizeObserver((list) => list.forEach((e) => check(e.target))), seen = new WeakSet();
+  const texts = new MutationObserver((ms) => ms.forEach((m) => { const el = m.target.nodeType === 1 ? m.target : m.target.parentElement; const t = el?.closest?.(selector.split(",").map((x) => x.trim()).join(",")); if (t) check(t); }));
+  const add = (el) => { if (seen.has(el)) return; seen.add(el); sizes.observe(el); texts.observe(el, { characterData: true, childList: true, subtree: true }); check(el); };
+  const scan = (n) => { if (n.nodeType !== 1) return; if (n.matches(selector)) add(n); n.querySelectorAll(selector).forEach(add); };
+  scan(root.body || root);
+  const mo = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(scan)));
+  mo.observe(root.body || root, { childList: true, subtree: true });
+  return ardClipFade = { destroy() { mo.disconnect(); sizes.disconnect(); texts.disconnect(); ardClipFade = undefined; } };
+}
+
 // Atomic RD — «контент не обрывается»: всё, что не влезло или уходит под край, растворяется.
 // Однострочный текст, который длиннее места, получает класс .is-clipped (маска к правому краю);
 // слайдеры и табы — --fl/--fr (растворяется только та сторона, где ещё есть что листать);
@@ -452,7 +476,7 @@ const SLIDERS_AND_TABS = [
 
 // Стеклянные шапки экранов: волосок снизу появляется, когда под шапку что-то ушло
 const HEADS = ".ard-fin-top, .ard-svc-top, .ard-media-top, .ard-crm-stage__head";
-const AREAS = ".ard-fade-y, .sheet-body";
+const AREAS = ".ard-fade-y, .sheet-body, .ard-ws-pick__scroll";
 const BUTTON = "button, .btn, .icon-btn, [role=button]";
 const areaObservers = new WeakMap();
 const LAYERS = ".ard-edge-fade--top, .ard-edge-fade--bottom, .ard-fade-top, .ard-fade-bottom";
@@ -1452,7 +1476,9 @@ export function startTooltips({ delay = 250, gap = 8 } = {}) {
   tip.setAttribute("aria-hidden", "true");              // то же слово уже в aria-label кнопки
   if (top) tip.popover = "manual";
   document.body.append(tip); root.classList.add("ard-tips");
-  const text = el => el.dataset.tip || el.getAttribute("aria-label") || "";
+  // Подпись — с большой буквы везде (11.12.2026); у открытого меню (aria-haspopup + aria-expanded) подсказки нет — она закрыла бы меню
+  const capital = s => s ? s[0].toLocaleUpperCase("ru") + s.slice(1) : s;
+  const text = el => el.matches?.('[aria-haspopup][aria-expanded="true"]') ? "" : capital((el.dataset.tip || el.getAttribute("aria-label") || "").trim());
   let target = null, timer = 0, watch = 0;
 
   const hide = () => {
@@ -1515,6 +1541,71 @@ export function startTooltips({ delay = 250, gap = 8 } = {}) {
     hide,
     destroy() { hide(); [...lifted].forEach(drop); off.abort(); tip.remove(); root.classList.remove("ard-tips"); ardTooltips = undefined; },
   };
+}
+
+/* ======================= Фантом перетаскивания: стекло ======================= */
+// Снимок браузера (setDragImage) стекло не переносит — он плоский. Поэтому снимок прячем прозрачной картинкой 1×1
+// и ведём за курсором свою копию элемента в .ard-drag-ghost (стекло системы). Из Fima Space (ui/sort.tsx glassGhost), 10.12.2026.
+//   el.addEventListener("dragstart", (e) => AtomicRD.dragGhost(e));      // или dragGhost(e, другойЭлемент)
+// Копия завёрнута в пустые обёртки с классами всех предков (display: contents) — правила вида «.nav .tree .row» продолжают действовать.
+let ardGhost = null, ardGhostOff = null;
+const ARD_BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+let ardBlankImg = null;
+export function dragGhost(e, el = e.currentTarget || e.target) {
+  stopDragGhost();
+  if (!(el instanceof Element) || !e.dataTransfer) return stopDragGhost;
+  const box = el.getBoundingClientRect(), dx = e.clientX - box.left, dy = e.clientY - box.top;
+  const copy = el.cloneNode(true); copy.removeAttribute("id"); copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+  let inner = copy;
+  for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+    if (!a.className || typeof a.className !== "string") continue;
+    const w = document.createElement("div"); w.className = a.className; w.style.setProperty("display", "contents", "important"); w.append(inner); inner = w;
+  }
+  const g = document.createElement("div");
+  g.className = "ard-drag-ghost"; g.setAttribute("aria-hidden", "true"); g.style.width = `${box.width}px`;
+  g.style.setProperty("--ard-r-in", getComputedStyle(el).borderTopLeftRadius || "0px");   // фантом = радиус элемента + поле
+  g.append(inner); document.body.append(g); ardGhost = g;
+  ardBlankImg ??= Object.assign(new Image(), { src: ARD_BLANK });
+  try { e.dataTransfer.setDragImage(ardBlankImg, 0, 0); } catch {}
+  const pad = parseFloat(getComputedStyle(g).paddingLeft) || 0;
+  const move = (ev) => { if (ev.clientX || ev.clientY) g.style.transform = `translate(${ev.clientX - dx - pad}px, ${ev.clientY - dy - pad}px)`; };
+  move(e);
+  const off = new AbortController(), o = { capture: true, signal: off.signal };
+  window.addEventListener("dragover", move, o); window.addEventListener("drag", move, o);
+  window.addEventListener("dragend", stopDragGhost, o); window.addEventListener("drop", stopDragGhost, o);
+  ardGhostOff = off;
+  return stopDragGhost;
+}
+export function stopDragGhost() { ardGhostOff?.abort(); ardGhostOff = null; ardGhost?.remove(); ardGhost = null; }
+
+/* ======================= Шапка окна — стекло ======================= */
+// .sheet.ard-sheet--glass-head: шапка лежит поверх тела. Высота шапки заранее неизвестна (заголовок переносится) — её пишет ResizeObserver
+// в --ard-sheet-head-h; тело прокручено больше чем на 1 px — data-scrolled на окне, шапка становится стеклом (как .ard-appbar--scrolled). 11.12.2026.
+let ardSheetHeads;
+export function startSheetHeads(root = document) {
+  if (ardSheetHeads) return ardSheetHeads;
+  const seen = new WeakSet(), sizes = new ResizeObserver((list) => { for (const e of list) e.target.parentElement?.style.setProperty("--ard-sheet-head-h", `${Math.ceil(e.target.offsetHeight)}px`); });
+  const add = (sheet) => { const head = sheet.querySelector(":scope > .sheet-head"); if (!head || seen.has(head)) return; seen.add(head); sizes.observe(head); };
+  const scan = (n) => { if (n.nodeType !== 1) return; if (n.matches(".ard-sheet--glass-head")) add(n); n.querySelectorAll?.(".ard-sheet--glass-head").forEach(add); };
+  scan(root.body || root);
+  const mo = new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach(scan); });
+  mo.observe(root.body || root, { childList: true, subtree: true });
+  const onScroll = (e) => { const t = e.target; if (!(t instanceof Element)) return; const sheet = t.closest(".ard-sheet--glass-head"); if (!sheet || t === sheet.querySelector(":scope > .sheet-head")) return; sheet.toggleAttribute("data-scrolled", t.scrollTop > 1); };
+  document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  return ardSheetHeads = { destroy() { mo.disconnect(); sizes.disconnect(); document.removeEventListener("scroll", onScroll, { capture: true }); ardSheetHeads = undefined; } };
+}
+
+/* ======================= Поле поиска малого размера ======================= */
+// .ard-search-sm: Esc в поле — очистить (если пусто — отпустить фокус), крестик .ard-search-sm__clear — очистить и вернуть фокус.
+// После очистки — событие input на поле, чтобы фильтр продукта пересчитался. Крестик прячет CSS, пока поле пустое. 16.12.2026.
+let ardSearchFields;
+export function startSearchFields(root = document) {
+  if (ardSearchFields) return ardSearchFields;
+  const clear = (input) => { input.value = ""; input.dispatchEvent(new Event("input", { bubbles: true })); input.focus(); };
+  const onKey = (e) => { const i = e.target.closest?.(".ard-search-sm__input"); if (!i || e.key !== "Escape") return; if (i.value) { e.preventDefault(); e.stopPropagation(); clear(i); } else i.blur(); };
+  const onClick = (e) => { const b = e.target.closest?.(".ard-search-sm__clear"); if (!b) return; const i = b.closest(".ard-search-sm")?.querySelector(".ard-search-sm__input"); if (i) { e.preventDefault(); clear(i); } };
+  root.addEventListener("keydown", onKey, true); root.addEventListener("click", onClick);
+  return ardSearchFields = { destroy() { root.removeEventListener("keydown", onKey, true); root.removeEventListener("click", onClick); ardSearchFields = undefined; } };
 }
 
 /* ======================= Приложение на компьютере ======================= */
@@ -1588,7 +1679,7 @@ export async function fillIcons(root = document) {
 export function setTheme(v) {
   v === "system" ? delete document.documentElement.dataset.theme : (document.documentElement.dataset.theme = v);
 }
-export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); }
+export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); }
 // Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
-globalThis.AtomicRD = { startPageScrollbar, startTooltips, startRefresh, startMacWindow, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startAdaptiveCalendars };
+globalThis.AtomicRD = { startPageScrollbar, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startAdaptiveCalendars };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

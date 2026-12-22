@@ -42,7 +42,7 @@ const SLIDERS_AND_TABS = [
 
 // Стеклянные шапки экранов: волосок снизу появляется, когда под шапку что-то ушло
 const HEADS = ".ard-fin-top, .ard-svc-top, .ard-media-top, .ard-crm-stage__head";
-const AREAS = ".ard-fade-y, .sheet-body";
+const AREAS = ".ard-fade-y, .sheet-body, .ard-ws-pick__scroll";
 const BUTTON = "button, .btn, .icon-btn, [role=button]";
 const areaObservers = new WeakMap();
 const LAYERS = ".ard-edge-fade--top, .ard-edge-fade--bottom, .ard-fade-top, .ard-fade-bottom";

@@ -1,0 +1,502 @@
+/* Atomic RD — CRM: воронка сделок, карточка сделки, клиенты, задачи, сводка продаж.
+   Подключается после styles.css, ard.css, ard-more.css и ard-chat.css. Только токены. БЭМ: ard-crm-*.
+   Переиспользует .ard-datatable, .ard-chip, .ard-segmented, .ard-sidesheet, .ard-chart, .ard-progress, .ard-fsearch,
+   а на телефоне — рамку .ds-phone, шапку .ard-chat-bar, круглые .ard-chat-round и аватары .ard-chat-avatar из ard-chat.css.
+   Стекло — у хрома и оверлеев (панели, колонки доски, боковая панель, панель действий). Карточки сделок и строки — сплошные. */
+
+/* ---------- Токены раздела ---------- */
+:root {
+  --ard-crm-col: 248px;                                  /* ширина колонки доски */
+  --ard-crm-card: var(--card);                           /* карточка сделки — сплошная */
+  --ard-crm-col-bg: color-mix(in srgb, var(--ink) 4%, transparent);
+  --ard-crm-overdue: var(--warn);
+  --ard-crm-today: var(--accent);
+  --ard-crm-won: var(--ok);
+  --ard-crm-chevron: 12px;                               /* глубина выреза шеврона */
+  --ard-crm-good: var(--ok);
+  --ard-crm-bad: var(--warn);
+}
+
+/* ---------- Витрина: окно десктопа 1040×660, уменьшается целиком на узком экране ---------- */
+.ds-crm-fit { container: ds-crm / inline-size; width: 100%; min-width: 0; }
+.ds-crm-desktop {
+  position: relative; isolation: isolate; display: flex; flex-direction: column;
+  width: 1040px; height: 660px; margin: 0 auto; border-radius: 20px; overflow: hidden;
+  background: var(--bg); color: var(--ink); font-family: var(--ard-font, var(--mono)); font-size: 14px; line-height: 20px; text-align: left;
+  box-shadow: 0 0 0 1px var(--line), 0 0 0 6px color-mix(in srgb, var(--ink) 5%, transparent), var(--glass-shadow);
+}
+.ds-crm-desktop::before {
+  content: none;
+}
+/* Уменьшение ступенями: масштаб не больше ширины контейнера / 1040 — страница вбок не едет */
+@container ds-crm (max-width: 1039.98px) { .ds-crm-desktop { zoom: .9; } }
+@container ds-crm (max-width: 935.98px) { .ds-crm-desktop { zoom: .8; } }
+@container ds-crm (max-width: 831.98px) { .ds-crm-desktop { zoom: .7; } }
+@container ds-crm (max-width: 727.98px) { .ds-crm-desktop { zoom: .6; } }
+@container ds-crm (max-width: 623.98px) { .ds-crm-desktop { zoom: .5; } }
+@container ds-crm (max-width: 519.98px) { .ds-crm-desktop { zoom: .42; } }
+@container ds-crm (max-width: 436.98px) { .ds-crm-desktop { zoom: .35; } }
+@container ds-crm (max-width: 363.98px) { .ds-crm-desktop { zoom: .3; } }
+@container ds-crm (max-width: 311.98px) { .ds-crm-desktop { zoom: .28; } }
+@container ds-crm (max-width: 291.18px) { .ds-crm-desktop { zoom: .25; } }
+@container ds-crm (max-width: 259.98px) { .ds-crm-desktop { zoom: .22; } }
+.ds-crm-desktop__bar { flex: none; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-bottom: 1px solid var(--ard-hairline);
+  background: var(--glass); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); }
+.ds-crm-desktop__bar i { width: 11px; height: 11px; border-radius: 50%; corner-shape: round; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.ds-crm-desktop__bar span { flex: 1; margin-right: 40px; text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); }
+.ds-crm-desktop__body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ds-crm-desktop__body--scroll { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* Боковая панель живёт внутри окна, а не поверх страницы витрины */
+.ds-crm-desktop .ard-sidesheet { position: absolute; top: 12px; right: 12px; bottom: 12px; left: auto; width: 340px; max-height: none; border-radius: 24px; }
+
+/* Общее: иконки, кнопки, скрытые подписи */
+:where(.ds-crm-desktop, .ard-crm-profile, .ard-crm-reminder, .ard-crm-steps, .ard-crm-dash, .ds-phone) :is([class^="ard-crm"], [class*=" ard-crm"]) svg {
+  width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:is([class^="ard-crm"], [class*=" ard-crm"]) :is(h3, h4, p, dl, dd, ol, ul) { margin: 0; }
+:is([class^="ard-crm"], [class*=" ard-crm"]) :is(ol, ul) { list-style: none; padding: 0; }
+.ard-crm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+.ard-crm-person-inline { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.ard-crm-person-inline .ard-chat-avatar { --size: 24px; }
+
+/* ---------- Шапка экрана ---------- */
+.ard-crm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 16px 20px 12px; }
+.ard-crm-toolbar__head { display: grid; gap: 2px; margin-right: auto; min-width: 0; }
+.ard-crm-toolbar__title { font: var(--ard-title); font-size: 20px; line-height: 26px; font-weight: 800; }
+.ard-crm-toolbar__total { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ard-crm-toolbar .ard-chip-set { flex-wrap: nowrap; }
+
+/* ---------- Метки и даты ---------- */
+.ard-crm-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--ard-r-xs); font-size: 11px; font-weight: 700; white-space: nowrap;
+  background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--subtle); }
+.ard-crm-tag--customer { background: var(--accent-band); color: var(--ink); }
+.ard-crm-tag--lead { background: color-mix(in srgb, var(--c-tel) 14%, transparent); color: var(--ink); }
+.ard-crm-tag--partner { background: color-mix(in srgb, var(--c-tax) 16%, transparent); color: var(--ink); }
+.ard-crm-due { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: var(--ard-r-full); corner-shape: round; font-size: 12px; font-weight: 600; white-space: nowrap;
+  background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--subtle); font-variant-numeric: tabular-nums; }
+.ard-crm-due svg { width: 13px; height: 13px; }
+.ard-crm-due--overdue { background: var(--warn-bg); color: var(--ard-crm-overdue); }
+.ard-crm-due--today { background: var(--ard-crm-today); color: var(--on-accent); }
+.ard-crm-due--closed { background: none; padding: 0; color: var(--muted); }
+
+/* ---------- 1. Доска ---------- */
+.ard-crm-pipeline { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ard-crm-board { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: var(--ard-crm-col); gap: 12px; align-items: stretch;
+  padding: 4px 20px 12px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.ard-crm-board__hint { display: flex; align-items: center; gap: 8px; padding: 0 20px 12px; font-size: 12px; color: var(--muted); }
+.ard-crm-stage { --stage: var(--muted); display: flex; flex-direction: column; min-height: 0; border-radius: var(--ard-r-surface); scroll-snap-align: start;
+  background: var(--ard-crm-col-bg); border: 1px solid var(--glass-card-border); transition: background var(--ard-dur-short), box-shadow var(--ard-dur-short); }
+.ard-crm-stage--over { background: color-mix(in srgb, var(--stage) 12%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--stage) 60%, transparent); }
+/* Шапка этапа — стекло: карточки уходят под неё и размываются (Денис 04.12.2026). Высота 65 — две строки 22 и 20, поля и линия этапа */
+.ard-crm-stage__head { position: relative; z-index: 2; flex: none; height: 69px; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 12px 12px 10px;
+  border-bottom: 3px solid var(--stage); border-radius: var(--ard-r-surface) var(--ard-r-surface) 0 0;
+  background: color-mix(in srgb, color-mix(in srgb, var(--ink) 4%, var(--bg)) 62%, transparent); -webkit-backdrop-filter: var(--nav-blur); backdrop-filter: var(--nav-blur); }
+html:is(.glass-nav, [data-glass="nav"]) .ard-crm-stage__head { -webkit-backdrop-filter: var(--nav-blur) !important; backdrop-filter: var(--nav-blur) !important; }
+html:is(.glass-none, [data-glass="none"]) .ard-crm-stage__head { background: color-mix(in srgb, var(--ink) 4%, var(--bg)); }
+.ard-crm-stage__title { font-size: 14px; line-height: 18px; font-weight: 800; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.ard-crm-stage__count { display: inline-grid; place-items: center; min-width: 24px; height: 22px; padding: 0 6px; border-radius: var(--ard-r-full); corner-shape: round; font-size: 12px; font-weight: 800;
+  background: var(--ink); color: var(--bg); font-variant-numeric: tabular-nums; }
+.ard-crm-stage__sum { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ard-crm-stage__p { justify-self: end; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ard-crm-stage__list { flex: 1; min-height: 60px; display: flex; flex-direction: column; gap: 8px; margin-top: -69px; padding: 79px 10px 10px; scroll-padding-top: 79px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ard-crm-stage__list::-webkit-scrollbar { display: none; }
+.ard-crm-stage--won, .ard-crm-stage--lost { background: color-mix(in srgb, var(--ink) 2%, transparent); }
+.ard-crm-stage--lost .ard-crm-deal { opacity: .72; }
+.ard-crm-stage--won .ard-crm-deal__amount { color: var(--ard-crm-won); }
+
+.ard-crm-deal { position: relative; display: grid; gap: 6px; padding: 12px; border-radius: var(--ard-r-block); background: var(--ard-crm-card); border: 1px solid var(--line-soft);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent); cursor: grab; outline: none;
+  transition: box-shadow var(--ard-dur-short) var(--ard-ease-standard), transform var(--ard-dur-short) var(--ard-ease-standard), opacity var(--ard-dur-short); }
+.ard-crm-deal[hidden] { display: none; }
+.ard-crm-deal:hover { box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 10%, transparent); }
+.ard-crm-deal:focus-visible { box-shadow: var(--ard-focus-ring); }
+.ard-crm-deal--overdue { box-shadow: inset 3px 0 0 var(--ard-crm-overdue), 0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent); }
+.ard-crm-deal--overdue:focus-visible { box-shadow: inset 3px 0 0 var(--ard-crm-overdue), var(--ard-focus-ring); }
+.ard-crm-deal--dragging { opacity: .4; transform: scale(.98); }
+.ard-crm-deal--moved { animation: ard-crm-moved .6s var(--ard-ease-standard); }
+@keyframes ard-crm-moved { from { box-shadow: 0 0 0 3px var(--accent); } }
+.ard-crm-deal__top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ard-crm-deal__company { flex: 1; min-width: 0; font-size: 12px; font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.ard-crm-deal__grip { display: inline-flex; color: var(--muted); opacity: 0; transition: opacity var(--ard-dur-short); }
+.ard-crm-deal:hover .ard-crm-deal__grip, .ard-crm-deal:focus-visible .ard-crm-deal__grip { opacity: 1; }
+.ard-crm-deal__title { font-size: 14px; line-height: 19px; font-weight: 700; }
+.ard-crm-deal__amount { font-size: 16px; line-height: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ard-crm-deal__tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.ard-crm-deal__foot { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; }
+.ard-crm-deal__step { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.ard-crm-deal__foot .ard-chat-avatar { --size: 26px; margin-left: auto; }
+.ard-crm-deal__move { display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -8px -6px -8px 0; border: 0; border-radius: 50%; corner-shape: round; background: none; color: var(--ink); cursor: pointer; }
+.ard-crm-deal__move:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.ard-crm-deal__move:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-crm-deal__move svg { width: 20px; height: 20px; }
+/* Место вставки при переносе */
+.ard-crm-drop { flex: none; height: 4px; margin: -2px 0; border-radius: 2px; background: var(--stage, var(--accent)); }
+
+/* Боковая панель сделки */
+.ard-crm-sheet__deal { font-size: 15px; line-height: 20px; font-weight: 700; }
+.ard-crm-sheet .kit-row .btn { flex: 1; }
+
+/* ---------- Телефон: общий экран ---------- */
+.ard-crm-mscreen { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ard-crm-mscreen__scroll { flex: 1; min-height: 0; display: grid; grid-auto-rows: max-content; align-content: start; gap: 12px; padding: 4px 16px 120px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ard-crm-mscreen__scroll::-webkit-scrollbar { display: none; }
+.ard-crm-mchips { flex: none; padding: 4px 16px 8px; }
+.ard-crm-mchips .ard-chip { gap: 6px; }
+.ard-crm-chipcount { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--ard-r-full); corner-shape: round; font-size: 11px; font-weight: 800;
+  background: color-mix(in srgb, currentColor 14%, transparent); font-variant-numeric: tabular-nums; }
+.ard-crm-mstage { --stage: var(--muted); display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 12px; padding: 12px 14px; border-radius: var(--ard-r-block);
+  background: var(--glass-card); border: 1px solid var(--glass-card-border); box-shadow: inset 4px 0 0 var(--stage), var(--glass-hl); }
+.ard-crm-mstage__name { font-size: 13px; font-weight: 700; color: var(--muted); }
+.ard-crm-mstage__sum { grid-row: span 2; font-size: 22px; line-height: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ard-crm-mstage__count { font-size: 12px; color: var(--muted); }
+.ard-crm-mlist { display: grid; gap: 8px; }
+.ard-crm-mlist .ard-crm-deal { cursor: default; }
+.ard-crm-fab { position: absolute; z-index: 4; right: 20px; bottom: 34px; }
+.ard-crm-fab svg { width: 24px; height: 24px; }
+
+/* ---------- 2. Этапы шевронами ---------- */
+/* min-height: прокручиваемый блок в сетке с фиксированной высотой иначе сжимается до нуля */
+.ard-crm-steps { list-style: none; margin: 0; display: flex; flex: none; gap: 6px; min-width: 0; min-height: max-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.ard-crm-steps::-webkit-scrollbar { display: none; }
+.ard-crm-steps__step { list-style: none; flex: 1 0 auto; min-width: 0; }
+.ard-crm-steps__step button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 40px; padding: 0 calc(var(--ard-crm-chevron) + 12px);
+  border: 0; font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer;
+  background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-soft);
+  clip-path: none; border-radius: var(--ard-r-full); corner-shape: round;
+  transition: background var(--ard-dur-short), color var(--ard-dur-short);
+}
+.ard-crm-steps__step:first-child button { clip-path: none; border-radius: var(--ard-r-full); corner-shape: round; padding-left: 14px; }
+.ard-crm-steps__step:last-child button { clip-path: none; border-radius: var(--ard-r-full); corner-shape: round; padding-right: 14px; }
+.ard-crm-steps__step button:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); }
+/* Фокус: обводка обрезалась бы по шеврону — подчёркивание внутри */
+.ard-crm-steps__step button:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--accent); }
+.ard-crm-steps__check { display: none; }
+.ard-crm-steps__step--done button { background: color-mix(in srgb, var(--accent) 28%, var(--card)); color: var(--ink); }
+.ard-crm-steps__step--done .ard-crm-steps__check { display: block; }
+.ard-crm-steps__step--current button { background: var(--ctl); color: var(--ctl-fg); }
+.ard-crm-steps__step--won button { background: var(--ard-crm-won); color: var(--bg); }
+.ard-crm-steps--compact .ard-crm-steps__step button { height: 32px; font-size: 12px; padding: 0 calc(var(--ard-crm-chevron) + 6px); }
+.ard-crm-steps--compact .ard-crm-steps__step:first-child button { padding-left: 10px; }
+.ard-crm-steps--compact .ard-crm-steps__step:last-child button { padding-right: 10px; }
+
+/* ---------- Поля, показатели, панели ---------- */
+.ard-crm-fields { display: grid; gap: 0; }
+.ard-crm-fields > div { display: grid; grid-template-columns: minmax(96px, 40%) minmax(0, 1fr); gap: 12px; align-items: center; min-height: 40px; padding: 6px 0; border-top: 1px solid var(--ard-hairline); }
+.ard-crm-fields > div:first-child { border-top: 0; }
+.ard-crm-fields dt { font-size: 12px; color: var(--muted); }
+.ard-crm-fields dd { min-width: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.ard-crm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.ard-crm-stats > div { display: grid; gap: 2px; align-content: start; padding: 10px 12px; border-radius: var(--ard-r-block); background: var(--glass-card); border: 1px solid var(--glass-card-border); box-shadow: var(--glass-hl); }
+.ard-crm-stats dt { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ard-crm-stats dd { min-width: 0; font-size: 14px; font-weight: 600; }
+.ard-crm-stats dd b { font-size: 20px; line-height: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ard-crm-panel { display: grid; gap: 8px; padding: 14px 16px; border-radius: var(--ard-r-surface); background: var(--ard-crm-card); border: 1px solid var(--line-soft); }
+.ard-crm-panel__title { font: var(--ard-label); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+
+/* ---------- 2. Экран сделки ---------- */
+.ard-crm-dealview { container: ard-crm-deal / inline-size; display: grid; gap: 16px; padding: 16px 20px 24px; }
+.ard-crm-dealview__head { display: grid; gap: 14px; }
+.ard-crm-back { display: inline-flex; align-items: center; gap: 4px; justify-self: start; font-size: 13px; font-weight: 700; color: var(--muted); text-decoration: none; border-radius: var(--ard-r-xs); }
+.ard-crm-back:hover { color: var(--ink); }
+.ard-crm-back:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-crm-dealview__title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+.ard-crm-logo { --cat: var(--muted); display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: var(--ard-r-block); font-weight: 800; font-size: 20px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cat) 62%, var(--bg)), var(--cat)); color: var(--bg); }
+.ard-crm-dealview__name { flex: 1 1 240px; min-width: 0; }
+.ard-crm-dealview__title { font-size: 20px; line-height: 26px; font-weight: 800; }
+.ard-crm-dealview__company { font-size: 13px; color: var(--muted); }
+.ard-crm-dealview__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ard-crm-dealview__actions .icon-btn { width: 36px; height: 36px; }
+.ard-crm-dealview__actions .icon-btn svg { width: 18px; height: 18px; }
+.ard-crm-dealview__grid { display: grid; gap: 16px; align-items: start; }
+@container ard-crm-deal (min-width: 720px) { .ard-crm-dealview__grid { grid-template-columns: minmax(0, 1fr) 300px; } }
+.ard-crm-dealview__main { display: grid; gap: 12px; min-width: 0; }
+.ard-crm-dealview__side { display: grid; gap: 12px; min-width: 0; }
+
+/* Композер */
+.ard-crm-composer { display: grid; gap: 10px; padding: 12px; border-radius: var(--ard-r-surface); background: var(--glass-card); border: 1px solid var(--glass-card-border); box-shadow: var(--glass-hl); }
+.ard-crm-composer .ard-segmented { justify-self: start; }
+.ard-crm-composer .ard-segmented__button { min-height: 36px; padding: 0 14px; font-size: 13px; }
+.ard-crm-composer__input { width: 100%; min-height: 64px; padding: 10px 12px; border: 1px solid var(--control-border); border-radius: var(--ard-r-block); resize: vertical;
+  background: var(--glass-field); color: var(--ink); font: inherit; font-size: 14px; line-height: 20px; box-sizing: border-box; }
+.ard-crm-composer__input:focus { outline: none; border-color: var(--control-border); box-shadow: var(--ard-focus-ring); }
+.ard-crm-composer__foot { display: flex; align-items: center; gap: 8px; }
+.ard-crm-composer__submit { margin-left: auto; }
+.ard-crm-composer__submit:disabled { opacity: var(--ard-disabled); cursor: not-allowed; filter: none; }
+.ard-crm-composer__due { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: var(--ard-r-full); corner-shape: round; background: var(--glass-field); border: 1px solid var(--control-border); font-size: 13px; }
+.ard-crm-composer__due[hidden] { display: none; }
+.ard-crm-composer__due input { border: 0; background: none; color: inherit; font: inherit; font-size: 13px; }
+
+/* Лента активности */
+.ard-crm-timeline { position: relative; display: grid; gap: 4px; }
+.ard-crm-timeline::before { content: ""; position: absolute; left: 17px; top: 36px; bottom: 16px; width: 2px; border-radius: 1px; background: var(--ard-hairline); }
+.ard-crm-timeline__day { padding: 8px 0 4px 48px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.ard-crm-event { --cat: var(--muted); position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; padding: 6px 0; }
+.ard-crm-event__icon { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; corner-shape: round;
+  background: color-mix(in srgb, var(--cat) 18%, var(--bg)); color: color-mix(in srgb, var(--cat) 70%, var(--ink)); box-shadow: 0 0 0 4px var(--bg); }
+.ard-crm-event__body { display: grid; gap: 2px; padding: 8px 12px 10px; border-radius: var(--ard-r-block); background: var(--ard-crm-card); border: 1px solid var(--line-soft); min-width: 0; }
+.ard-crm-event--stage .ard-crm-event__body { background: none; border-color: transparent; padding-block: 8px; }
+.ard-crm-event__title { font-size: 14px; line-height: 20px; font-weight: 700; }
+.ard-crm-event__text { font-size: 13px; line-height: 19px; color: var(--subtle); }
+.ard-crm-event__meta { font-size: 12px; color: var(--muted); }
+.ard-crm-event--new { animation: ard-crm-in var(--ard-dur-medium) var(--ard-ease-decelerate); }
+@keyframes ard-crm-in { from { opacity: 0; transform: translateY(-6px); } }
+
+/* Контакты сделки */
+.ard-crm-people { display: grid; }
+.ard-crm-person { display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid var(--ard-hairline); }
+.ard-crm-person:first-child { border-top: 0; }
+.ard-crm-person__main { flex: 1; min-width: 0; display: grid; }
+.ard-crm-person__name { font-size: 14px; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.ard-crm-person__role { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.ard-crm-person__act { width: 36px; height: 36px; flex: none; }
+.ard-crm-person__act svg { width: 16px; height: 16px; }
+
+/* Телефон: сделка и панель действий */
+.ard-crm-mdeal__head { display: flex; align-items: center; gap: 12px; }
+.ard-crm-mdeal .ard-crm-stats { grid-template-columns: 1fr 1fr; }
+.ard-crm-mdeal .ard-crm-timeline::before { left: 17px; }
+.ard-crm-actionbar { position: absolute; z-index: 5; left: 12px; right: 12px; bottom: 26px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 6px;
+  border-radius: var(--ard-r-surface); background: var(--glass); border: 1px solid var(--glass-card-border); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--glass-shadow), var(--glass-hl); }
+.ard-crm-actionbar__btn { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; border-radius: calc(var(--ard-r-surface) - 6px); font-size: 11px !important; font-weight: 700; color: var(--ink); }
+.ard-crm-actionbar__btn:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.ard-crm-actionbar__btn svg { width: 20px !important; height: 20px !important; }
+.ard-crm-actionbar__btn--main { background: var(--ctl); color: var(--ctl-fg); }
+.ard-crm-actionbar__btn--main:hover { background: var(--ctl); filter: brightness(1.12); }
+
+/* ---------- 3. Клиенты ---------- */
+.ard-crm-contacts { display: grid; align-items: start; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; padding: 16px 20px; }
+.ard-crm-views { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; min-width: 0; padding: 12px; border-radius: var(--ard-r-surface); background: var(--card); box-shadow: var(--glass-shadow); }
+.ard-crm-views .ard-crm-panel__title { padding: 4px 10px 8px; }
+.ard-crm-views__item, .ard-crm-views__add { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: max(0px, calc(var(--ard-r-surface) - 12px)); background: none;
+  color: var(--subtle); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.ard-crm-views__item span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.ard-crm-views__item:hover, .ard-crm-views__add:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
+.ard-crm-views__item[aria-current="true"] { background: var(--ctl); color: var(--ctl-fg); }
+.ard-crm-views__item:focus-visible, .ard-crm-views__add:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-crm-views__count { font-size: 12px; font-weight: 800; opacity: .7; font-variant-numeric: tabular-nums; }
+.ard-crm-views__add { margin-top: 8px; color: var(--muted); border: 1px dashed var(--line); }
+.ard-crm-table { max-width: none; min-height: 0; align-self: start; }
+.ard-crm-table .ard-datatable__toolbar .ard-input-group { flex: 1 1 180px; }
+.ard-crm-table .ard-table td, .ard-crm-table .ard-table th { padding-left: 10px; padding-right: 10px; }
+.ard-crm-table .ard-datatable__name { font-size: 13px; white-space: nowrap; }
+.ard-crm-sub { display: block; max-width: 180px; margin: 2px 0 0; text-align: left; overflow: hidden; text-overflow: clip; white-space: nowrap; font-size: 11px; line-height: 14px; color: var(--muted); }
+.ard-crm-table .ard-chat-avatar { --size: 24px; font-size: 9px; }
+.ard-crm-score { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.ard-crm-score__bar { position: relative; width: 48px; height: 6px; border-radius: var(--ard-r-full); corner-shape: round; background: var(--glass-field); overflow: hidden; box-shadow: inset 0 0 0 1px var(--ard-hairline); }
+.ard-crm-score__bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 1%); border-radius: inherit; background: var(--muted); }
+.ard-crm-score--hot .ard-crm-score__bar::after { background: var(--accent); }
+.ard-crm-score--warm .ard-crm-score__bar::after { background: var(--c-home); }
+.ard-crm-score--cold .ard-crm-score__bar::after { background: color-mix(in srgb, var(--muted) 70%, transparent); }
+.ard-crm-score__num { min-width: 2ch; font-size: 13px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Профиль клиента */
+.ard-crm-profile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; width: 100%; max-width: 420px; justify-self: center; padding: 20px; border-radius: var(--ard-r-surface); background: var(--ard-crm-card); border: 1px solid var(--line-soft); box-sizing: border-box; }
+.ard-crm-profile__head { display: flex; align-items: center; gap: 14px; }
+.ard-crm-profile__who { display: grid; gap: 4px; min-width: 0; }
+.ard-crm-profile__name { font-size: 20px; line-height: 26px; font-weight: 800; }
+.ard-crm-profile__role { font-size: 13px; line-height: 18px; color: var(--muted); }
+.ard-crm-profile__tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.ard-crm-profile__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ard-crm-profile__actions .btn { flex: 1 1 auto; padding: 0 10px; }   /* не входят в ряд на телефоне — переносятся: иконка и подпись не выходят за кнопку */
+.ard-crm-profile__score { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 14px; border-radius: var(--ard-r-block); background: var(--glass-field); border: 1px solid var(--glass-card-border); }
+.ard-crm-profile__score-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 700; }
+.ard-crm-profile__score .ard-crm-score { flex: 0 1 auto; min-width: 0; }
+.ard-crm-profile__score .ard-crm-score__bar { flex: 0 1 120px; width: 120px; min-width: 32px; height: 8px; border-radius: var(--ard-r-full); corner-shape: round; }
+.ard-crm-profile__score .ard-crm-score__num { font-size: 18px; }
+.ard-crm-profile__why { font-size: 12px; line-height: 17px; color: var(--muted); }
+.ard-crm-profile__deals { display: grid; gap: 6px; }
+.ard-crm-profile__last { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.ard-crm-minideals { display: grid; gap: 6px; }
+.ard-crm-minideal { --stage: var(--muted); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 8px 12px; border-radius: var(--ard-r-sm); box-shadow: inset 3px 0 0 var(--stage); background: color-mix(in srgb, var(--ink) 3%, transparent); }
+.ard-crm-minideal__name { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.ard-crm-minideal__stage { grid-row: 2; font-size: 12px; color: var(--muted); }
+.ard-crm-minideal__sum { grid-row: span 2; align-self: center; font-variant-numeric: tabular-nums; }
+
+/* Телефон: список клиентов */
+.ard-crm-mcontacts .ard-fsearch { max-width: none; }
+/* На телефоне список не прокручивается внутри карточки: прокручивается экран, пустоты под карточкой нет */
+.ard-crm-mcontacts .ard-fsearch__list { max-height: none; }
+
+/* ---------- 4. Задачи ---------- */
+.ard-crm-tasks { container: ard-crm-tasks / inline-size; display: grid; align-content: start; gap: 12px; }
+.ds-crm-desktop .ard-crm-tasks { padding: 0 20px 24px; }
+.ds-crm-desktop .ard-crm-tasks .ard-crm-toolbar { padding-inline: 0; }
+.ard-crm-tasks__kinds { min-width: 0; }
+.ard-crm-toolbar .ard-crm-tasks__kinds { flex: 0 1 auto; }
+.ard-crm-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.ard-crm-days__day { display: grid; justify-items: center; gap: 2px; min-height: 64px; padding: 8px 2px 6px; border: 1px solid var(--glass-card-border); border-radius: var(--ard-r-block);
+  background: var(--glass-card); color: var(--ink); font: inherit; cursor: pointer; box-shadow: var(--glass-hl); }
+.ard-crm-days__day:hover { background: var(--glass-strong); }
+.ard-crm-days__day:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-crm-days__wd { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.ard-crm-days__num { font-size: 17px; line-height: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ard-crm-days__dots { display: flex; gap: 3px; height: 6px; }
+.ard-crm-days__dots i { width: 5px; height: 5px; border-radius: 50%; corner-shape: round; background: var(--muted); }
+.ard-crm-days__day--today { border-color: var(--ink); }
+.ard-crm-days__day[aria-pressed="true"] { background: var(--ctl); color: var(--ctl-fg); border-color: var(--ctl); }
+.ard-crm-days__day[aria-pressed="true"] .ard-crm-days__wd { color: inherit; opacity: .7; }
+.ard-crm-days__day[aria-pressed="true"] .ard-crm-days__dots i { background: var(--accent); }
+.ard-crm-tasks__groups { display: grid; gap: 16px; }
+@container ard-crm-tasks (min-width: 900px) { .ard-crm-tasks__groups { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .ard-crm-taskgroup--upcoming { grid-column: 2; grid-row: 1 / span 2; } }
+.ard-crm-taskgroup { display: grid; gap: 6px; }
+.ard-crm-taskgroup[hidden] { display: none; }
+.ard-crm-taskgroup__head { display: flex; align-items: center; gap: 8px; padding: 0 4px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.ard-crm-taskgroup--overdue .ard-crm-taskgroup__head { color: var(--ard-crm-overdue); }
+.ard-crm-taskgroup__count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--ard-r-full); corner-shape: round; font-size: 11px; letter-spacing: 0;
+  background: color-mix(in srgb, currentColor 14%, transparent); font-variant-numeric: tabular-nums; }
+.ard-crm-taskgroup__list { display: grid; border-radius: var(--ard-r-surface); background: var(--ard-crm-card); border: 1px solid var(--line-soft); overflow: hidden; }
+.ard-crm-task { display: grid; grid-template-columns: 44px 40px minmax(0, 1fr) auto 40px; align-items: center; gap: 4px 8px; min-height: 60px; padding: 4px 6px 4px 2px; border-top: 1px solid var(--line-soft); }
+.ard-crm-task:first-child { border-top: 0; }
+.ard-crm-task[hidden] { display: none; }
+.ard-crm-task__check { position: relative; display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+.ard-crm-task__check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ard-crm-task__box { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid var(--control-edge); color: transparent; transition: background var(--ard-dur-short), border-color var(--ard-dur-short); }
+.ard-crm-task__box svg { width: 12px; height: 12px; stroke-width: 3; }
+.ard-crm-task__check:hover .ard-crm-task__box { border-color: var(--ink); }
+.ard-crm-task__check input:focus-visible + .ard-crm-task__box { box-shadow: var(--ard-focus-ring); }
+.ard-crm-task__check input:checked + .ard-crm-task__box { background: var(--ctl); border-color: var(--ctl); color: var(--ctl-fg); }
+.ard-crm-task__kind { --cat: var(--muted); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; corner-shape: round; background: color-mix(in srgb, var(--cat) 16%, var(--bg)); color: color-mix(in srgb, var(--cat) 70%, var(--ink)); }
+.ard-crm-task__body { display: grid; min-width: 0; }
+.ard-crm-task__title { font-size: 14px; line-height: 19px; font-weight: 700; overflow: hidden; text-overflow: clip; white-space: nowrap; transition: color var(--ard-dur-short); }
+.ard-crm-task__deal { font-size: 12px; line-height: 16px; color: var(--muted); overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.ard-crm-task--done .ard-crm-task__title { color: var(--muted); text-decoration: line-through; }
+.ard-crm-task--done :is(.ard-crm-task__kind, .ard-crm-due, .ard-crm-task__remind) { opacity: .45; }
+.ard-crm-task__remind { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; corner-shape: round; background: none; color: var(--muted); cursor: pointer; }
+.ard-crm-task__remind:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
+.ard-crm-task__remind:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-crm-task__remind[aria-pressed="true"] { color: var(--plus); }
+.ard-crm-task__remind svg { width: 18px; height: 18px; }
+.ard-crm-task__remind[aria-pressed="true"] .ard-crm-task__bell--off, .ard-crm-task__remind:not([aria-pressed="true"]) .ard-crm-task__bell--on { display: none; }
+.ard-crm-tasks__empty { padding: 24px; text-align: center; font-size: 13px; color: var(--muted); }
+.ard-crm-tasks__empty[hidden] { display: none; }
+/* Узкий блок: срок уходит под название */
+@container ard-crm-tasks (max-width: 520px) {
+  .ard-crm-task { grid-template-columns: 44px 40px minmax(0, 1fr) 40px; }
+  .ard-crm-task .ard-crm-due { grid-column: 3; grid-row: 2; justify-self: start; margin: -2px 0 6px; }
+  .ard-crm-task__remind { grid-column: 4; grid-row: 1 / span 2; }
+  .ard-crm-task__check, .ard-crm-task__kind { grid-row: 1 / span 2; }
+}
+
+/* Напоминание */
+.ard-crm-reminder { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; width: 100%; max-width: 520px; justify-self: center; padding: 12px 12px 12px 14px; border-radius: var(--ard-r-surface); box-sizing: border-box;
+  background: var(--glass-strong); border: 1px solid var(--glass-card-border); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--glass-shadow), var(--glass-hl); }
+.ard-crm-reminder__icon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; corner-shape: round; background: var(--accent); color: var(--on-accent); }
+.ard-crm-reminder__icon svg { width: 20px !important; height: 20px !important; }
+.ard-crm-reminder__body { flex: 1 1 180px; display: grid; min-width: 0; }
+.ard-crm-reminder__when { font-size: 12px; color: var(--muted); }
+.ard-crm-reminder__title { font-size: 14px; line-height: 19px; }
+.ard-crm-reminder__actions { display: flex; gap: 8px; margin-left: auto; }
+.ard-crm-reminder--snoozed { opacity: .55; }
+
+/* ---------- 5. Сводка ---------- */
+.ard-crm-dash { container: ard-crm-dash / inline-size; display: grid; align-content: start; gap: 12px; }
+.ds-crm-desktop .ard-crm-dash { padding: 0 20px 24px; }
+.ds-crm-desktop .ard-crm-dash .ard-crm-toolbar { padding-inline: 0; }
+.ard-crm-dash__period { justify-self: start; }
+.ard-crm-dash__period .ard-segmented__button { min-height: 36px; font-size: 13px; }
+.ard-crm-dash__kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@container ard-crm-dash (min-width: 720px) { .ard-crm-dash__kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ard-crm-dash__kpis--demo { width: 100%; max-width: 520px; justify-self: center; }
+.ard-crm-kpi { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; padding: 14px; border-radius: var(--ard-r-surface); min-width: 0;
+  background: var(--glass-card); border: 1px solid var(--glass-card-border); box-shadow: 0 0 0 .5px var(--glass-contour), 0 0 0 2px transparent, var(--glass-hl); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.ard-crm-kpi svg { width: 18px; height: 18px; flex: none; }
+.ard-crm-task__kind svg { width: 22px; height: 22px; }
+.ard-crm-kpi__icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: calc(var(--ard-r-surface) - 13px); background: var(--glass-field); color: var(--ink); }
+.ard-crm-kpi__label { font-size: 12px; line-height: 16px; font-weight: 700; color: var(--muted); }
+.ard-crm-kpi__value { grid-column: 1 / -1; font-size: 24px; line-height: 30px; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: center; }
+.ard-crm-kpi__delta { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 700; min-width: 0; }
+.ard-crm-kpi__delta-text { white-space: normal; overflow-wrap: anywhere; text-align: center; }
+.ard-crm-kpi__delta--good { color: var(--ard-crm-good); }
+.ard-crm-kpi__delta--bad { color: var(--ard-crm-bad); }
+.ard-crm-kpi__delta--up .ard-crm-kpi__arrow--down, .ard-crm-kpi__delta--down .ard-crm-kpi__arrow--up { display: none; }
+.ard-crm-dash__grid { display: grid; gap: 12px; align-items: stretch; }
+@container ard-crm-dash (min-width: 720px) { .ard-crm-dash__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ard-crm-card { display: grid; align-content: start; gap: 12px; padding: 16px 18px; border-radius: var(--ard-r-surface); min-width: 0;
+  background: var(--glass-card); border: 1px solid var(--glass-card-border); box-shadow: 0 0 0 .5px var(--glass-contour), 0 0 0 2px transparent, var(--glass-hl); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.ard-crm-card__title { font: var(--ard-label); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.ard-crm-card__foot { font-size: 12px; color: var(--muted); }
+.ard-crm-dash .ard-chart { max-width: none; margin: 0; }
+.ard-crm-dash .ard-chart__bars { height: 150px; }
+
+/* Воронка */
+.ard-crm-funnel__list { display: grid; gap: 6px; }
+.ard-crm-funnel__row { --stage: var(--muted); display: grid; grid-template-columns: 104px minmax(0, 1fr) 44px; align-items: center; gap: 10px; }
+.ard-crm-funnel__name { font-size: 12px; font-weight: 700; color: var(--subtle); overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.ard-crm-funnel__track { display: flex; justify-content: center; }
+.ard-crm-funnel__bar { display: grid; place-items: center; width: calc(var(--w) * 1%); min-width: 36px; height: 28px; border-radius: var(--ard-r-sm); background: var(--stage);
+  color: var(--bg); font-size: 12px; font-variant-numeric: tabular-nums; transition: width var(--ard-dur-long) var(--ard-ease-emphasized); }
+.ard-crm-funnel__conv { font-size: 12px; font-weight: 700; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* План */
+.ard-crm-plan__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ard-crm-plan__goal { font-size: 22px; line-height: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ard-crm-plan__track { position: relative; height: 14px; border-radius: var(--ard-r-full); corner-shape: round; background: var(--glass-field); box-shadow: inset 0 0 0 1px var(--ard-hairline); }
+.ard-crm-plan__fact, .ard-crm-plan__forecast { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
+.ard-crm-plan__forecast { width: calc(var(--forecast) * 1%); background: repeating-linear-gradient(-45deg, var(--accent-band) 0 6px, color-mix(in srgb, var(--accent) 55%, transparent) 6px 9px); }
+.ard-crm-plan__fact { width: calc(var(--fact) * 1%); background: var(--accent); }
+.ard-crm-plan__mark { position: absolute; right: 0; top: -5px; bottom: -5px; width: 3px; border-radius: 2px; background: var(--ink); }
+.ard-crm-plan__legend { display: grid; gap: 6px; }
+.ard-crm-plan__key { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--subtle); }
+.ard-crm-plan__key::before { content: ""; width: 12px; height: 12px; flex: none; border-radius: 3px; background: var(--accent); }
+.ard-crm-plan__key--forecast::before { background: repeating-linear-gradient(-45deg, var(--accent-band) 0 3px, color-mix(in srgb, var(--accent) 55%, transparent) 3px 5px); }
+.ard-crm-plan__key--gap::before { background: var(--glass-field); box-shadow: inset 0 0 0 1px var(--ard-hairline); }
+.ard-crm-plan__key b { margin-left: auto; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* Рейтинг менеджеров */
+.ard-crm-leaders__list { display: grid; }
+.ard-crm-leaders__row { display: grid; grid-template-columns: 24px 36px minmax(0, 1fr) auto; grid-template-areas: "rank av who sum" "rank av plan plan"; align-items: center; gap: 2px 10px; padding: 8px 0; border-top: 1px solid var(--ard-hairline); }
+.ard-crm-leaders__row:first-child { border-top: 0; }
+.ard-crm-leaders__rank { grid-area: rank; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; corner-shape: round; font-size: 12px; font-weight: 800; color: var(--muted); }
+.ard-crm-leaders__rank--1 { background: var(--accent); color: var(--on-accent); }
+.ard-crm-leaders__rank--2 { background: color-mix(in srgb, var(--ink) 16%, transparent); color: var(--ink); }
+.ard-crm-leaders__rank--3 { background: color-mix(in srgb, var(--c-home) 30%, transparent); color: var(--ink); }
+.ard-crm-leaders__row .ard-chat-avatar { grid-area: av; }
+.ard-crm-leaders__who { grid-area: who; display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.ard-crm-leaders__who b { font-size: 14px; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.ard-crm-leaders__who span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.ard-crm-leaders__sum { grid-area: sum; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ard-crm-leaders__plan { grid-area: plan; display: flex; align-items: center; gap: 8px; }
+.ard-crm-leaders__plan .ard-progress { flex: 1; height: 6px; }
+.ard-crm-leaders__pct { min-width: 4ch; font-size: 12px; font-weight: 700; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- Телефон: плотнее ---------- */
+.ds-phone .ard-crm-dash { gap: 10px; }
+.ds-phone .ard-crm-kpi { padding: 12px; }
+.ds-phone .ard-crm-kpi__value { font-size: 19px; line-height: 24px; }
+.ds-phone .ard-crm-funnel__row { grid-template-columns: 92px minmax(0, 1fr) 40px; }
+.ds-phone .ard-crm-card { padding: 14px; border-radius: var(--ard-r-surface); }
+.ds-phone .ard-crm-days { gap: 4px; }
+.ds-phone .ard-crm-days__day { min-height: 58px; }
+.ds-phone .ard-crm-reminder { max-width: none; }
+.ds-phone .ard-crm-reminder__actions { flex: 1 1 100%; }
+.ds-phone .ard-crm-reminder__actions .btn { flex: 1; }
+.ds-phone .ard-chip { font-size: 13px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ard-crm-deal, .ard-crm-deal--moved, .ard-crm-event--new, .ard-crm-funnel__bar, .ard-crm-stage { animation: none; transition: none; }
+}
+
+/* Table tools retain a compact, common control height. */
+.ard-crm-table .ard-fsearch, .ard-crm-main .ard-datatable__toolbar .ard-fsearch { min-height: 36px; height: 36px; }
+.ard-crm-table :is(td, th) { vertical-align: middle; }
+.ard-crm-table .ard-chat-avatar { border-radius: 50%; corner-shape: round; }
+.ard-crm-panel, .ard-crm-metric { border-color: var(--line-soft); }
+
+/* Identity shapes do not change with layout: people round, organisations rounded square. */
+.ard-crm-table tr[data-type="person"] .ard-datatable__logo { border-radius: 50%; corner-shape: round; }
+.ard-crm-client-text { display: grid; gap: 2px; min-width: 0; }
+
+/* Compact toolbar search shares the 36px filter rhythm. */
+.ard-crm-clients .ard-input-group:has(.ard-datatable__search), .ard-datatable__toolbar .ard-input-group:has(.ard-datatable__search) { min-height: 36px; height: 36px; }
+.ard-datatable__toolbar .ard-datatable__search { min-height: 34px; padding-block: 6px; }
+
+.ard-crm-mscreen .ard-crm-dash__period { justify-self: center; align-self: center; }
+
+.ds-phone .ard-crm-dash__period { justify-self: center; align-self: center; }
+
+.ard-crm-task__kind svg { width: 24px; height: 24px; }
+
+/* Капсулы — круглый угол (решение владельца 22.12.2026, страница «Форма»): у этих элементов скругление не меньше половины высоты,
+   сквиркл по умолчанию ломает им концы. :where — специфичность 0, продукт с меньшим радиусом вернёт сквиркл своей строкой. */
+:where(.ard-crm-plan__fact, .ard-crm-plan__forecast) { corner-shape: round; }

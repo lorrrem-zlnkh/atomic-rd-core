@@ -1,0 +1,99 @@
+/* Синхронизация (поведение — модуль Sync Kit): знак состояния, окно состояния, «Недавно удалённое». Открыта 22.12.2026.
+   Молчание — нормальное состояние: пока всё отправлено, знак серый и без слов. Окон о потере сети нет, тревогу поднимает только то, что без человека не решится.
+   Из системы нужны токены, .btn, .check.switch, .list, .row и .avatar */
+.ard-sync { position: relative; display: inline-grid; place-items: center; flex: none; min-width: 32px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: var(--ard-r-surface); background: transparent; color: var(--muted); font: inherit; cursor: pointer;
+  transition: background .15s, color .15s; }
+.ard-sync::before { content: ""; position: absolute; inset: -6px; }
+.ard-sync svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ard-sync:hover { background: var(--accent-band); color: var(--ink); }
+.ard-sync:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-sync:is([data-phase="sending"], [data-phase="waiting"]) { color: var(--ink); }
+.ard-sync[data-phase="attention"] { background: var(--warn-bg); color: var(--warn); }
+.ard-sync[data-phase="sending"] svg { animation: ard-sync-turn 1.2s linear infinite; }
+@keyframes ard-sync-turn { to { transform: rotate(1turn); } }
+/* Сколько правок ждёт: рядом с облаком, а не поверх него */
+.ard-sync:has(.ard-sync__count) { display: inline-flex; gap: 4px; padding: 0 9px 0 7px; background: var(--field); }
+.ard-sync__count { font-size: 12px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ard-sync--label { display: inline-flex; gap: 8px; width: max-content; max-width: 100%; padding: 0 12px 0 8px; }
+.ard-sync__label { min-width: 0; overflow: hidden; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; text-overflow: clip; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 12px), transparent); padding-right: 12px; margin-right: -12px; }
+
+/* Окно состояния: содержимое для .sheet-body или карточки */
+.ard-sync-panel { display: grid; gap: 20px; min-width: 0; }
+.ard-sync-panel :is(h3, h4, p, ul, dl, dd) { margin: 0; }
+.ard-sync-panel [data-sync-part]:empty { display: none; }
+.ard-sync-panel__state { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.ard-sync-panel__icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 6px; border-radius: 50%; corner-shape: round; background: var(--field); color: var(--ink); }
+.ard-sync-panel__icon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ard-sync-panel[data-phase="synced"] .ard-sync-panel__icon { background: var(--accent-band); }
+.ard-sync-panel[data-phase="attention"] .ard-sync-panel__icon { background: var(--warn-bg); color: var(--warn); }
+.ard-sync-panel[data-phase="sending"] .ard-sync-panel__icon svg { animation: ard-sync-turn 1.2s linear infinite; }
+:is(.ard-sync-panel, .ard-trash--empty) h3 { font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }
+:is(.ard-sync-panel__state, .ard-trash--empty) p { max-width: 34ch; color: var(--muted); font-size: 13px; line-height: 19px; text-wrap: balance; }
+.ard-sync-panel__state .btn { margin-top: 8px; }
+.ard-sync-panel__facts { display: grid; }
+.ard-sync-panel__facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 12px 0; border-top: 1px solid var(--line-soft); font-size: 14px; line-height: 20px; }
+.ard-sync-panel__facts > div:last-child { border-bottom: 1px solid var(--line-soft); }
+.ard-sync-panel__facts dt { color: var(--muted); }
+.ard-sync-panel__facts dd { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.ard-sync-panel__items h4 { margin-bottom: 8px; color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 600; }
+.ard-sync-panel__items ul { display: grid; gap: 10px; padding: 0; list-style: none; }
+.ard-sync-panel__items li { display: flex; justify-content: space-between; gap: 16px; min-width: 0; font-size: 14px; line-height: 20px; }
+.ard-sync-panel__items li > span { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ard-sync-panel__items time { flex: none; color: var(--muted); font-size: 13px; }
+.ard-sync-panel__items .ard-sync-panel__more { color: var(--muted); font-size: 13px; }
+
+/* «Недавно удалённое» */
+.ard-trash { display: grid; gap: 12px; min-width: 0; }
+.ard-trash > .hint { margin: 0; }
+.ard-trash > .list { margin: 0; padding: 0; list-style: none; }
+.ard-trash__row { box-sizing: border-box; min-height: 64px; cursor: default; }
+.ard-trash__row:hover { background: none; }
+.ard-trash__icon { background: var(--field); color: var(--muted); }
+.ard-trash__icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ard-trash__text { display: grid; gap: 2px; min-width: 0; }
+.ard-trash__text .t { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+/* Когда и кем — строкой, срок — следом или с новой строки, если не вошёл */
+.ard-trash__text .s { display: flex; flex-wrap: wrap; gap: 0 8px; overflow: visible; white-space: normal; }
+.ard-trash__left--soon { color: var(--warn); font-weight: 600; }
+.ard-trash--empty { justify-items: center; gap: 6px; padding: 32px 16px; text-align: center; }
+.ard-trash--empty :is(h3, p) { margin: 0; }
+
+@media (prefers-reduced-motion: reduce) { .ard-sync svg, .ard-sync-panel__icon svg { animation: none !important; } .ard-sync { transition: none; } }
+
+/* ---------- Права и планы (поведение — модуль прав Access). В режиме all ничего из этого на экране нет ---------- */
+/* «Только просмотр»: полоса над содержимым. Спокойная: данные на месте, закрыта только правка */
+.ard-readonly { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 16px; padding: 14px 16px; border: 1px solid var(--line-soft); border-radius: var(--r-card); background: var(--card); }
+.ard-readonly__icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; corner-shape: round; background: var(--field); color: var(--ink); }
+:is(.ard-readonly__icon, .ard-plan) svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ard-readonly__icon svg { width: 20px; height: 20px; }
+.ard-readonly__text { min-width: 0; }
+.ard-readonly__text b { display: block; font-size: 14px; line-height: 20px; font-weight: 700; }
+.ard-readonly__text p { margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 18px; text-wrap: pretty; }
+.ard-readonly__acts { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 719px) {
+  .ard-readonly { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .ard-readonly__acts { grid-column: 1 / -1; }
+  .ard-readonly__acts .btn { flex: 1 1 auto; }
+}
+/* Окно у «Пригласить» и «Поделиться ссылкой»: содержимое для .sheet-body или карточки */
+.ard-plan { display: grid; justify-items: center; gap: 6px; min-width: 0; text-align: center; }
+.ard-plan :is(h3, p, ul) { margin: 0; }
+.ard-plan__icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 6px; border-radius: 50%; corner-shape: round; background: var(--accent-band); color: var(--ink); }
+.ard-plan__icon svg { width: 26px; height: 26px; stroke-width: 1.8; }
+.ard-plan h3 { font-size: 20px; line-height: 26px; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }
+.ard-plan > p { max-width: 38ch; color: var(--muted); font-size: 14px; line-height: 20px; text-wrap: pretty; }
+.ard-plan ul { display: grid; gap: 10px; width: 100%; margin: 14px 0 8px; padding: 14px 16px; border-radius: var(--ard-r-block); background: var(--field); list-style: none; text-align: left; box-sizing: border-box; }
+.ard-plan li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; font-size: 14px; line-height: 20px; }
+.ard-plan li svg { width: 18px; height: 18px; margin-top: 1px; }
+.ard-plan > .ard-plan__price { color: var(--ink); font-size: 16px; line-height: 22px; font-weight: 700; }
+.ard-plan__acts { display: grid; gap: 8px; width: 100%; margin-top: 8px; }
+.ard-plan__company { margin-top: 6px; padding: 8px 12px; border: 0; border-radius: var(--ard-r-full); corner-shape: round; background: none; color: var(--muted); font: inherit; font-size: 13px; line-height: 18px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ard-plan__company:hover { color: var(--ink); }
+.ard-plan__company:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+/* Только в сборке разработчика */
+.ard-plan-preview { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border: 1px dashed var(--muted); border-radius: var(--ard-r-full); corner-shape: round; background: var(--card); color: var(--muted); font-size: 12px; line-height: 16px; white-space: nowrap; }
+.ard-plan-preview :is(select, .gsel) { max-width: 60vw; min-height: 32px; height: 32px; padding: 0 10px; border: 0; border-radius: 16px; background: var(--field); color: var(--ink); font: inherit; font-weight: 600; box-shadow: none; }
+
+/* Капсулы — круглый угол (решение владельца 22.12.2026, страница «Форма»): у этих элементов скругление не меньше половины высоты,
+   сквиркл по умолчанию ломает им концы. :where — специфичность 0, продукт с меньшим радиусом вернёт сквиркл своей строкой. */
+:where(.ard-sync, .ard-plan-preview > button) { corner-shape: round; }

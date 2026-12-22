@@ -22,7 +22,7 @@ COLORS = ["bg", "card", "field", "ink", "subtle", "muted", "line", "line-soft", 
           "hero-bg", "hero-text", "hero-muted", "warn", "warn-bg", "ok", "scrim", "ctl", "ctl-fg", "ctl-border",
           "glass", "glass-strong", "glass-card", "glass-card-border", "glass-field", "glass-border", "glass-contour", "seg-on", "seg-on-border", "control-border",
           "c-work", "c-tel", "c-media", "c-bank", "c-web", "c-charity", "c-other", "c-tax", "c-reserve", "c-home"]
-RADII = {"xs": 6, "sm": 10, "md": 14, "lg": 20, "xl": 28, "full": 999}
+RADII = {"xs": 6, "sm": 10, "md": 14, "lg": 20, "xl": 28, "full": 999, "surface": 28, "block": 20, "row": 14, "window": 26}
 SPACE = {"half": 2, "1": 4, "2": 8, "3": 12, "4": 16, "6": 24, "8": 32}
 DUR = {"short": 150, "medium": 300, "long": 500}
 EASE = {"standard": [.2, 0, 0, 1], "decelerate": [.05, .7, .1, 1], "accelerate": [.3, 0, .8, .15]}

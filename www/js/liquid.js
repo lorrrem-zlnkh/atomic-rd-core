@@ -78,7 +78,7 @@ const liquidNode = (name, attrs, ...kids) => { const n = document.createElementN
 let liquidHost = null, liquidUid = 0;
 const liquidKnown = new Map();   // поверхность → { key, filter, near, own }: own — .ard-liquid, иначе плавающая поверхность системы
 // Под этими поверхностями ходит страница, и изгиб на них виден. Стекло в потоке лежит на ровном фоне: гнуть там нечего, а фильтр стоит денег
-const LIQUID_FLOAT = ".glass, .ard-section-nav, .ard-navbar, .ard-bottombar, .ard-rail, .ard-appbar--glass, .ard-appbar--scrolled, .ard-menu, .ard-popover, .gsel-menu, .sheet, .dialog, .ard-sidesheet, .ard-hovercard__card, .ard-rich-tooltip, .ard-command, .ard-combobox__listbox, .ard-searchbar__view, .ard-navmenu__panel, .ard-toaster__toast, .ard-fab, .ard-navdrawer";
+const LIQUID_FLOAT = ".glass, .ard-section-nav, .ard-navbar, .ard-bottombar, .ard-rail, .ard-appbar--glass, .ard-appbar--scrolled, .ard-menu, .ard-popover, .gsel-menu, .sheet, .dialog, .ard-sidesheet, .ard-hovercard__card, .ard-rich-tooltip, .ard-command, .ard-combobox__listbox, .ard-searchbar__view, .ard-navmenu__panel, .ard-toaster__toast, .ard-fab, .ard-navdrawer, .ard-fin-tabbar, .ard-acc-tabbar, .ard-media-tabbar, .ard-svc-tabbar";
 const liquidFloats = el => { const p = getComputedStyle(el).position; return p === "fixed" || p === "absolute" || p === "sticky" || !!el.closest(".ard-backdrop, .ard-bottombar-row, [data-glass-scene]"); };
 const liquidFlat = () => { const h = document.documentElement, l = h.dataset.glass; return h.classList.contains("glass-none") || h.classList.contains("glass-nav") || l === "none" || l === "nav"; };
 

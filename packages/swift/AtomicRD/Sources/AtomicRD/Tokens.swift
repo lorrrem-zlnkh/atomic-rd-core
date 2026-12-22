@@ -1,4 +1,4 @@
-// Atomic RD 26.3.22.1 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
+// Atomic RD 26.4.8.1 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
 import SwiftUI
 
 /// Цвет токена для светлой и тёмной темы.
@@ -51,7 +51,7 @@ public enum ArdTokens {
   public static let catTax = ArdColorPair(light: rgba(123, 92, 224, 1), dark: rgba(165, 140, 255, 1))
   public static let catReserve = ArdColorPair(light: rgba(47, 168, 138, 1), dark: rgba(79, 195, 161, 1))
   public static let catHome = ArdColorPair(light: rgba(217, 138, 43, 1), dark: rgba(217, 138, 43, 1))
-  public enum Radius { public static let xs: CGFloat = 6; public static let sm: CGFloat = 10; public static let md: CGFloat = 14; public static let lg: CGFloat = 20; public static let xl: CGFloat = 28; public static let full: CGFloat = 999; }
+  public enum Radius { public static let xs: CGFloat = 6; public static let sm: CGFloat = 10; public static let md: CGFloat = 14; public static let lg: CGFloat = 20; public static let xl: CGFloat = 28; public static let full: CGFloat = 999; public static let surface: CGFloat = 28; public static let block: CGFloat = 20; public static let row: CGFloat = 14; public static let window: CGFloat = 26; }
   public enum Space { public static let sHalf: CGFloat = 2; public static let s1: CGFloat = 4; public static let s2: CGFloat = 8; public static let s3: CGFloat = 12; public static let s4: CGFloat = 16; public static let s6: CGFloat = 24; public static let s8: CGFloat = 32; }
   public enum Duration { public static let short: Double = 0.15; public static let medium: Double = 0.3; public static let long: Double = 0.5; }
   public enum Easing { public static func standard(_ duration: Double = 0.15) -> Animation { .timingCurve(0.2, 0, 0, 1, duration: duration) }; public static func decelerate(_ duration: Double = 0.15) -> Animation { .timingCurve(0.05, 0.7, 0.1, 1, duration: duration) }; public static func accelerate(_ duration: Double = 0.15) -> Animation { .timingCurve(0.3, 0, 0.8, 0.15, duration: duration) }; }
