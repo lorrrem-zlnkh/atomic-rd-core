@@ -2,11 +2,13 @@
 /* ---------- Atomic RD: запуск ---------- */
 // Иконки: <span data-icon="имя"></span> → SVG. Интерфейсные — сразу из I; остальные — из лёгкого набора lucide-ui.json
 // (иконки компонентов системы, ≈55 КБ), и только если нет и там — из полного lucide.json (418 КБ). Оба лежат рядом со скриптом
-let LUCIDE = null, FULL = false;
+// Загрузка — общими промисами: второй вызов fillIcons во время загрузки ждёт тот же файл, а не берёт неполный набор
+// (гонка 01.12.2026, HomeBuild: иконка из полного набора оставалась пустой, если её просили, пока lucide.json грузился)
+let LUCIDE = {}, uiLoading = null, fullLoading = null;
 const get = name => fetch(new URL(name, import.meta.url)).then(r => r.json()).catch(() => ({}));
 async function lucide(names) {
-  if (!LUCIDE) LUCIDE = await get("lucide-ui.json");
-  if (!FULL && names.some(n => !LUCIDE[n])) { FULL = true; LUCIDE = { ...(await get("lucide.json")), ...LUCIDE }; }
+  await (uiLoading ??= get("lucide-ui.json").then(d => { LUCIDE = { ...d, ...LUCIDE }; }));
+  if (names.some(n => !LUCIDE[n])) await (fullLoading ??= get("lucide.json").then(d => { LUCIDE = { ...d, ...LUCIDE }; }));
   return LUCIDE;
 }
 export async function fillIcons(root = document) {
@@ -15,7 +17,7 @@ export async function fillIcons(root = document) {
   if (miss.length) await lucide(miss);
   els.forEach(el => {
     const n = el.dataset.icon;
-    const html = I[n] || (LUCIDE?.[n] && `<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-${n}">${LUCIDE[n]}</svg>`);
+    const html = I[n] || (LUCIDE[n] && `<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-${n}">${LUCIDE[n]}</svg>`);
     if (!html) return;
     const t = document.createElement("template"); t.innerHTML = html;
     const node = t.content.firstChild, cls = el.getAttribute("class");
@@ -29,7 +31,7 @@ export async function fillIcons(root = document) {
 export function setTheme(v) {
   v === "system" ? delete document.documentElement.dataset.theme : (document.documentElement.dataset.theme = v);
 }
-export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); }
+export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); startCompare(); }
 // Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
-globalThis.AtomicRD = { startPageScrollbar, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startAdaptiveCalendars };
+globalThis.AtomicRD = { startPageScrollbar, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startAdaptiveCalendars };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

@@ -177,6 +177,12 @@
 .ard-section-nav__item svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ard-section-nav__item[aria-current="page"] { background: var(--ctl); color: var(--ctl-fg); font-weight: 700; }
 .ard-section-nav__item:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+/* Тихий выбранный пункт «как в Claude» (спека Fima Code 22.12.2026): лёгкая подложка вместо плашки --ctl, текст и значки свои —
+   цвет значков статуса внутри пункта не перебивается. Подложка — --ard-section-nav-quiet (текст 8 %), наведение — 5 % */
+.ard-section-nav--quiet { --ard-section-nav-quiet: color-mix(in srgb, var(--ink) 8%, transparent); --ard-section-nav-quiet-hover: color-mix(in srgb, var(--ink) 5%, transparent); }
+.ard-section-nav--quiet .ard-section-nav__item[aria-current="page"] { background: var(--ard-section-nav-quiet); color: var(--ink); font-weight: 600; }
+.ard-section-nav.ard-section-nav--quiet .ard-section-nav__item:hover:not([aria-current="page"]) { background: var(--ard-section-nav-quiet-hover); color: var(--ink); }
+.ard-section-nav.ard-section-nav--quiet .ard-section-nav__item[aria-current="page"] .ard-section-nav__count { color: var(--muted); opacity: 1; }
 /* Подпись раздела («Разделы») и число справа («30» у «Платежей») — только на десктопе */
 .ard-section-nav__label, .ard-section-nav__count { display: none; }
 .ard-section-nav__brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 8px; font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); text-decoration: none; }
@@ -1621,6 +1627,48 @@ html:root .ard-form-field--invalid :is(.ard-form-field__control, .ard-input-grou
 /* Вложенные углы при любых значениях токенов (10.12.2026) */
 .ard-toggle-group .ard-toggle { border-radius: calc(var(--ard-r-block) - 3px); }
 .ard-datatable .ard-input-group { border-radius: calc(var(--ard-r-surface) - 12px); }
+
+/* ---------- Сравнение «До / После» (спека HomeBuild п. 12, 22.12.2026; поведение — startCompare в atomic-rd.js) ----------
+   Две картинки одна над другой, «После» срезана шторкой по --ard-compare-pos; ползунок — прозрачный input range поверх. */
+.ard-compare { --ard-compare-pos: 50%; --ard-compare-ratio: 3 / 2; position: relative; aspect-ratio: var(--ard-compare-ratio); border-radius: var(--ard-r-block); overflow: hidden; background: var(--field); isolation: isolate; }
+.ard-compare > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+.ard-compare__after { clip-path: inset(0 0 0 var(--ard-compare-pos)); }
+.ard-compare__line { position: absolute; z-index: 1; top: 0; bottom: 0; left: var(--ard-compare-pos); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 6px rgb(0 0 0 / .45); pointer-events: none; }
+.ard-compare__line::after { content: ""; position: absolute; top: 50%; left: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; corner-shape: round; background: #fff;
+  box-shadow: 0 1px 6px rgb(0 0 0 / .35); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23141414' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 7-5 5 5 5'/%3E%3Cpath d='m15 7 5 5-5 5'/%3E%3C/svg%3E"); background-size: 18px; background-position: center; background-repeat: no-repeat; }
+.ard-compare__tag { position: absolute; z-index: 1; top: var(--ard-s-2); left: var(--ard-s-2); padding: 3px 10px; border-radius: var(--ard-r-full); corner-shape: round; background: rgb(0 0 0 / .55); color: #fff; font-size: 12px; line-height: 16px; pointer-events: none; }
+.ard-compare__tag--after { left: auto; right: var(--ard-s-2); }
+.ard-compare__range { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.ard-compare:has(.ard-compare__range:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Карточки выбора: сетка с одиночным выбором (role=radiogroup; поведение — startCompare) ---------- */
+.ard-choice-cards { --ard-choice-min: 150px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--ard-choice-min), 100%), 1fr)); gap: var(--ard-s-2); }
+.ard-choice-card { --ard-r-here: var(--ard-r-block); display: grid; align-content: start; gap: 2px; min-width: 0; padding: var(--ard-s-3); border: 1px solid var(--line); border-radius: var(--ard-r-here);
+  background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: box-shadow var(--ard-dur-short) var(--ard-ease-standard), background var(--ard-dur-short); }
+.ard-choice-card:hover:not(:disabled, [aria-disabled="true"]) { background: color-mix(in srgb, var(--ink) 4%, var(--card)); }
+.ard-choice-card[aria-checked="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.ard-choice-card:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-choice-card[aria-checked="true"]:focus-visible { box-shadow: inset 0 0 0 1px var(--ink), var(--ard-focus-ring); }
+.ard-choice-card:is(:disabled, [aria-disabled="true"]) { opacity: var(--ard-disabled); cursor: default; }
+.ard-choice-card__title { font-weight: 700; font-size: 14px; line-height: 20px; }
+.ard-choice-card__text { font-size: 12px; line-height: 16px; color: var(--muted); }
+.ard-choice-card__badge { justify-self: start; margin-top: var(--ard-s-1); }
+@media (prefers-reduced-motion: reduce) { .ard-choice-card { transition: none; } }
+
+/* ---------- Индикаторы «ИИ думает» (ThinkingOrbs, порт thinking-orbs © Jakub Antalik, MIT; поведение — dist/orbs.js; открытая часть с 22.12.2026) ----------
+   canvas.ard-orb[data-orb] — 9 вариантов, две настроенные версии: 64 (аватар, пустое состояние) и 20 (рядом с текстом).
+   Цвет — --ink и --bg, поэтому светлая и тёмная тема без настроек. .ard-orb-label — индикатор и мерцающая строка статуса. */
+.ard-orb { --ard-orb-d: 64px; display: block; flex: none; width: var(--ard-orb-d); height: var(--ard-orb-d); }
+.ard-orb[data-orb-size="20"] { --ard-orb-d: 20px; }
+.ard-orb-label { display: inline-flex; align-items: center; gap: var(--ard-s-2); min-width: 0; font-size: 14px; line-height: 20px; color: var(--muted); }
+.ard-orb-label__text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Мерцание: светлая полоса бежит по тексту; при reduced motion — ровный цвет */
+.ard-orb-shimmer, .ard-orb-label__text { background: linear-gradient(100deg, var(--muted) 0%, var(--muted) 40%, var(--ink) 50%, var(--muted) 60%, var(--muted) 100%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: ard-orb-shimmer 2.4s linear infinite; }
+@keyframes ard-orb-shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+.ard-orb-label--pill { padding: var(--ard-s-1) var(--ard-s-4) var(--ard-s-1) var(--ard-s-1); border-radius: var(--ard-r-full); corner-shape: round;
+  background: var(--glass, var(--card)); border: 1px solid var(--glass-card-border, var(--line)); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+@media (prefers-reduced-motion: reduce) { .ard-orb-shimmer, .ard-orb-label__text { animation: none; background: none; color: var(--muted); } }
 
 /* Капсулы — круглый угол (решение владельца 22.12.2026, страница «Форма»): у этих элементов скругление не меньше половины высоты,
    сквиркл по умолчанию ломает им концы. :where — специфичность 0, продукт с меньшим радиусом вернёт сквиркл своей строкой. */

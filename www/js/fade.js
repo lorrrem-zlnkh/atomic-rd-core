@@ -54,6 +54,18 @@ const EDGE = "36px";
 function edges(el, max) {
   el.style.setProperty("--fl", el.scrollLeft > 1 ? EDGE : "0px");
   el.style.setProperty("--fr", el.scrollLeft < max - 1 ? EDGE : "0px");
+  // Лента со своим фоном (.seg, пилюля сегментов): маска ленты растворяла и фон. Гаснут только пункты — каждый получает свой
+  // сдвиг в видимой части ленты (--ard-fx-x) и ширину ленты (--ard-fx-w), маска — на пункте (долг из аналитики, 22.12.2026)
+  if (el.classList.contains("is-x-fade-items") || own(el)) {
+    el.classList.add("is-x-fade-items");
+    el.style.setProperty("--ard-fx-w", `${el.clientWidth}px`);
+    for (const c of el.children) c.style.setProperty("--ard-fx-x", `${c.offsetLeft - el.scrollLeft - el.clientLeft}px`);
+  }
+}
+// Свой фон: непрозрачная заливка или картинка у самой ленты
+function own(el) {
+  const cs = getComputedStyle(el), m = cs.backgroundColor.match(/[\d.]+/g);
+  return cs.backgroundImage !== "none" || (m && (m.length < 4 || +m[3] > 0));
 }
 const watched = new WeakSet();
 // Точки слайдера итоговых карточек: по точке на карточку, выбрана та, что у левого края (у правого — последняя)

@@ -1,4 +1,4 @@
-// Atomic RD 26.5.5.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.5.10.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
 export const I = {
   overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
@@ -488,6 +488,18 @@ const EDGE = "36px";
 function edges(el, max) {
   el.style.setProperty("--fl", el.scrollLeft > 1 ? EDGE : "0px");
   el.style.setProperty("--fr", el.scrollLeft < max - 1 ? EDGE : "0px");
+  // Лента со своим фоном (.seg, пилюля сегментов): маска ленты растворяла и фон. Гаснут только пункты — каждый получает свой
+  // сдвиг в видимой части ленты (--ard-fx-x) и ширину ленты (--ard-fx-w), маска — на пункте (долг из аналитики, 22.12.2026)
+  if (el.classList.contains("is-x-fade-items") || own(el)) {
+    el.classList.add("is-x-fade-items");
+    el.style.setProperty("--ard-fx-w", `${el.clientWidth}px`);
+    for (const c of el.children) c.style.setProperty("--ard-fx-x", `${c.offsetLeft - el.scrollLeft - el.clientLeft}px`);
+  }
+}
+// Свой фон: непрозрачная заливка или картинка у самой ленты
+function own(el) {
+  const cs = getComputedStyle(el), m = cs.backgroundColor.match(/[\d.]+/g);
+  return cs.backgroundImage !== "none" || (m && (m.length < 4 || +m[3] > 0));
 }
 const watched = new WeakSet();
 // Точки слайдера итоговых карточек: по точке на карточку, выбрана та, что у левого края (у правого — последняя)
@@ -1608,6 +1620,60 @@ export function startSearchFields(root = document) {
   return ardSearchFields = { destroy() { root.removeEventListener("keydown", onKey, true); root.removeEventListener("click", onClick); ardSearchFields = undefined; } };
 }
 
+/* ======================= Сравнение «До / После» и карточки выбора ======================= */
+// Спека HomeBuild (docs/spec-ard.md п. 12, 22.12.2026): ремонт по фото комнаты и выбор модели ИИ.
+//
+// .ard-compare — две картинки одна над другой и шторка. Ползунок — настоящий <input type="range"> поверх
+// (мышь, палец, клавиатура: стрелки, Home/End, PageUp/PageDown), его значение пишется в --ard-compare-pos.
+//   <div class="ard-compare">
+//     <img class="ard-compare__before" src="…" alt="До ремонта"><img class="ard-compare__after" src="…" alt="После ремонта">
+//     <span class="ard-compare__tag">До</span><span class="ard-compare__tag ard-compare__tag--after">После</span>
+//     <span class="ard-compare__line" aria-hidden="true"></span>
+//     <input class="ard-compare__range" type="range" min="0" max="100" value="50" aria-label="Сравнить до и после">
+//   </div>
+//
+// .ard-choice-cards[role=radiogroup] > button.ard-choice-card[role=radio] — одиночный выбор карточкой: щелчок,
+// стрелки и Home/End по кругу (выключенные пропускаются), фокус на выбранной. Событие change на группе (detail.value).
+let ardCompare;
+export function startCompare(root = document) {
+  if (ardCompare) return ardCompare;
+  const set = (input) => { const box = input.closest(".ard-compare"); if (box) box.style.setProperty("--ard-compare-pos", `${input.value}%`); };
+  const onInput = (e) => { const i = e.target.closest?.(".ard-compare__range"); if (i) set(i); };
+  const cards = (group) => [...group.querySelectorAll(".ard-choice-card[role='radio']")];
+  const pick = (card, focus) => {
+    const group = card.closest(".ard-choice-cards"); if (!group || card.disabled || card.getAttribute("aria-disabled") === "true") return;
+    for (const c of cards(group)) { const on = c === card; c.setAttribute("aria-checked", String(on)); c.tabIndex = on ? 0 : -1; }
+    if (focus) card.focus();
+    group.dispatchEvent(new CustomEvent("change", { bubbles: true, detail: { value: card.dataset.value ?? card.value ?? "" } }));
+  };
+  const onClick = (e) => { const c = e.target.closest?.(".ard-choice-cards .ard-choice-card[role='radio']"); if (c) pick(c, false); };
+  const onKey = (e) => {
+    const c = e.target.closest?.(".ard-choice-cards .ard-choice-card[role='radio']"); if (!c) return;
+    const all = cards(c.closest(".ard-choice-cards")).filter((x) => !x.disabled && x.getAttribute("aria-disabled") !== "true");
+    const i = all.indexOf(c), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    let next = null;
+    if (step) next = all[(i + step + all.length) % all.length];
+    else if (e.key === "Home") next = all[0];
+    else if (e.key === "End") next = all[all.length - 1];
+    else if (e.key === " " || e.key === "Enter") { e.preventDefault(); pick(c, false); return; }
+    if (next) { e.preventDefault(); pick(next, true); }
+  };
+  // Начальное состояние: позиция шторки из value, в группе фокусируема только выбранная (или первая доступная)
+  const prime = (r = root) => {
+    r.querySelectorAll?.(".ard-compare__range").forEach(set);
+    r.querySelectorAll?.(".ard-choice-cards").forEach((g) => {
+      const all = cards(g), on = all.find((c) => c.getAttribute("aria-checked") === "true") || all.find((c) => !c.disabled);
+      all.forEach((c) => { c.tabIndex = c === on ? 0 : -1; });
+    });
+  };
+  prime();
+  // Разметка, пришедшая позже (продукт дорисовал экран), донастраивается при первом фокусе или касании
+  const onFocus = (e) => { const g = e.target.closest?.(".ard-choice-cards, .ard-compare"); if (g && !g.hasAttribute("data-ard-primed")) { g.setAttribute("data-ard-primed", ""); prime(g.parentElement || g); } };
+  root.addEventListener("input", onInput); root.addEventListener("click", onClick); root.addEventListener("keydown", onKey);
+  root.addEventListener("focusin", onFocus); root.addEventListener("pointerdown", onFocus, true);
+  return ardCompare = { refresh: prime, destroy() { root.removeEventListener("input", onInput); root.removeEventListener("click", onClick); root.removeEventListener("keydown", onKey); root.removeEventListener("focusin", onFocus); root.removeEventListener("pointerdown", onFocus, true); ardCompare = undefined; } };
+}
+
 /* ======================= Приложение на компьютере ======================= */
 // «Обновить» (.ard-refresh): кнопка стоит в боковой панели и в шапке окна на Mac, крутятся все сразу, второе нажатие не запускает второе обновление.
 // job() берёт данные с сервера заново и сам говорит, чем кончилось: не вышло — прежние данные остаются на экране.
@@ -1652,11 +1718,13 @@ export function setMacFullscreen(on) { document.documentElement.classList.toggle
 /* ---------- Atomic RD: запуск ---------- */
 // Иконки: <span data-icon="имя"></span> → SVG. Интерфейсные — сразу из I; остальные — из лёгкого набора lucide-ui.json
 // (иконки компонентов системы, ≈55 КБ), и только если нет и там — из полного lucide.json (418 КБ). Оба лежат рядом со скриптом
-let LUCIDE = null, FULL = false;
+// Загрузка — общими промисами: второй вызов fillIcons во время загрузки ждёт тот же файл, а не берёт неполный набор
+// (гонка 01.12.2026, HomeBuild: иконка из полного набора оставалась пустой, если её просили, пока lucide.json грузился)
+let LUCIDE = {}, uiLoading = null, fullLoading = null;
 const get = name => fetch(new URL(name, import.meta.url)).then(r => r.json()).catch(() => ({}));
 async function lucide(names) {
-  if (!LUCIDE) LUCIDE = await get("lucide-ui.json");
-  if (!FULL && names.some(n => !LUCIDE[n])) { FULL = true; LUCIDE = { ...(await get("lucide.json")), ...LUCIDE }; }
+  await (uiLoading ??= get("lucide-ui.json").then(d => { LUCIDE = { ...d, ...LUCIDE }; }));
+  if (names.some(n => !LUCIDE[n])) await (fullLoading ??= get("lucide.json").then(d => { LUCIDE = { ...d, ...LUCIDE }; }));
   return LUCIDE;
 }
 export async function fillIcons(root = document) {
@@ -1665,7 +1733,7 @@ export async function fillIcons(root = document) {
   if (miss.length) await lucide(miss);
   els.forEach(el => {
     const n = el.dataset.icon;
-    const html = I[n] || (LUCIDE?.[n] && `<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-${n}">${LUCIDE[n]}</svg>`);
+    const html = I[n] || (LUCIDE[n] && `<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-${n}">${LUCIDE[n]}</svg>`);
     if (!html) return;
     const t = document.createElement("template"); t.innerHTML = html;
     const node = t.content.firstChild, cls = el.getAttribute("class");
@@ -1679,7 +1747,7 @@ export async function fillIcons(root = document) {
 export function setTheme(v) {
   v === "system" ? delete document.documentElement.dataset.theme : (document.documentElement.dataset.theme = v);
 }
-export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); }
+export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); startCompare(); }
 // Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
-globalThis.AtomicRD = { startPageScrollbar, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startAdaptiveCalendars };
+globalThis.AtomicRD = { startPageScrollbar, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startAdaptiveCalendars };
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

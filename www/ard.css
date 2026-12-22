@@ -156,6 +156,15 @@ html[data-ard-dragging="none"], html[data-ard-dragging="none"] * { cursor: no-dr
   -webkit-mask-image: linear-gradient(to right, transparent 0, rgb(0 0 0 / .5) calc(var(--fl) * .45), #000 var(--fl), #000 calc(100% - var(--fr)), rgb(0 0 0 / .5) calc(100% - var(--fr) * .45), transparent 100%);
   mask-image: linear-gradient(to right, transparent 0, rgb(0 0 0 / .5) calc(var(--fl) * .45), #000 var(--fl), #000 calc(100% - var(--fr)), rgb(0 0 0 / .5) calc(100% - var(--fr) * .45), transparent 100%);
 }
+/* Лента со своим фоном (fade.js ставит .is-x-fade-items): маска не на ленте, а на пунктах — фон пилюли цел, гаснет только содержимое */
+.is-x-fade.is-x-fade-items { -webkit-mask-image: none; mask-image: none; }
+.is-x-fade.is-x-fade-items > * {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, rgb(0 0 0 / .5) calc(var(--fl) * .45), #000 var(--fl), #000 calc(100% - var(--fr)), rgb(0 0 0 / .5) calc(100% - var(--fr) * .45), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, rgb(0 0 0 / .5) calc(var(--fl) * .45), #000 var(--fl), #000 calc(100% - var(--fr)), rgb(0 0 0 / .5) calc(100% - var(--fr) * .45), transparent 100%);
+  -webkit-mask-size: var(--ard-fx-w, 100%) 100%; mask-size: var(--ard-fx-w, 100%) 100%;
+  -webkit-mask-position: calc(-1 * var(--ard-fx-x, 0px)) 0; mask-position: calc(-1 * var(--ard-fx-x, 0px)) 0;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+}
 /* Вертикальная область прокрутки: края растворяются, пока есть что прокручивать */
 .ard-fade-y {
   --ft: 0px; --fb: 0px;
@@ -163,7 +172,7 @@ html[data-ard-dragging="none"], html[data-ard-dragging="none"] * { cursor: no-dr
   mask-image: linear-gradient(transparent 0, rgb(0 0 0 / .5) calc(var(--ft) * .45), #000 var(--ft), #000 calc(100% - var(--fb)), rgb(0 0 0 / .5) calc(100% - var(--fb) * .45), transparent 100%);
 }
 /* Обычные кнопки не получают маску. Фейд контента находится под панелью действий. */
-:is(button, .btn, .icon-btn, [role="button"]),
+:is(button, .btn, .icon-btn, [role="button"]):not(.is-x-fade-items > *),
 :is(.btn, .icon-btn) .ard-fade-text { -webkit-mask-image: none !important; mask-image: none !important; }
 .sheet-body { -webkit-mask-image: none; mask-image: none; }
 .sheet-body.is-y-fade {
