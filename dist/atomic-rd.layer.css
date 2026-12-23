@@ -1,4 +1,4 @@
-/* Atomic RD 26.5.26.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — в слое @layer ard */
+/* Atomic RD 26.5.28.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — в слое @layer ard */
 @property --vt-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --ard-liquid-filter { syntax: "*"; inherits: false; }
 @layer ard {
@@ -8180,5 +8180,164 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
 .ard-comment-cluster:hover { box-shadow: 0 4px 14px rgb(0 0 0 / .18), 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
 .ard-comment-cluster:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
 @media (prefers-reduced-motion: reduce) { .ard-comment-pin, .ard-comment-pin__preview { transition: none; } }
+
+/* Atomic RD — группа «Монтаж» (раздел «Редактор»): таймлайн с дорожками, клип, волна, плеер с транспортом, полоса субтитров.
+   Заявка Fima — режим монтажа нодового проекта (спека Fima NODES.md §3, §6, 23.12.2026). Только веб, как вся группа «Редактор».
+   Поведение — www/js/montage.js (в dist/atomic-rd.js): timelineScale, formatTimecode, waveformPath, startTimelines, startPlayers, startSubtitles.
+   Цвета — токены темы, обе темы без своих правил. Скругления — из контейнера: --ard-r-here, --ard-pad-here, var(--ard-r-in);
+   круг и капсула — corner-shape: round. */
+
+:where(.ard-timeline, .ard-player, .ard-subtitles) svg:not(.ard-clip__wave) {
+  width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+:where(.ard-timeline, .ard-player, .ard-subtitles) {
+  --ard-montage-label: color-mix(in srgb, var(--muted) 78%, var(--ink));
+  --ard-montage-video: var(--c-tel);
+  --ard-montage-audio: var(--c-reserve);
+  --ard-montage-subtitle: var(--c-tax);
+  --ard-montage-playhead: var(--c-media);
+}
+
+/* ======================= Таймлайн .ard-timeline ======================= */
+/* Сетка в две колонки: шапки дорожек (липкие слева) и время. Ширина времени — длительность × масштаб (--ard-tl-pps, px в секунду).
+   Шкала и головка — липкие сверху; линия головки рисуется в каждой дорожке, поэтому тянется на всю высоту без счёта дорожек. */
+.ard-timeline {
+  --ard-tl-pps: 40; --ard-tl-duration: 60; --ard-tl-time: 0; --ard-tl-head: 160px; --ard-tl-ruler: 28px; --ard-tl-row: 44px;
+  --ard-r-here: var(--ard-r-block); --ard-pad-here: 0px;
+  position: relative; display: grid; align-content: start; overflow: auto; overscroll-behavior-x: contain;
+  grid-template-columns: var(--ard-tl-head) minmax(calc(var(--ard-tl-duration) * var(--ard-tl-pps) * 1px + 24px), 1fr);
+  border: 1px solid var(--line-soft); border-radius: var(--ard-r-here); background: var(--card); color: var(--ink);
+  font-size: 12px; line-height: 16px; user-select: none; -webkit-user-select: none; outline: none;
+}
+.ard-timeline:focus-visible { box-shadow: var(--ard-focus-ring); }
+/* Узкий экран: шапки дорожек уже — времени остаётся больше */
+@media (max-width: 600px) { .ard-timeline { --ard-tl-head: 112px; } }
+/* Угол над шапками */
+.ard-timeline::before { content: ""; grid-area: 1 / 1; position: sticky; left: 0; top: 0; z-index: 6; height: var(--ard-tl-ruler);
+  border-right: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); background: var(--card); }
+.ard-timeline__ruler { grid-area: 1 / 2; position: sticky; top: 0; z-index: 3; height: var(--ard-tl-ruler); overflow: hidden;
+  border-bottom: 1px solid var(--line-soft); background: var(--card); cursor: text; touch-action: none; }
+.ard-timeline__tick { position: absolute; bottom: 0; width: 1px; height: 5px; background: var(--line); font-style: normal; pointer-events: none; }
+/* Крупное деление: черта 9 px и подпись текстом элемента справа от неё */
+.ard-timeline__tick[data-major] { top: 3px; width: auto; height: auto; padding-left: 4px; white-space: nowrap;
+  background: linear-gradient(var(--ard-montage-label), var(--ard-montage-label)) left bottom / 1px 9px no-repeat;
+  color: var(--ard-montage-label); font-family: var(--mono, ui-monospace, monospace); font-size: 10px; line-height: 12px; font-variant-numeric: tabular-nums; }
+
+/* Головка: ручка в шкале; линия — в каждой дорожке (.ard-timeline__lane::after) */
+.ard-timeline__playhead { grid-area: 1 / 2; justify-self: start; position: sticky; top: 0; z-index: 5; width: 16px; height: var(--ard-tl-ruler);
+  margin-left: calc(var(--ard-tl-time) * var(--ard-tl-pps) * 1px - 8px); cursor: ew-resize; touch-action: none; outline: none; }
+.ard-timeline__playhead::before { content: ""; position: absolute; left: 3px; top: 4px; width: 10px; height: 14px; border-radius: var(--ard-r-full, 999px); corner-shape: round;
+  background: var(--ard-montage-playhead); }
+.ard-timeline__playhead::after { content: ""; position: absolute; left: 7px; top: 16px; bottom: 0; width: 2px; background: var(--ard-montage-playhead); }
+.ard-timeline__playhead:focus-visible::before { box-shadow: var(--ard-focus-ring); }
+
+/* Дорожка: шапка и полоса со своими клипами */
+.ard-timeline__track { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; min-height: var(--ard-tl-row); }
+.ard-timeline__track + .ard-timeline__track { border-top: 1px solid var(--line-soft); }
+.ard-timeline__track[data-kind="video"] { --ard-tl-row: 52px; --ard-montage-kind: var(--ard-montage-video); }
+.ard-timeline__track[data-kind="audio"] { --ard-tl-row: 44px; --ard-montage-kind: var(--ard-montage-audio); }
+.ard-timeline__track[data-kind="subtitle"] { --ard-tl-row: 32px; --ard-montage-kind: var(--ard-montage-subtitle); }
+.ard-timeline__track-head { position: sticky; left: 0; z-index: 4; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 6px 0 10px;
+  border-right: 1px solid var(--line-soft); background: var(--card); color: var(--ard-montage-label); }
+.ard-timeline__track-head > svg:first-child { color: var(--ard-montage-kind, currentColor); }
+.ard-timeline__track-name { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.ard-timeline__track-btn { display: grid; place-items: center; flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--ard-r-xs);
+  background: none; color: var(--ard-montage-label); cursor: pointer; }
+.ard-timeline__track-btn:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.ard-timeline__track-btn[aria-pressed="true"] { color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.ard-timeline__track-btn svg { width: 14px; height: 14px; }
+.ard-timeline__lane { position: relative; min-width: 0; }
+.ard-timeline__lane::after { content: ""; position: absolute; top: -1px; bottom: 0; z-index: 2; width: 2px; left: calc(var(--ard-tl-time) * var(--ard-tl-pps) * 1px - 1px);
+  background: var(--ard-montage-playhead); pointer-events: none; }
+.ard-timeline__track[data-muted] .ard-clip, .ard-timeline__track[data-hidden] .ard-clip { opacity: .45; }
+
+/* ======================= Клип .ard-clip ======================= */
+/* Положение и длина — в секундах (--ard-clip-start, --ard-clip-dur), сдвиг в исходнике --ard-clip-in. Превью кадров — полоса
+   .ard-clip__frames (картинка-лента исходника через --ard-clip-thumb или ряд <img>), волна — <svg class="ard-clip__wave"> с путём
+   waveformPath() или data-peaks. Выделенный — aria-selected="true": рамка и ручки обрезки. */
+.ard-clip {
+  --ard-r-here: var(--ard-r-xs); --ard-pad-here: 3px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  position: absolute; top: 4px; bottom: 4px; left: calc(var(--ard-clip-start, 0) * var(--ard-tl-pps) * 1px); width: max(2px, calc(var(--ard-clip-dur, 1) * var(--ard-tl-pps) * 1px));
+  overflow: hidden; border-radius: var(--ard-r-here); background: color-mix(in srgb, var(--ard-montage-kind, var(--c-other)) 22%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ard-montage-kind, var(--c-other)) 55%, transparent); color: var(--ink); cursor: grab; outline: none; touch-action: none;
+}
+.ard-clip.is-dragging { cursor: grabbing; z-index: 1; opacity: .9; }
+.ard-clip[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--ink); z-index: 1; }
+.ard-clip:focus-visible { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 2px var(--accent); }
+.ard-timeline__track[data-locked] .ard-clip, .ard-clip[data-locked] { cursor: default; }
+.ard-clip__frames { position: absolute; inset: 0; display: flex; overflow: hidden; pointer-events: none;
+  background-color: color-mix(in srgb, var(--ard-montage-kind, var(--c-other)) 35%, #000);
+  background-image: var(--ard-clip-thumb, none); background-repeat: no-repeat;
+  background-size: calc(var(--ard-clip-src, var(--ard-clip-dur, 1)) * var(--ard-tl-pps) * 1px) 100%;
+  background-position: calc(var(--ard-clip-in, 0) * var(--ard-tl-pps) * -1px) 0; }
+/* Одна плитка, повторённая по длине, — вместо ленты исходника */
+.ard-clip__frames--tile { background-repeat: repeat-x; background-size: auto 100%; }
+.ard-clip__frames > img { flex: none; height: 100%; width: auto; object-fit: cover; }
+.ard-clip__wave { position: absolute; left: 0; right: 0; top: 4px; bottom: 4px; width: 100%; height: calc(100% - 8px); pointer-events: none; overflow: visible; }
+.ard-clip__wave path { fill: var(--ard-montage-kind, var(--c-other)); stroke: none; }
+.ard-clip__label { position: absolute; left: var(--ard-pad-here); top: var(--ard-pad-here); max-width: calc(100% - 2 * var(--ard-pad-here)); overflow: hidden; padding: 1px 5px;
+  border-radius: var(--ard-r-in); font-size: 11px; line-height: 14px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+.ard-timeline__track[data-kind="video"] .ard-clip__label { background: rgb(0 0 0 / .62); color: #FFFFFF; }
+.ard-timeline__track[data-kind="audio"] .ard-clip__label { background: color-mix(in srgb, var(--card) 80%, transparent); }
+.ard-timeline__track[data-kind="subtitle"] .ard-clip__label { position: static; display: block; max-width: none; padding: 0 8px; background: none; font-weight: 500; line-height: 24px; }
+/* Ручки обрезки — по краям выделенного или наведённого клипа */
+.ard-clip__trim { position: absolute; top: 0; bottom: 0; z-index: 1; width: 8px; cursor: ew-resize; touch-action: none; }
+.ard-clip__trim--start { left: 0; }
+.ard-clip__trim--end { right: 0; }
+.ard-clip__trim::before { content: ""; position: absolute; top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: var(--ard-r-full, 999px); corner-shape: round;
+  background: var(--ink); box-shadow: 0 0 0 1px var(--card); opacity: 0; transition: opacity var(--ard-dur-short, .12s); }
+.ard-clip__trim--start::before { left: 3px; }
+.ard-clip__trim--end::before { right: 3px; }
+.ard-clip:is(:hover, [aria-selected="true"], .is-trimming) .ard-clip__trim::before { opacity: 1; }
+.ard-timeline__track[data-locked] .ard-clip__trim, .ard-clip[data-locked] .ard-clip__trim { display: none; }
+
+/* ======================= Плеер .ard-player ======================= */
+/* Видео-поле 16:9 (<video>, или <canvas>, куда продукт рисует кадр) и транспорт: в начало, кадр назад, старт/пауза, кадр вперёд,
+   тайм-код ЧЧ:ММ:СС:КК, громкость. Сцена тёмная в обеих темах (--ard-media-stage группы «Медиа»). */
+.ard-player { --ard-r-here: var(--ard-r-block); --ard-pad-here: 6px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; padding: var(--ard-pad-here); border: 1px solid var(--line-soft); border-radius: var(--ard-r-here);
+  background: var(--card); color: var(--ink); font-size: 12px; line-height: 16px; outline: none; }
+.ard-player:focus-visible { box-shadow: var(--ard-focus-ring); }
+.ard-player__stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--ard-r-in); background: var(--ard-media-stage, var(--hero-bg)); }
+.ard-player__stage > :is(video, canvas, img) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+.ard-player__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-height: 32px; padding: 0 2px; }
+.ard-player__btn { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; corner-shape: round;
+  background: none; color: var(--ink); cursor: pointer; }
+.ard-player__btn:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ard-player__btn:disabled { color: var(--ard-montage-label); opacity: .5; cursor: default; }
+.ard-player__btn[data-player="play"] { width: 32px; height: 32px; margin: 0 2px; background: var(--ctl); color: var(--ctl-fg); }
+.ard-player__btn[data-player="play"]:hover { background: color-mix(in srgb, var(--ctl) 86%, var(--ctl-fg)); }
+.ard-player__btn[data-player="play"] svg { fill: currentColor; }
+.ard-player__btn :is(.ard-player__i-pause, .ard-player__i-muted), .ard-player__btn[aria-pressed="true"] :is(.ard-player__i-play, .ard-player__i-sound) { display: none; }
+.ard-player__btn[aria-pressed="true"] :is(.ard-player__i-pause, .ard-player__i-muted) { display: block; }
+.ard-player__time { padding: 0 6px 0 8px; font-family: var(--mono, ui-monospace, monospace); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ard-player__duration { color: var(--ard-montage-label); font-family: var(--mono, ui-monospace, monospace); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ard-player__duration::before { content: "/ "; }
+.ard-player__spacer { flex: 1; }
+.ard-player__volume { width: 88px; flex: none; }
+
+/* ======================= Субтитры .ard-subtitles ======================= */
+/* Список реплик: номер (щелчок — перейти к реплике), начало и конец полями тайм-кода, текст правится на месте.
+   Текущая реплика — aria-current="true" (setSubtitlesTime). */
+.ard-subtitles { --ard-r-here: var(--ard-r-block); --ard-pad-here: 4px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here))); --ard-subtitles-r: var(--ard-r-in);
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; margin: 0; padding: var(--ard-pad-here); overflow: hidden auto; list-style: none;
+  border: 1px solid var(--line-soft); border-radius: var(--ard-r-here); background: var(--card); color: var(--ink); font-size: 12px; line-height: 16px; }
+/* Реплика — вложенный контейнер: радиус — внутренний радиус списка (--ard-subtitles-r), её поля — свой var(--ard-r-in) */
+.ard-subtitles__cue { --ard-r-here: var(--ard-subtitles-r); --ard-pad-here: 6px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  display: grid; grid-template-columns: 28px auto minmax(0, 1fr); align-items: start; gap: 4px 8px; padding: var(--ard-pad-here); border-radius: var(--ard-r-here);
+  box-shadow: inset 3px 0 0 transparent; }
+.ard-subtitles__cue:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.ard-subtitles__cue[aria-current="true"] { background: var(--accent-band); box-shadow: inset 3px 0 0 var(--ard-montage-subtitle); }
+.ard-subtitles__seek { display: grid; place-items: center; height: 22px; padding: 0; border: 0; border-radius: var(--ard-r-in); background: none;
+  color: var(--ard-montage-label); font: inherit; font-size: 11px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.ard-subtitles__seek:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.ard-subtitles__times { display: grid; gap: 2px; }
+.ard-subtitles__time { width: 92px; height: 22px; padding: 0 6px; border: 1px solid transparent; border-radius: var(--ard-r-xs); background: var(--field); color: var(--ink);
+  font-family: var(--mono, ui-monospace, monospace); font-size: 11px; font-variant-numeric: tabular-nums; outline: none; }
+.ard-subtitles__text { display: block; width: 100%; min-height: 22px; margin: 0; padding: 3px 6px; border: 1px solid transparent; border-radius: var(--ard-r-in);
+  background: none; color: var(--ink); font: inherit; font-size: 13px; line-height: 18px; resize: none; field-sizing: content; outline: none; }
+.ard-subtitles__text:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+:is(.ard-subtitles__time, .ard-subtitles__text):focus { border-color: var(--ink); background: var(--field); outline: 2px solid var(--accent); outline-offset: 0; }
+.ard-subtitles__time[aria-invalid="true"] { border-color: var(--warn); outline-color: var(--warn); }
 
 }

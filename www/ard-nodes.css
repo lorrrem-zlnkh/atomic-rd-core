@@ -1,0 +1,217 @@
+/* Atomic RD — группа «Редактор», нодовый холст (спека Fima NODES.md §1, §2, §6, 23.12.2026).
+   Нода .ard-node с портами .ard-node-port, связи .ard-node-edge в слое .ard-node-edges, палитра .ard-node-palette,
+   мини-карта .ard-minimap, запуск генерации .ard-node-run (поле «Модель» — переключатель модели ИИ-набора, его плотность — в стилях ИИ-набора).
+   Поведение — www/js/nodes.js (в dist/atomic-rd.js): nodeEdgePath(), nodePortCenter(), layoutNodeEdges(), startNodePalette(), startMinimaps().
+   Цвета — токены темы и --ard-port-<тип>; тип порта различим и формой, не только цветом.
+   Скругления — из контейнера: --ard-r-here, --ard-pad-here, var(--ard-r-in); капсула — corner-shape: round. */
+
+/* ---------- Токены: цвет порта по типу данных ---------- */
+/* Каждый ≥ 3:1 к --card и --bg своей темы (нетекстовый контраст), оттенки разнесены по кругу; форма — в .ard-node-port__dot */
+:root {
+  --ard-port-text: #A86A00;
+  --ard-port-image: #2563EB;
+  --ard-port-video: #C02688;
+  --ard-port-audio: #0B8276;
+  --ard-port-layers: #7044E0;
+  --ard-port-3d: #D2401F;
+  --ard-port-file: #3D8A28;
+  --ard-port-any: #7A7A74;
+}
+:root[data-theme="dark"] {
+  --ard-port-text: #F2B53A; --ard-port-image: #6E9BFF; --ard-port-video: #F06BC4; --ard-port-audio: #3CCFBF;
+  --ard-port-layers: #A98BFF; --ard-port-3d: #FF7A5C; --ard-port-file: #6CCB52; --ard-port-any: #A3A39D;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ard-port-text: #F2B53A; --ard-port-image: #6E9BFF; --ard-port-video: #F06BC4; --ard-port-audio: #3CCFBF;
+    --ard-port-layers: #A98BFF; --ard-port-3d: #FF7A5C; --ard-port-file: #6CCB52; --ard-port-any: #A3A39D;
+  }
+}
+/* Тип → цвет: нода (по главному выходу), порт, связь, прямоугольник мини-карты, пункт палитры */
+:is(.ard-node, .ard-node-port, .ard-node-edge, .ard-minimap__node, .ard-node-palette__item) { --ard-port-c: var(--ard-port-any); }
+:is(.ard-node, .ard-node-port, .ard-node-edge, .ard-minimap__node, .ard-node-palette__item)[data-type="text"] { --ard-port-c: var(--ard-port-text); }
+:is(.ard-node, .ard-node-port, .ard-node-edge, .ard-minimap__node, .ard-node-palette__item)[data-type="image"] { --ard-port-c: var(--ard-port-image); }
+:is(.ard-node, .ard-node-port, .ard-node-edge, .ard-minimap__node, .ard-node-palette__item)[data-type="video"] { --ard-port-c: var(--ard-port-video); }
+:is(.ard-node, .ard-node-port, .ard-node-edge, .ard-minimap__node, .ard-node-palette__item)[data-type="audio"] { --ard-port-c: var(--ard-port-audio); }
+:is(.ard-node, .ard-node-port, .ard-node-edge, .ard-minimap__node, .ard-node-palette__item)[data-type="layers"] { --ard-port-c: var(--ard-port-layers); }
+:is(.ard-node, .ard-node-port, .ard-node-edge, .ard-minimap__node, .ard-node-palette__item):is([data-type="3d"], [data-type="model3d"]) { --ard-port-c: var(--ard-port-3d); }
+:is(.ard-node, .ard-node-port, .ard-node-edge, .ard-minimap__node, .ard-node-palette__item)[data-type="file"] { --ard-port-c: var(--ard-port-file); }
+
+/* Подписи: --muted с подмесом --ink — AA при 11 px в обеих темах (как --ard-editor-label) */
+:where(.ard-node, .ard-node-palette, .ard-minimap, .ard-node-run) { --ard-node-label: color-mix(in srgb, var(--muted) 78%, var(--ink)); }
+:where(.ard-node, .ard-node-palette, .ard-node-run) svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ======================= Холст ======================= */
+/* .ard-node-canvas — рамка холста с сеткой точек; .ard-node-canvas__world — мир в координатах холста (продукт ставит transform: сдвиг и масштаб).
+   Ноды стоят в мире абсолютно (left/top), слой связей .ard-node-edges — под ними на весь мир. Мини-карта — в углу рамки. */
+.ard-node-canvas { --ard-r-here: var(--ard-r-block); --ard-pad-here: 12px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  position: relative; overflow: hidden; min-height: 320px; border: 1px solid var(--line-soft); border-radius: var(--ard-r-here);
+  background: radial-gradient(circle, color-mix(in srgb, var(--ink) 14%, transparent) 1px, transparent 1.5px) 0 0 / 20px 20px, var(--bg);
+  touch-action: none; }
+.ard-node-canvas__world { position: absolute; inset: 0 auto auto 0; width: var(--ard-world-w, 100%); height: var(--ard-world-h, 100%); transform-origin: 0 0; }
+.ard-node-canvas > .ard-minimap { position: absolute; right: var(--ard-pad-here); bottom: var(--ard-pad-here); z-index: 3; border-radius: var(--ard-r-in); }
+.ard-node-canvas > .ard-node-palette { position: absolute; z-index: 4; }
+
+/* ======================= Нода .ard-node ======================= */
+/* Шапка 32 (значок типа, название, состояние, меню) → порты: входы слева, выходы справа → тело (превью, видео, промпт) → подвал (.ard-node-run).
+   data-type — тип главного выхода (цвет значка). Состояния: data-selected, data-state="run" (--ard-node-progress 0…1), "error", "done". */
+.ard-node { --ard-node-w: 240px; --ard-r-here: var(--ard-r-md); --ard-pad-here: 8px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  position: absolute; display: flex; flex-direction: column; width: var(--ard-node-w); min-width: 160px;
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: var(--ard-r-here); background: var(--card); color: var(--ink);
+  font-size: 12px; line-height: 16px; box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 4px 14px rgb(0 0 0 / .06); user-select: none; -webkit-user-select: none; }
+.ard-node--static { position: relative; }
+.ard-node:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-node[data-selected] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink), 0 6px 20px rgb(0 0 0 / .12); }
+.ard-node[data-state="error"] { border-color: var(--warn); }
+.ard-node[data-state="error"][data-selected] { box-shadow: 0 0 0 1px var(--warn), 0 6px 20px rgb(0 0 0 / .12); }
+.ard-node[data-dragging] { cursor: grabbing; box-shadow: 0 10px 28px rgb(0 0 0 / .18); }
+
+.ard-node__head { position: relative; display: flex; align-items: center; gap: 6px; flex: none; height: 32px; padding: 0 4px 0 8px; cursor: grab; }
+.ard-node__icon { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: var(--ard-r-xs);
+  background: color-mix(in srgb, var(--ard-port-c) 14%, transparent); color: var(--ard-port-c); }
+.ard-node__icon svg { width: 12px; height: 12px; }
+.ard-node__title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; }
+.ard-node__meta { flex: none; max-width: 45%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ard-node-label); font-size: 11px; font-variant-numeric: tabular-nums; }
+.ard-node__menu { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--ard-r-xs);
+  background: none; color: var(--ard-node-label); cursor: pointer; }
+.ard-node__menu:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.ard-node__menu:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Состояние в шапке: значок + подпись (не только цвет) */
+.ard-node__state { display: none; align-items: center; gap: 4px; flex: none; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ard-node__state svg { width: 12px; height: 12px; }
+.ard-node:is([data-state="run"], [data-state="error"], [data-state="done"]) .ard-node__state { display: inline-flex; }
+.ard-node[data-state="run"] .ard-node__state { color: var(--ard-tone-busy); }
+.ard-node[data-state="run"] .ard-node__state svg { animation: ard-spin 1s linear infinite; }
+.ard-node[data-state="error"] .ard-node__state { color: var(--warn); }
+.ard-node[data-state="done"] .ard-node__state { color: var(--ok); }
+/* Прогресс генерации — полоса под шапкой по --ard-node-progress (0…1) */
+.ard-node[data-state="run"] .ard-node__head::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 2px;
+  width: calc(var(--ard-node-progress, 0) * 100%); background: var(--ard-tone-busy); transition: width var(--ard-dur-medium) var(--ard-ease-standard); }
+.ard-node[data-state="run"] .ard-node__head { box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ard-tone-busy) 22%, transparent); }
+
+/* Порты: две колонки, точки — на рамке ноды */
+.ard-node__io { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 8px; padding: 2px 0 4px; border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+.ard-node__inputs, .ard-node__outputs { display: grid; align-content: start; gap: 0; min-width: 0; }
+.ard-node__outputs { justify-items: end; }
+
+/* Тело: превью, видео, текст промпта. Превью в углу ноды — радиус из контейнера */
+.ard-node__body { display: grid; gap: 6px; padding: 0 var(--ard-pad-here) var(--ard-pad-here); min-width: 0; }
+.ard-node__body:empty { display: none; }
+.ard-node__preview { position: relative; display: block; overflow: hidden; aspect-ratio: var(--ard-node-ratio, 4 / 3); border-radius: var(--ard-r-in);
+  background: repeating-conic-gradient(color-mix(in srgb, var(--ink) 6%, var(--card)) 0 25%, var(--card) 0 50%) 0 0 / 12px 12px; }
+.ard-node__preview :is(img, video, canvas) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ard-node__preview--contain :is(img, video, canvas) { object-fit: contain; }
+.ard-node__badge { position: absolute; left: 4px; bottom: 4px; display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px;
+  border-radius: var(--ard-r-full); corner-shape: round; background: rgb(0 0 0 / .64); color: #FFFFFF; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ard-node__badge svg { width: 10px; height: 10px; }
+.ard-node__play { position: absolute; inset: 0; margin: auto; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0;
+  border-radius: 50%; corner-shape: round; background: rgb(0 0 0 / .56); color: #FFFFFF; cursor: pointer; }
+.ard-node__play svg { width: 14px; height: 14px; fill: currentColor; }
+.ard-node__play:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-node__prompt { margin: 0; padding: 6px 8px; min-height: 48px; border-radius: var(--ard-r-in); background: var(--field); color: var(--ink);
+  font-size: 12px; line-height: 16px; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ard-node-lines, 4); overflow: hidden; }
+textarea.ard-node__prompt { display: block; width: 100%; min-height: 64px; border: 0; resize: vertical; font: inherit; user-select: text; -webkit-user-select: text; }
+textarea.ard-node__prompt:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.ard-node__error { margin: 0; padding: 6px 8px; border-radius: var(--ard-r-in); background: var(--warn-bg); color: var(--ink); font-size: 11px; line-height: 14px; }
+.ard-node__params { display: flex; flex-wrap: wrap; gap: 4px; }
+.ard-node__param { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: var(--ard-r-full); corner-shape: round;
+  background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ard-node-label); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ard-node__foot { padding: 0 var(--ard-pad-here) var(--ard-pad-here); }
+.ard-node__body + .ard-node__foot { margin-top: -2px; }
+
+/* ======================= Порт .ard-node-port ======================= */
+/* Строка 22: точка на рамке ноды и подпись. data-dir="in" — слева, "out" — справа. data-type — тип данных: цвет и форма точки.
+   Пока тянут связь: data-link="ok" — можно соединить (точка крупнее с кольцом), "no" — несовместим (приглушён, курсор запрета).
+   data-connected — к порту идёт связь (точка залита полностью у полых форм). */
+.ard-node-port { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 22px; padding: 0 12px; color: var(--ard-node-label); font-size: 11px; }
+.ard-node-port[data-dir="out"] { flex-direction: row-reverse; }
+.ard-node-port__label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ard-node-port__dot { position: absolute; top: 50%; left: -7.5px; display: grid; place-items: center; width: 14px; height: 14px; margin-top: -7px; padding: 0; border: 0;
+  border-radius: 50%; corner-shape: round; background: var(--card); cursor: crosshair; touch-action: none;
+  transition: transform var(--ard-dur-short) var(--ard-ease-standard), box-shadow var(--ard-dur-short) var(--ard-ease-standard); }
+.ard-node-port[data-dir="out"] .ard-node-port__dot { left: auto; right: -7.5px; }
+.ard-node-port__dot::before { content: ""; width: 10px; height: 10px; background: var(--ard-port-c); }
+/* Форма по типу: текст — круг, картинка — квадрат, видео — ромб, аудио — треугольник, слои — полый квадрат, 3D — шестиугольник, файл — лист со сгибом, любой — кольцо */
+.ard-node-port[data-type="text"] .ard-node-port__dot::before { border-radius: 50%; }
+.ard-node-port[data-type="image"] .ard-node-port__dot::before { width: 9px; height: 9px; border-radius: 1px; }
+.ard-node-port[data-type="video"] .ard-node-port__dot::before { width: 11px; height: 11px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.ard-node-port[data-type="audio"] .ard-node-port__dot::before { clip-path: polygon(8% 0, 100% 50%, 8% 100%); }
+.ard-node-port[data-type="layers"] .ard-node-port__dot::before { width: 9px; height: 9px; border-radius: 1px; background: none; box-shadow: inset 0 0 0 2.5px var(--ard-port-c); }
+.ard-node-port:is([data-type="3d"], [data-type="model3d"]) .ard-node-port__dot::before { width: 11px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.ard-node-port[data-type="file"] .ard-node-port__dot::before { width: 9px; clip-path: polygon(0 0, 62% 0, 100% 38%, 100% 100%, 0 100%); }
+.ard-node-port:not([data-type]) .ard-node-port__dot::before, .ard-node-port[data-type="any"] .ard-node-port__dot::before { border-radius: 50%; background: none; box-shadow: inset 0 0 0 2.5px var(--ard-port-c); }
+.ard-node-port:is([data-type="layers"], [data-type="any"], :not([data-type]))[data-connected] .ard-node-port__dot::before { background: var(--ard-port-c); }
+.ard-node-port__dot:hover { transform: scale(1.2); }
+.ard-node-port__dot:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-node-port[data-link="ok"] { color: var(--ink); font-weight: 600; }
+.ard-node-port[data-link="ok"] .ard-node-port__dot { transform: scale(1.3); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ard-port-c); }
+.ard-node-port[data-link="no"] { opacity: .38; }
+.ard-node-port[data-link="no"] .ard-node-port__dot { cursor: not-allowed; }
+.ard-node-port[data-link="no"] .ard-node-port__label { text-decoration: line-through; }
+
+/* ======================= Связи .ard-node-edges / .ard-node-edge ======================= */
+/* <svg class="ard-node-edges"> на весь мир, под нодами; <path class="ard-node-edge" data-type d="nodeEdgePath(from, to)">.
+   data-selected — выбрана (толще, ореол), data-pending — тянут от порта (пунктир), data-link="no" — тянут к несовместимому (цвет --warn). */
+.ard-node-edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; }
+.ard-node-canvas__world > .ard-node { z-index: 1; }
+.ard-node-edge { fill: none; stroke: var(--ard-port-c); stroke-width: 2; stroke-linecap: round; pointer-events: visibleStroke; cursor: pointer;
+  transition: stroke-width var(--ard-dur-short) var(--ard-ease-standard); }
+.ard-node-edge:hover { stroke-width: 3; }
+.ard-node-edge[data-selected] { stroke-width: 3; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ard-port-c) 60%, transparent)); }
+.ard-node-edge[data-pending] { stroke-dasharray: 6 5; pointer-events: none; animation: ard-node-dash .6s linear infinite; }
+.ard-node-edge[data-link="no"] { stroke: var(--warn); }
+@keyframes ard-node-dash { to { stroke-dashoffset: -11; } }
+
+/* ======================= Палитра .ard-node-palette ======================= */
+/* Меню системы (.ard-menu) с поиском: печать фильтрует, ↑/↓ — пункт, Enter — событие ard-node-pick, Esc — ard-node-palette-close.
+   Группы — .ard-node-palette__group (Содержимое, Генерация, Преобразование, Вывод), пункт — .ard-menu__item.ard-node-palette__item[data-node][data-type]. */
+.ard-menu.ard-node-palette { width: min(280px, calc(100vw - 32px)); min-width: 0; max-height: min(420px, 70dvh); overflow-y: auto; overscroll-behavior: contain; align-content: start; }
+.ard-node-palette[hidden] { display: none; }
+.ard-node-palette__search { position: sticky; top: calc(-1 * var(--ard-pad-here)); z-index: 1; display: flex; align-items: center; gap: 6px; height: 32px; margin: calc(-1 * var(--ard-pad-here)) calc(-1 * var(--ard-pad-here)) 4px;
+  padding: 0 calc(var(--ard-pad-here) + 6px); border-bottom: 1px solid var(--line-soft); background: inherit; color: var(--ard-node-label); }
+.ard-node-palette__search input { flex: 1; min-width: 0; height: 30px; padding: 0; border: 0; background: none; box-shadow: none; outline: none; font: inherit; font-size: 13px; color: var(--ink); }
+.ard-node-palette__search input::placeholder { color: var(--ard-node-label); opacity: 1; }
+.ard-node-palette__search input::-webkit-search-cancel-button { display: none; }
+.ard-node-palette__search:has(input:focus-visible) { box-shadow: inset 0 -2px 0 var(--accent); }
+.ard-node-palette__group { display: grid; gap: 1px; }
+.ard-node-palette__group[hidden], .ard-node-palette__item[hidden], .ard-node-palette__empty[hidden] { display: none; }
+.ard-menu__item.ard-node-palette__item { min-height: 32px; gap: 8px; font-size: 13px; }
+.ard-node-palette__item[data-active] { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ard-node-palette__icon { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: var(--ard-r-xs);
+  background: color-mix(in srgb, var(--ard-port-c) 14%, transparent); color: var(--ard-port-c); }
+.ard-node-palette__icon svg { width: 12px; height: 12px; }
+.ard-node-palette__name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ard-node-palette__sub { flex: none; color: var(--ard-node-label); font-size: 11px; font-family: var(--ard-mono, "JetBrains Mono", ui-monospace, monospace); }
+.ard-node-palette__empty { padding: 12px; color: var(--ard-node-label); font-size: 12px; text-align: center; }
+
+/* ======================= Мини-карта .ard-minimap ======================= */
+/* <div class="ard-minimap" tabindex="0"><svg class="ard-minimap__map" viewBox="мир"> прямоугольники .ard-minimap__node[data-type] и рамка вида .ard-minimap__view.
+   Перетаскивание рамки, щелчок по карте и стрелки шлют ard-minimap-move с { x, y, width, height } в координатах мира; позицию вида держит продукт. */
+.ard-minimap { --ard-minimap-w: 176px; display: block; width: var(--ard-minimap-w); padding: 4px; border: 1px solid var(--line-soft); border-radius: var(--ard-r-sm);
+  background: color-mix(in srgb, var(--card) 92%, transparent); box-shadow: 0 2px 10px rgb(0 0 0 / .08); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ard-minimap:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-minimap__map { display: block; width: 100%; height: auto; overflow: hidden; }
+.ard-minimap__node { fill: color-mix(in srgb, var(--ard-port-c) 55%, var(--card)); }
+.ard-minimap__node[data-selected] { fill: var(--ard-port-c); }
+.ard-minimap__view { fill: color-mix(in srgb, var(--ink) 6%, transparent); stroke: var(--ink); stroke-width: 1.5px; vector-effect: non-scaling-stroke; cursor: grab; }
+.ard-minimap[data-dragging] .ard-minimap__view { cursor: grabbing; fill: color-mix(in srgb, var(--ink) 10%, transparent); }
+
+/* ======================= Запуск генерации .ard-node-run ======================= */
+/* Поле «Модель» (переключатель модели ИИ-набора: кнопка и меню, плотность — в стилях ИИ-набора), оценка стоимости и «Запустить».
+   Стоимость считает продукт по модели и параметрам; до запуска видна всегда — вызов по API платный. */
+.ard-node__foot { container: ard-node-run / inline-size; }
+.ard-node-run { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0; }
+.ard-node-run__cost { flex: none; display: inline-flex; align-items: center; gap: 3px; margin-left: auto; color: var(--ard-node-label); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ard-node-run__cost svg { width: 12px; height: 12px; }
+.ard-node-run__go { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 26px; padding: 0 10px; border: 0;
+  border-radius: var(--ard-r-full); corner-shape: round; background: var(--ctl); color: var(--ctl-fg); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.ard-node-run__go svg { width: 12px; height: 12px; }
+.ard-node-run__go:hover { background: color-mix(in srgb, var(--ctl) 88%, var(--ctl-fg)); }
+.ard-node-run__go:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-node-run__go:disabled { opacity: var(--ard-disabled, .4); cursor: default; }
+.ard-node-run__go[data-stop] { background: var(--field); color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ard-node-port__dot, .ard-node-edge, .ard-node__head::after { transition: none; }
+  .ard-node-edge[data-pending], .ard-node[data-state="run"] .ard-node__state svg { animation: none; }
+}
