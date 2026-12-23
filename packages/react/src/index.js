@@ -41,9 +41,19 @@ export const unlockScroll = call("unlockScroll");
 /** Тема: "light" | "dark" | "system". */
 export const setTheme = call("setTheme");
 
-/** Иконка Lucide: `<span data-icon>`, SVG подставляет скрипт системы. */
-export function Icon({ name, className, ...rest }) {
-  return h("span", { "data-icon": name, "aria-hidden": "true", className, ...rest });
+let sprite = "";
+/** Адрес спрайта значков (dist/lucide-ui.svg). По умолчанию — рядом с ядром (loadAtomicRD); с setCore или с другого домена — свой адрес:
+ *  <use> берёт спрайт только со своего источника, поэтому продукт кладёт lucide-ui.svg к себе (сборка, public/). */
+export function setIconSprite(url) { sprite = url || ""; }
+export function iconSprite() { return sprite; }
+
+/** Значок: `<svg class="ard-i"><use href="…/lucide-ui.svg#имя"/></svg>` — узлом владеет React, fillIcons не нужен.
+ *  Имена — Lucide, иконки интерфейса и алиасы ICON_ALIAS (addfolder, branch, commit…). sprite — свой адрес спрайта. */
+// По умолчанию — <span data-icon> (как до 26.5.24.0): <use> не грузит спрайт с чужого домена, и значки пропали бы у продуктов
+// вне ard.lorrrem.ru. Режим спрайта включает адрес: setIconSprite(url) один раз или sprite у значка.
+export function Icon({ name, sprite: own, className, ...rest }) {
+  if (!own && !sprite) return h("span", { "data-icon": name, "aria-hidden": "true", className, ...rest });
+  return h("svg", { className: cx("ard-i", className), "aria-hidden": "true", focusable: "false", ...rest }, h("use", { href: `${own || iconSprite()}#${String(name).replace(/[^a-z0-9-]/g, "")}` }));
 }
 
 /** Кнопка: variant primary | accent | ghost | danger | text, size md | sm. Кнопки с текстом по правилу ARD тёмные; accent — только для исключений. */

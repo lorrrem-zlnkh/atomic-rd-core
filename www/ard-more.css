@@ -1753,6 +1753,7 @@ html[data-pointer-away] .ard-edge-back:hover .ard-edge-back__btn:not(:focus-visi
 .ard-task-check[aria-checked="true"] { background: var(--ctl); border-color: var(--ctl); color: var(--ctl-fg); }
 .ard-task-check:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
 .ard-task-check:disabled { opacity: .45; cursor: default; }
+.ard-task-check--sm { --ard-task-check-size: 18px; }   /* плотные строки доски и подзадачи (Fima Space) */
 
 /* Цветная точка 8: цвет --c; состояние синхронизации — data-state (idle — --ok, syncing — --accent, error и offline — --warn) */
 .ard-dot { --ard-dot-size: 8px; flex: none; display: inline-block; width: var(--ard-dot-size); height: var(--ard-dot-size); border-radius: 50%; corner-shape: round; background: var(--c, var(--muted)); vertical-align: middle; }
@@ -1821,6 +1822,11 @@ html[data-pointer-away] .ard-edge-back:hover .ard-edge-back__btn:not(:focus-visi
 .ard-filter-bar__face[aria-pressed="true"] { outline: 2px solid var(--plus); outline-offset: 0; z-index: 1; }
 .ard-filter-bar__face:focus-visible { box-shadow: var(--ard-focus-ring); z-index: 2; }
 .ard-filter-bar__more { background: var(--field); }
+/* Кнопка плашки как фильтр («Статус 2»): выбрано — aria-pressed="true" или data-selected, цвет --plus; число выбранных — __count */
+.ard-filter-bar > .btn:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.ard-filter-bar > .btn:is([aria-pressed="true"], [data-selected]:not([data-selected="false"])) { color: var(--plus); }
+.ard-filter-bar__count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: var(--ard-r-full); corner-shape: round;
+  background: color-mix(in srgb, var(--plus) 16%, transparent); color: var(--plus); font-size: 12px; font-weight: 700; line-height: 18px; font-variant-numeric: tabular-nums; }
 .ard-filter-bar__search { --ard-search-sm-h: 32px; width: 220px; max-width: 100%; }
 .ard-filter-bar__reset { margin-left: auto; border-radius: var(--ard-r-in); corner-shape: round; }
 .ard-filter-bar--bare { padding: 0; border: 0; border-radius: 0; background: none; }
@@ -1838,6 +1844,7 @@ span.ard-separator__label { cursor: default; }
   padding: var(--ard-pad-here); border-radius: var(--ard-r-here); background: var(--card); border: 1px solid var(--line-soft); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .ard-list--card :is(a, button, label).ard-list-item { border-radius: var(--ard-r-in); }
 .ard-list--card .ard-list-item { padding-inline: var(--ard-s-3); }
+.ard-list.ard-list--card.ard-list--block { --ard-r-here: var(--ard-r-block); }   /* скругление блока 20 вместо поверхности 28 */
 
 /* Вкладки открытых страниц: название, крестик (виден при наведении и у выбранной), «+», переполнение — прокрутка ряда.
    ←/→ — по вкладкам, Home/End, Delete и ⌘W / Ctrl+W — закрыть (startDocTabs()). Выбранная — заливка --field, слита с полосой под ней */

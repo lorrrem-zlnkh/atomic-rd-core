@@ -35,15 +35,25 @@ export function useAtomicRD(el, { src = CDN, watchSource } = {}) {
   if (watchSource) watch(watchSource, () => nextTick(fill));
 }
 
-/** Иконка Lucide: <span data-icon>, SVG подставляет fillIcons. */
+let sprite = "";
+/** Адрес спрайта значков (dist/lucide-ui.svg). По умолчанию — рядом с ядром (loadAtomicRD); с setCore или с другого домена — свой адрес:
+ *  <use> берёт спрайт только со своего источника, поэтому продукт кладёт lucide-ui.svg к себе (сборка, public/). */
+export function setIconSprite(url) { sprite = url || ""; }
+export function iconSprite() { return sprite; }
+
+/** Значок: <svg class="ard-i"><use href="…/lucide-ui.svg#имя"/></svg> — узлом владеет Vue, fillIcons не нужен.
+ *  Имена — Lucide, иконки интерфейса и алиасы ICON_ALIAS (addfolder, branch, commit…). sprite — свой адрес спрайта. */
 export const Icon = defineComponent({
-  name: "ArdIcon", props: { name: { type: String, required: true } },
+  name: "ArdIcon", props: { name: { type: String, required: true }, sprite: { type: String, default: "" } },
   setup(p) {
+    // Режим спрайта — только с адресом (setIconSprite или sprite): <use> не грузит спрайт с чужого домена.
+    // Без адреса — прежний путь: внутренний span ставим сами, fillIcons меняет его на SVG, детей Vue не ведёт.
     const el = ref(null);
-    // Детей у обёртки Vue не ведёт: внутренний span ставим сами, fillIcons меняет его на SVG — сверке спорить не с чем
-    const draw = () => { if (!el.value) return; el.value.innerHTML = `<span data-icon="${p.name.replace(/[^a-z0-9-]/g, "")}"></span>`; loadAtomicRD(modSrc === "own" ? undefined : modSrc || CDN).then(m => m.fillIcons?.(el.value)).catch(() => {}); };
+    const draw = () => { if (!el.value || p.sprite || sprite) return; el.value.innerHTML = `<span data-icon="${p.name.replace(/[^a-z0-9-]/g, "")}"></span>`; loadAtomicRD(modSrc === "own" ? undefined : modSrc || CDN).then(m => m.fillIcons?.(el.value)).catch(() => {}); };
     onMounted(draw); watch(() => p.name, draw);
-    return () => h("span", { ref: el, class: "ard-icon-slot", style: "display:contents", "aria-hidden": "true" });
+    return () => (p.sprite || sprite)
+      ? h("svg", { class: "ard-i", "aria-hidden": "true", focusable: "false" }, [h("use", { href: `${p.sprite || sprite}#${p.name.replace(/[^a-z0-9-]/g, "")}` })])
+      : h("span", { ref: el, class: "ard-icon-slot", style: "display:contents", "aria-hidden": "true" });
   },
 });
 

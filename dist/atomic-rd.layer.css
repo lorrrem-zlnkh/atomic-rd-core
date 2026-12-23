@@ -1,4 +1,4 @@
-/* Atomic RD 26.5.20.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — в слое @layer ard */
+/* Atomic RD 26.5.24.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — в слое @layer ard */
 @property --vt-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --ard-liquid-filter { syntax: "*"; inherits: false; }
 @layer ard {
@@ -1191,6 +1191,11 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) [data-
   --ard-card-blur: none;
 }
 
+/* Тема Terminal, которая следует теме страницы (Fima Code 0.9.9): .ard-term--follow на блоке итога или выше. В светлой — светлый терминал,
+   в тёмной — обычные значения --ard-term-* */
+:root:not([data-theme="dark"]) .ard-term--follow { --ard-term-bg: #F4F4F1; --ard-term-ink: #141414; --ard-term-muted: #55554F; --ard-term-line: #D3D3CE; --ard-term-pill: #141414; --ard-term-pill-ink: #F4F4F1; --ard-term-ok: #00A85A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ard-term--follow { --ard-term-bg: #0B0B0A; --ard-term-ink: #E9E9E4; --ard-term-muted: #8A8A85; --ard-term-line: rgba(255, 255, 255, .1); --ard-term-pill: #242421; --ard-term-pill-ink: #E9E9E4; --ard-term-ok: #00E676; } }
+
 /* Atomic RD — токены Material поверх Lorrrem и компоненты дизайн-системы.
    Подключается после styles.css. Имена — по БЭМ: block__element--modifier. */
 
@@ -1951,6 +1956,10 @@ button.ard-swipe__under { border: 0; cursor: pointer; }
 :where(img.ard-media-loading) { border-radius: var(--ard-media-radius, var(--ard-r-block)); }
 img.ard-media-loading { background: linear-gradient(90deg, var(--line-soft) 25%, var(--card) 50%, var(--line-soft) 75%); background-size: 200% 100%; animation: ard-shimmer 1.4s linear infinite; color: transparent; }
 @media (prefers-reduced-motion: reduce) { img.ard-media-loading, .ard-skeleton { animation: none; } }
+
+/* Значок без замены узла (Fima Code 0.9.9, 23.12.2026): <svg class="ard-i" aria-hidden="true"><use href="…/dist/lucide-ui.svg#check"/></svg>.
+   Узлом владеет продукт (React, Vue) — fillIcons не нужен. Размер — 1em, цвет — currentColor; в компонентах размер задают их правила для svg */
+.ard-i { display: inline-block; flex: none; width: 1em; height: 1em; vertical-align: -.125em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
 
 /* ======================= Стиль стекла системы (03.12.2026) =======================
    Один источник на всё стекло: меню, окна, навигацию, поповеры, панели, таблицы, плавающие кнопки и класс .ard-liquid.
@@ -3780,6 +3789,7 @@ html[data-pointer-away] .ard-edge-back:hover .ard-edge-back__btn:not(:focus-visi
 .ard-task-check[aria-checked="true"] { background: var(--ctl); border-color: var(--ctl); color: var(--ctl-fg); }
 .ard-task-check:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
 .ard-task-check:disabled { opacity: .45; cursor: default; }
+.ard-task-check--sm { --ard-task-check-size: 18px; }   /* плотные строки доски и подзадачи (Fima Space) */
 
 /* Цветная точка 8: цвет --c; состояние синхронизации — data-state (idle — --ok, syncing — --accent, error и offline — --warn) */
 .ard-dot { --ard-dot-size: 8px; flex: none; display: inline-block; width: var(--ard-dot-size); height: var(--ard-dot-size); border-radius: 50%; corner-shape: round; background: var(--c, var(--muted)); vertical-align: middle; }
@@ -3848,6 +3858,11 @@ html[data-pointer-away] .ard-edge-back:hover .ard-edge-back__btn:not(:focus-visi
 .ard-filter-bar__face[aria-pressed="true"] { outline: 2px solid var(--plus); outline-offset: 0; z-index: 1; }
 .ard-filter-bar__face:focus-visible { box-shadow: var(--ard-focus-ring); z-index: 2; }
 .ard-filter-bar__more { background: var(--field); }
+/* Кнопка плашки как фильтр («Статус 2»): выбрано — aria-pressed="true" или data-selected, цвет --plus; число выбранных — __count */
+.ard-filter-bar > .btn:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.ard-filter-bar > .btn:is([aria-pressed="true"], [data-selected]:not([data-selected="false"])) { color: var(--plus); }
+.ard-filter-bar__count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: var(--ard-r-full); corner-shape: round;
+  background: color-mix(in srgb, var(--plus) 16%, transparent); color: var(--plus); font-size: 12px; font-weight: 700; line-height: 18px; font-variant-numeric: tabular-nums; }
 .ard-filter-bar__search { --ard-search-sm-h: 32px; width: 220px; max-width: 100%; }
 .ard-filter-bar__reset { margin-left: auto; border-radius: var(--ard-r-in); corner-shape: round; }
 .ard-filter-bar--bare { padding: 0; border: 0; border-radius: 0; background: none; }
@@ -3865,6 +3880,7 @@ span.ard-separator__label { cursor: default; }
   padding: var(--ard-pad-here); border-radius: var(--ard-r-here); background: var(--card); border: 1px solid var(--line-soft); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .ard-list--card :is(a, button, label).ard-list-item { border-radius: var(--ard-r-in); }
 .ard-list--card .ard-list-item { padding-inline: var(--ard-s-3); }
+.ard-list.ard-list--card.ard-list--block { --ard-r-here: var(--ard-r-block); }   /* скругление блока 20 вместо поверхности 28 */
 
 /* Вкладки открытых страниц: название, крестик (виден при наведении и у выбранной), «+», переполнение — прокрутка ряда.
    ←/→ — по вкладкам, Home/End, Delete и ⌘W / Ctrl+W — закрыть (startDocTabs()). Выбранная — заливка --field, слита с полосой под ней */
@@ -8114,7 +8130,7 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
 .ard-comment-pins { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
 .ard-comment-pin { --ard-comment-pin: 32px; --ard-r-here: calc(var(--ard-comment-pin) / 2); --ard-pad-here: 4px;
   position: absolute; display: flex; align-items: flex-start; width: max-content; translate: 0 -100%; padding: var(--ard-pad-here);
-  border: 0; border-radius: var(--ard-r-here) var(--ard-r-here) var(--ard-r-here) 0; background: var(--card); color: var(--ink);
+  border: 0; border-radius: var(--ard-r-here) var(--ard-r-here) var(--ard-r-here) 0; corner-shape: round; background: var(--card); color: var(--ink);
   box-shadow: 0 2px 8px rgb(0 0 0 / .14), 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
   cursor: pointer; touch-action: none; user-select: none; text-align: start; font: inherit; pointer-events: auto;
   transition: box-shadow var(--ard-dur-short) var(--ard-ease-standard); }

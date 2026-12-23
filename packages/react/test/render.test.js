@@ -93,3 +93,8 @@ test("выпадающий список: <select> в .field, кнопку ста
   assert.equal(r(h(Select, { field: false, className: "x", name: "s", defaultValue: 2, options: [[1, "Один"], [2, "Два"]] })),
     '<select name="s" class="x"><option value="1">Один</option><option value="2" selected="">Два</option></select>');
 });
+test("значок спрайтом — только с адресом", async () => {
+  const m = await import("../src/index.js");
+  assert.equal(r(h(Icon, { name: "check", sprite: "/s.svg" })), '<svg class="ard-i" aria-hidden="true" focusable="false"><use href="/s.svg#check"></use></svg>');
+  assert.equal(typeof m.setIconSprite, "function");
+});

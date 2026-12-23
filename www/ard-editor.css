@@ -266,7 +266,7 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
 .ard-comment-pins { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
 .ard-comment-pin { --ard-comment-pin: 32px; --ard-r-here: calc(var(--ard-comment-pin) / 2); --ard-pad-here: 4px;
   position: absolute; display: flex; align-items: flex-start; width: max-content; translate: 0 -100%; padding: var(--ard-pad-here);
-  border: 0; border-radius: var(--ard-r-here) var(--ard-r-here) var(--ard-r-here) 0; background: var(--card); color: var(--ink);
+  border: 0; border-radius: var(--ard-r-here) var(--ard-r-here) var(--ard-r-here) 0; corner-shape: round; background: var(--card); color: var(--ink);
   box-shadow: 0 2px 8px rgb(0 0 0 / .14), 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
   cursor: pointer; touch-action: none; user-select: none; text-align: start; font: inherit; pointer-events: auto;
   transition: box-shadow var(--ard-dur-short) var(--ard-ease-standard); }

@@ -758,3 +758,7 @@ button.ard-swipe__under { border: 0; cursor: pointer; }
 :where(img.ard-media-loading) { border-radius: var(--ard-media-radius, var(--ard-r-block)); }
 img.ard-media-loading { background: linear-gradient(90deg, var(--line-soft) 25%, var(--card) 50%, var(--line-soft) 75%); background-size: 200% 100%; animation: ard-shimmer 1.4s linear infinite; color: transparent; }
 @media (prefers-reduced-motion: reduce) { img.ard-media-loading, .ard-skeleton { animation: none; } }
+
+/* Значок без замены узла (Fima Code 0.9.9, 23.12.2026): <svg class="ard-i" aria-hidden="true"><use href="…/dist/lucide-ui.svg#check"/></svg>.
+   Узлом владеет продукт (React, Vue) — fillIcons не нужен. Размер — 1em, цвет — currentColor; в компонентах размер задают их правила для svg */
+.ard-i { display: inline-block; flex: none; width: 1em; height: 1em; vertical-align: -.125em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }

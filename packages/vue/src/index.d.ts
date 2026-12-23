@@ -13,3 +13,8 @@ export const Select: DefineComponent<{
   src?: string;
   field?: boolean;
 }>;
+/** Значок через спрайт dist/lucide-ui.svg: <svg class="ard-i"><use href="…#имя"/></svg>. */
+export const Icon: DefineComponent<{ name: string; sprite?: string }>;
+/** Свой адрес спрайта значков (по умолчанию — рядом с ядром). */
+export function setIconSprite(url: string): void;
+export function iconSprite(): string;

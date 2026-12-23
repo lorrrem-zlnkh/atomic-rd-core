@@ -4,9 +4,13 @@
 // Delete, ⌘W и Ctrl+W на вкладке и крестик — закрыть: событие ard-doc-tab-close (отменяемое). Не отменили — вкладка убирается сама,
 // выбор и фокус переходят к соседней. React и Vue держат список сами: preventDefault() в обработчике и своё состояние.
 // Выбранная вкладка при переполнении прокручивается в видимую часть ряда.
+// <div class="ard-doc-tabs" data-ard-events> — режим «только событие» (узлами владеет React или Vue): выбор и закрытие шлют
+// ard-doc-tab-select и ard-doc-tab-close (detail: tab, index, next), из DOM ничего не удаляется, атрибуты вкладок не меняются. 24.12.2026.
 let ardDocTabs;
 const tabsOf = (tab) => [...(tab.closest(".ard-doc-tabs__list")?.querySelectorAll(".ard-doc-tabs__tab") || [])];
 const nameOf = (tab) => tab?.querySelector(".ard-doc-tabs__name");
+const eventsOnly = (el) => !!el?.closest?.(".ard-doc-tabs[data-ard-events]");
+const tabEvent = (tab, type, detail, cancelable = false) => tab.dispatchEvent(new CustomEvent(type, { bubbles: true, cancelable, detail }));
 export function selectDocTab(tab, { focus = false } = {}) {
   if (!tab) return;
   for (const t of tabsOf(tab)) { const on = t === tab; t.toggleAttribute("data-active", on); const n = nameOf(t); if (n) { n.setAttribute("aria-selected", String(on)); n.tabIndex = on ? 0 : -1; } }
@@ -16,16 +20,18 @@ export function selectDocTab(tab, { focus = false } = {}) {
 export function closeDocTab(tab) {
   if (!tab?.isConnected) return false;
   const list = tabsOf(tab), i = list.indexOf(tab), wasActive = tab.hasAttribute("data-active"), hadFocus = tab.contains(document.activeElement);
-  if (!tab.dispatchEvent(new CustomEvent("ard-doc-tab-close", { bubbles: true, cancelable: true, detail: { tab, index: i } }))) return false;
   const next = list[i + 1] || list[i - 1];
+  if (!tabEvent(tab, "ard-doc-tab-close", { tab, index: i, next: next || null, active: wasActive }, true)) return false;
+  if (eventsOnly(tab)) return true;   // продукт сам уберёт вкладку из своего состояния
   tab.remove();
-  if (next && wasActive) { selectDocTab(next, { focus: hadFocus }); next.dispatchEvent(new CustomEvent("ard-doc-tab-select", { bubbles: true, detail: { tab: next } })); }
+  if (next && wasActive) { selectDocTab(next, { focus: hadFocus }); tabEvent(next, "ard-doc-tab-select", { tab: next, index: tabsOf(next).indexOf(next) }); }
   else if (next && hadFocus) nameOf(next)?.focus();
   return true;
 }
 export function startDocTabs(root = document) {
   if (ardDocTabs) return ardDocTabs;
   const prep = (n) => { if (n.nodeType !== 1) return; [...(n.matches?.(".ard-doc-tabs__list") ? [n] : []), ...n.querySelectorAll(".ard-doc-tabs__list")].forEach((l) => {
+    if (eventsOnly(l)) return;   // роли и tabindex ставит фреймворк
     const tabs = [...l.querySelectorAll(".ard-doc-tabs__tab")], on = tabs.find((t) => t.hasAttribute("data-active")) || tabs[0];
     tabs.forEach((t) => { const nm = nameOf(t); if (nm) { nm.setAttribute("role", "tab"); nm.setAttribute("aria-selected", String(t === on)); nm.tabIndex = t === on ? 0 : -1; } });
   }); };
@@ -33,7 +39,8 @@ export function startDocTabs(root = document) {
     const close = e.target.closest?.(".ard-doc-tabs__close"); if (close) { e.preventDefault(); closeDocTab(close.closest(".ard-doc-tabs__tab")); return; }
     const name = e.target.closest?.(".ard-doc-tabs__name"); if (!name) return;
     const tab = name.closest(".ard-doc-tabs__tab"); if (tab.hasAttribute("data-active")) return;
-    selectDocTab(tab); tab.dispatchEvent(new CustomEvent("ard-doc-tab-select", { bubbles: true, detail: { tab } }));
+    if (!eventsOnly(tab)) selectDocTab(tab);
+    tabEvent(tab, "ard-doc-tab-select", { tab, index: tabsOf(tab).indexOf(tab) });
   };
   // Средняя кнопка мыши закрывает, как во вкладках браузера
   const onAux = (e) => { if (e.button !== 1) return; const tab = e.target.closest?.(".ard-doc-tabs__tab"); if (tab) { e.preventDefault(); closeDocTab(tab); } };

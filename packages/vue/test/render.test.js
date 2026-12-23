@@ -40,3 +40,9 @@ test("без .field: класс уходит на <select>", async () => {
   assert.equal(clean(await r(ard.Select, { field: false, class: "x", name: "s", modelValue: 2, options: [[1, "Один"], [2, "Два"]] })),
     '<select name="s" class="x"><option value="1">Один</option><option value="2" selected>Два</option></select>');
 });
+test("значок: без адреса — прежний путь через fillIcons, со спрайтом — <use>", async () => {
+  assert.equal(clean(await r(ard.Icon, { name: "branch" })), '<span class="ard-icon-slot" style="display:contents" aria-hidden="true"></span>');
+  ard.setIconSprite("/assets/lucide-ui.svg");
+  assert.equal(clean(await r(ard.Icon, { name: "check" })), '<svg class="ard-i" aria-hidden="true" focusable="false"><use href="/assets/lucide-ui.svg#check"></use></svg>');
+  ard.setIconSprite("");
+});

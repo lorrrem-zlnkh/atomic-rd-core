@@ -52,7 +52,8 @@ function show(sel, btn) {
   });
   document.body.append(menu);
   place(menu, btn);
-  open = { sel, btn, menu, active: sel.selectedIndex };
+  const r0 = btn.getBoundingClientRect();
+  open = { sel, btn, menu, active: sel.selectedIndex, at: { top: r0.top, left: r0.left } };
   btn.setAttribute("aria-expanded", "true");
   highlight(open.active);
   menu.addEventListener("pointerdown", e => e.preventDefault());
@@ -69,17 +70,23 @@ function place(menu, btn) {
   menu.style.maxWidth = `${vw - 16}px`;
   // Ширина — настоящая: длинные варианты делают список шире кнопки, и у правого края он уходил за экран
   menu.style.left = `${Math.max(8, Math.min(r.left, vw - menu.offsetWidth - 8))}px`;
-  const h = Math.min(menu.scrollHeight, 320);
+  // Высота — по месту в окне (решение Дениса 24.12.2026): помещается — весь список без прокрутки; предела 320 больше нет.
+  // Снизу тесно, а сверху места больше — меню над полем; не помещается и там — прокрутка внутри меню
+  menu.style.maxHeight = "none";
+  const h = menu.scrollHeight;
   const below = vh - r.bottom - 8, above = r.top - 8;
-  if (below >= h || below >= above) { menu.style.top = `${r.bottom + 6}px`; menu.style.maxHeight = `${Math.min(320, below - 6)}px`; }
-  else { menu.style.top = `${Math.max(8, r.top - 6 - h)}px`; menu.style.maxHeight = `${Math.min(320, above - 6)}px`; menu.classList.add("up"); }
+  if (below >= h || below >= above) { menu.style.top = `${r.bottom + 6}px`; menu.style.maxHeight = `${Math.max(0, below - 6)}px`; }
+  else { menu.style.top = `${Math.max(8, r.top - 6 - Math.min(h, above - 6))}px`; menu.style.maxHeight = `${Math.max(0, above - 6)}px`; menu.classList.add("up"); }
+  if (open?.btn === btn) open.at = { top: r.top, left: r.left };
 }
 
 function highlight(i) {
   if (!open) return;
   open.active = i;
   open.menu.querySelectorAll(".gsel-opt").forEach(o => o.classList.toggle("active", +o.dataset.i === i));
-  open.menu.querySelector(".gsel-opt.active")?.scrollIntoView({ block: "nearest" });
+  // Прокручивается только само меню: scrollIntoView двигал и страницу под ним
+  const m = open.menu, it = m.querySelector(".gsel-opt.active");
+  if (it) { const top = it.offsetTop, bottom = top + it.offsetHeight; if (top < m.scrollTop) m.scrollTop = top - 6; else if (bottom > m.scrollTop + m.clientHeight) m.scrollTop = bottom - m.clientHeight + 6; }
 }
 
 function pick(i) {
@@ -128,7 +135,13 @@ function listen() {
       open.menu.classList.remove("up"); place(open.menu, open.btn);
     }));
   });
-  window.addEventListener("scroll", e => { if (open && !open.menu.contains(e.target) && performance.now() - sized > 300) close(); }, true);
+  // Прокрутка закрывает меню, только если поле реально уехало (сдвиг больше 2 px от места при открытии): прокрутка соседнего блока,
+  // докрутка страницы на месте и прокрутка самого меню список не закрывают
+  window.addEventListener("scroll", e => {
+    if (!open || open.menu.contains(e.target) || performance.now() - sized <= 300) return;
+    const r = open.btn.getBoundingClientRect();
+    if (Math.abs(r.top - open.at.top) > 2 || Math.abs(r.left - open.at.left) > 2) close();
+  }, true);
   document.addEventListener("keydown", e => {
     if (!open) return;
     if (!open.btn.isConnected) return close();

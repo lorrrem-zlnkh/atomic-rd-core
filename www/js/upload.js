@@ -2,7 +2,8 @@
 // .ard-drop — зона: пока файлы тянут над ней, стоит [data-over] (счётчик входов: дочерние элементы не сбрасывают подсветку).
 // Брошенные файлы уходят в <input type="file"> зоны (input.files) с событием change, и на зоне — событие ard-drop { detail: { files } }.
 // Без поля — только событие. Enter и Пробел на зоне (tabindex="0" ставится сам) открывают выбор файлов.
-// .ard-upload — панель: кнопка .ard-upload__toggle и Esc внутри панели сворачивают и разворачивают список (data-collapsed, aria-expanded).
+// .ard-upload — панель: кнопка .ard-upload__toggle и Esc внутри панели сворачивают и разворачивают список (data-collapsed, aria-expanded);
+// перед сменой — отменяемое событие ard-upload-toggle.
 const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
 let ardDropZones;
 export function startDropZones(root = document) {
@@ -46,13 +47,16 @@ export function startDropZones(root = document) {
 let ardUploadPanels;
 export function startUploadPanels(root = document) {
   if (ardUploadPanels) return ardUploadPanels;
-  const set = (panel, collapsed) => {
+  // Событие ard-upload-toggle (detail.collapsed — новое состояние, detail.reason — "button" или "escape") идёт ДО смены и отменяемо:
+  // preventDefault() — панель не трогаем, состояние держит продукт (React, Vue). 24.12.2026, замечание Fima Space
+  const set = (panel, collapsed, reason) => {
+    if (!panel.dispatchEvent(new CustomEvent("ard-upload-toggle", { bubbles: true, cancelable: true, detail: { collapsed, reason } }))) return false;
     panel.toggleAttribute("data-collapsed", collapsed);
     panel.querySelectorAll(".ard-upload__toggle").forEach((b) => b.setAttribute("aria-expanded", String(!collapsed)));
-    panel.dispatchEvent(new CustomEvent("ard-upload-toggle", { bubbles: true, detail: { collapsed } }));
+    return true;
   };
-  const onClick = (e) => { const b = e.target.closest?.(".ard-upload__toggle"); const p = b?.closest(".ard-upload"); if (p) set(p, !p.hasAttribute("data-collapsed")); };
-  const onKey = (e) => { if (e.key !== "Escape") return; const p = e.target.closest?.(".ard-upload"); if (!p || p.hasAttribute("data-collapsed")) return; e.preventDefault(); e.stopPropagation(); set(p, true); };
+  const onClick = (e) => { const b = e.target.closest?.(".ard-upload__toggle"); const p = b?.closest(".ard-upload"); if (p) set(p, !p.hasAttribute("data-collapsed"), "button"); };
+  const onKey = (e) => { if (e.key !== "Escape") return; const p = e.target.closest?.(".ard-upload"); if (!p || p.hasAttribute("data-collapsed")) return; e.preventDefault(); e.stopPropagation(); set(p, true, "escape"); };
   root.addEventListener("click", onClick); root.addEventListener("keydown", onKey);
   return ardUploadPanels = { destroy() { root.removeEventListener("click", onClick); root.removeEventListener("keydown", onKey); ardUploadPanels = undefined; } };
 }

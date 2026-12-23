@@ -1186,3 +1186,8 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) [data-
   --ard-card-background: var(--card);
   --ard-card-blur: none;
 }
+
+/* Тема Terminal, которая следует теме страницы (Fima Code 0.9.9): .ard-term--follow на блоке итога или выше. В светлой — светлый терминал,
+   в тёмной — обычные значения --ard-term-* */
+:root:not([data-theme="dark"]) .ard-term--follow { --ard-term-bg: #F4F4F1; --ard-term-ink: #141414; --ard-term-muted: #55554F; --ard-term-line: #D3D3CE; --ard-term-pill: #141414; --ard-term-pill-ink: #F4F4F1; --ard-term-ok: #00A85A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ard-term--follow { --ard-term-bg: #0B0B0A; --ard-term-ink: #E9E9E4; --ard-term-muted: #8A8A85; --ard-term-line: rgba(255, 255, 255, .1); --ard-term-pill: #242421; --ard-term-pill-ink: #E9E9E4; --ard-term-ok: #00E676; } }

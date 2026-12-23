@@ -14,12 +14,15 @@ async function lucide(names) {
   if (names.some(n => !LUCIDE[n])) await (fullLoading ??= get("lucide.json").then(d => { LUCIDE = { ...d, ...LUCIDE }; }));
   return LUCIDE;
 }
+// Имена продуктов → Lucide (Fima Code 0.9.9: свои имена значков). inbox, map, server совпадают с Lucide. Те же имена — символы спрайта dist/lucide-ui.svg
+export const ICON_ALIAS = { addfolder: "folder-plus", branch: "git-branch", commit: "git-commit-horizontal", chip: "cpu", unlock: "lock-open", restore: "archive-restore", fork: "git-fork", up: "arrow-up-to-line", pull: "git-pull-request", merged: "git-merge", diff: "file-diff", details: "square-menu" };
+const iconName = n => (I[n] || !ICON_ALIAS[n] ? n : ICON_ALIAS[n]);
 export async function fillIcons(root = document) {
   const els = [...root.querySelectorAll("[data-icon]")];
-  const miss = els.map(el => el.dataset.icon).filter(n => !I[n]);
+  const miss = els.map(el => iconName(el.dataset.icon)).filter(n => !I[n]);
   if (miss.length) await lucide(miss);
   els.forEach(el => {
-    const n = el.dataset.icon;
+    const n = iconName(el.dataset.icon);
     const html = I[n] || (LUCIDE[n] && `<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-${n}">${LUCIDE[n]}</svg>`);
     if (!html) return;
     const t = document.createElement("template"); t.innerHTML = html;

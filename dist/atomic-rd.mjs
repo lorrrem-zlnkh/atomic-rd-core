@@ -1,4 +1,4 @@
-// Atomic RD 26.5.20.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.5.24.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
 export const I = {
   overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
@@ -322,7 +322,8 @@ function show(sel, btn) {
   });
   document.body.append(menu);
   place(menu, btn);
-  open = { sel, btn, menu, active: sel.selectedIndex };
+  const r0 = btn.getBoundingClientRect();
+  open = { sel, btn, menu, active: sel.selectedIndex, at: { top: r0.top, left: r0.left } };
   btn.setAttribute("aria-expanded", "true");
   highlight(open.active);
   menu.addEventListener("pointerdown", e => e.preventDefault());
@@ -339,17 +340,23 @@ function place(menu, btn) {
   menu.style.maxWidth = `${vw - 16}px`;
   // Ширина — настоящая: длинные варианты делают список шире кнопки, и у правого края он уходил за экран
   menu.style.left = `${Math.max(8, Math.min(r.left, vw - menu.offsetWidth - 8))}px`;
-  const h = Math.min(menu.scrollHeight, 320);
+  // Высота — по месту в окне (решение Дениса 24.12.2026): помещается — весь список без прокрутки; предела 320 больше нет.
+  // Снизу тесно, а сверху места больше — меню над полем; не помещается и там — прокрутка внутри меню
+  menu.style.maxHeight = "none";
+  const h = menu.scrollHeight;
   const below = vh - r.bottom - 8, above = r.top - 8;
-  if (below >= h || below >= above) { menu.style.top = `${r.bottom + 6}px`; menu.style.maxHeight = `${Math.min(320, below - 6)}px`; }
-  else { menu.style.top = `${Math.max(8, r.top - 6 - h)}px`; menu.style.maxHeight = `${Math.min(320, above - 6)}px`; menu.classList.add("up"); }
+  if (below >= h || below >= above) { menu.style.top = `${r.bottom + 6}px`; menu.style.maxHeight = `${Math.max(0, below - 6)}px`; }
+  else { menu.style.top = `${Math.max(8, r.top - 6 - Math.min(h, above - 6))}px`; menu.style.maxHeight = `${Math.max(0, above - 6)}px`; menu.classList.add("up"); }
+  if (open?.btn === btn) open.at = { top: r.top, left: r.left };
 }
 
 function highlight(i) {
   if (!open) return;
   open.active = i;
   open.menu.querySelectorAll(".gsel-opt").forEach(o => o.classList.toggle("active", +o.dataset.i === i));
-  open.menu.querySelector(".gsel-opt.active")?.scrollIntoView({ block: "nearest" });
+  // Прокручивается только само меню: scrollIntoView двигал и страницу под ним
+  const m = open.menu, it = m.querySelector(".gsel-opt.active");
+  if (it) { const top = it.offsetTop, bottom = top + it.offsetHeight; if (top < m.scrollTop) m.scrollTop = top - 6; else if (bottom > m.scrollTop + m.clientHeight) m.scrollTop = bottom - m.clientHeight + 6; }
 }
 
 function pick(i) {
@@ -398,7 +405,13 @@ function listen() {
       open.menu.classList.remove("up"); place(open.menu, open.btn);
     }));
   });
-  window.addEventListener("scroll", e => { if (open && !open.menu.contains(e.target) && performance.now() - sized > 300) close(); }, true);
+  // Прокрутка закрывает меню, только если поле реально уехало (сдвиг больше 2 px от места при открытии): прокрутка соседнего блока,
+  // докрутка страницы на месте и прокрутка самого меню список не закрывают
+  window.addEventListener("scroll", e => {
+    if (!open || open.menu.contains(e.target) || performance.now() - sized <= 300) return;
+    const r = open.btn.getBoundingClientRect();
+    if (Math.abs(r.top - open.at.top) > 2 || Math.abs(r.left - open.at.left) > 2) close();
+  }, true);
   document.addEventListener("keydown", e => {
     if (!open) return;
     if (!open.btn.isConnected) return close();
@@ -2480,7 +2493,8 @@ export function startSearchFields(root = document) {
 // .ard-drop — зона: пока файлы тянут над ней, стоит [data-over] (счётчик входов: дочерние элементы не сбрасывают подсветку).
 // Брошенные файлы уходят в <input type="file"> зоны (input.files) с событием change, и на зоне — событие ard-drop { detail: { files } }.
 // Без поля — только событие. Enter и Пробел на зоне (tabindex="0" ставится сам) открывают выбор файлов.
-// .ard-upload — панель: кнопка .ard-upload__toggle и Esc внутри панели сворачивают и разворачивают список (data-collapsed, aria-expanded).
+// .ard-upload — панель: кнопка .ard-upload__toggle и Esc внутри панели сворачивают и разворачивают список (data-collapsed, aria-expanded);
+// перед сменой — отменяемое событие ard-upload-toggle.
 const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
 let ardDropZones;
 export function startDropZones(root = document) {
@@ -2524,13 +2538,16 @@ export function startDropZones(root = document) {
 let ardUploadPanels;
 export function startUploadPanels(root = document) {
   if (ardUploadPanels) return ardUploadPanels;
-  const set = (panel, collapsed) => {
+  // Событие ard-upload-toggle (detail.collapsed — новое состояние, detail.reason — "button" или "escape") идёт ДО смены и отменяемо:
+  // preventDefault() — панель не трогаем, состояние держит продукт (React, Vue). 24.12.2026, замечание Fima Space
+  const set = (panel, collapsed, reason) => {
+    if (!panel.dispatchEvent(new CustomEvent("ard-upload-toggle", { bubbles: true, cancelable: true, detail: { collapsed, reason } }))) return false;
     panel.toggleAttribute("data-collapsed", collapsed);
     panel.querySelectorAll(".ard-upload__toggle").forEach((b) => b.setAttribute("aria-expanded", String(!collapsed)));
-    panel.dispatchEvent(new CustomEvent("ard-upload-toggle", { bubbles: true, detail: { collapsed } }));
+    return true;
   };
-  const onClick = (e) => { const b = e.target.closest?.(".ard-upload__toggle"); const p = b?.closest(".ard-upload"); if (p) set(p, !p.hasAttribute("data-collapsed")); };
-  const onKey = (e) => { if (e.key !== "Escape") return; const p = e.target.closest?.(".ard-upload"); if (!p || p.hasAttribute("data-collapsed")) return; e.preventDefault(); e.stopPropagation(); set(p, true); };
+  const onClick = (e) => { const b = e.target.closest?.(".ard-upload__toggle"); const p = b?.closest(".ard-upload"); if (p) set(p, !p.hasAttribute("data-collapsed"), "button"); };
+  const onKey = (e) => { if (e.key !== "Escape") return; const p = e.target.closest?.(".ard-upload"); if (!p || p.hasAttribute("data-collapsed")) return; e.preventDefault(); e.stopPropagation(); set(p, true, "escape"); };
   root.addEventListener("click", onClick); root.addEventListener("keydown", onKey);
   return ardUploadPanels = { destroy() { root.removeEventListener("click", onClick); root.removeEventListener("keydown", onKey); ardUploadPanels = undefined; } };
 }
@@ -2559,9 +2576,13 @@ export function startFilterBars(root = document) {
 // Delete, ⌘W и Ctrl+W на вкладке и крестик — закрыть: событие ard-doc-tab-close (отменяемое). Не отменили — вкладка убирается сама,
 // выбор и фокус переходят к соседней. React и Vue держат список сами: preventDefault() в обработчике и своё состояние.
 // Выбранная вкладка при переполнении прокручивается в видимую часть ряда.
+// <div class="ard-doc-tabs" data-ard-events> — режим «только событие» (узлами владеет React или Vue): выбор и закрытие шлют
+// ard-doc-tab-select и ard-doc-tab-close (detail: tab, index, next), из DOM ничего не удаляется, атрибуты вкладок не меняются. 24.12.2026.
 let ardDocTabs;
 const tabsOf = (tab) => [...(tab.closest(".ard-doc-tabs__list")?.querySelectorAll(".ard-doc-tabs__tab") || [])];
 const nameOf = (tab) => tab?.querySelector(".ard-doc-tabs__name");
+const eventsOnly = (el) => !!el?.closest?.(".ard-doc-tabs[data-ard-events]");
+const tabEvent = (tab, type, detail, cancelable = false) => tab.dispatchEvent(new CustomEvent(type, { bubbles: true, cancelable, detail }));
 export function selectDocTab(tab, { focus = false } = {}) {
   if (!tab) return;
   for (const t of tabsOf(tab)) { const on = t === tab; t.toggleAttribute("data-active", on); const n = nameOf(t); if (n) { n.setAttribute("aria-selected", String(on)); n.tabIndex = on ? 0 : -1; } }
@@ -2571,16 +2592,18 @@ export function selectDocTab(tab, { focus = false } = {}) {
 export function closeDocTab(tab) {
   if (!tab?.isConnected) return false;
   const list = tabsOf(tab), i = list.indexOf(tab), wasActive = tab.hasAttribute("data-active"), hadFocus = tab.contains(document.activeElement);
-  if (!tab.dispatchEvent(new CustomEvent("ard-doc-tab-close", { bubbles: true, cancelable: true, detail: { tab, index: i } }))) return false;
   const next = list[i + 1] || list[i - 1];
+  if (!tabEvent(tab, "ard-doc-tab-close", { tab, index: i, next: next || null, active: wasActive }, true)) return false;
+  if (eventsOnly(tab)) return true;   // продукт сам уберёт вкладку из своего состояния
   tab.remove();
-  if (next && wasActive) { selectDocTab(next, { focus: hadFocus }); next.dispatchEvent(new CustomEvent("ard-doc-tab-select", { bubbles: true, detail: { tab: next } })); }
+  if (next && wasActive) { selectDocTab(next, { focus: hadFocus }); tabEvent(next, "ard-doc-tab-select", { tab: next, index: tabsOf(next).indexOf(next) }); }
   else if (next && hadFocus) nameOf(next)?.focus();
   return true;
 }
 export function startDocTabs(root = document) {
   if (ardDocTabs) return ardDocTabs;
   const prep = (n) => { if (n.nodeType !== 1) return; [...(n.matches?.(".ard-doc-tabs__list") ? [n] : []), ...n.querySelectorAll(".ard-doc-tabs__list")].forEach((l) => {
+    if (eventsOnly(l)) return;   // роли и tabindex ставит фреймворк
     const tabs = [...l.querySelectorAll(".ard-doc-tabs__tab")], on = tabs.find((t) => t.hasAttribute("data-active")) || tabs[0];
     tabs.forEach((t) => { const nm = nameOf(t); if (nm) { nm.setAttribute("role", "tab"); nm.setAttribute("aria-selected", String(t === on)); nm.tabIndex = t === on ? 0 : -1; } });
   }); };
@@ -2588,7 +2611,8 @@ export function startDocTabs(root = document) {
     const close = e.target.closest?.(".ard-doc-tabs__close"); if (close) { e.preventDefault(); closeDocTab(close.closest(".ard-doc-tabs__tab")); return; }
     const name = e.target.closest?.(".ard-doc-tabs__name"); if (!name) return;
     const tab = name.closest(".ard-doc-tabs__tab"); if (tab.hasAttribute("data-active")) return;
-    selectDocTab(tab); tab.dispatchEvent(new CustomEvent("ard-doc-tab-select", { bubbles: true, detail: { tab } }));
+    if (!eventsOnly(tab)) selectDocTab(tab);
+    tabEvent(tab, "ard-doc-tab-select", { tab, index: tabsOf(tab).indexOf(tab) });
   };
   // Средняя кнопка мыши закрывает, как во вкладках браузера
   const onAux = (e) => { if (e.button !== 1) return; const tab = e.target.closest?.(".ard-doc-tabs__tab"); if (tab) { e.preventDefault(); closeDocTab(tab); } };
@@ -2922,12 +2946,15 @@ async function lucide(names) {
   if (names.some(n => !LUCIDE[n])) await (fullLoading ??= get("lucide.json").then(d => { LUCIDE = { ...d, ...LUCIDE }; }));
   return LUCIDE;
 }
+// Имена продуктов → Lucide (Fima Code 0.9.9: свои имена значков). inbox, map, server совпадают с Lucide. Те же имена — символы спрайта dist/lucide-ui.svg
+export const ICON_ALIAS = { addfolder: "folder-plus", branch: "git-branch", commit: "git-commit-horizontal", chip: "cpu", unlock: "lock-open", restore: "archive-restore", fork: "git-fork", up: "arrow-up-to-line", pull: "git-pull-request", merged: "git-merge", diff: "file-diff", details: "square-menu" };
+const iconName = n => (I[n] || !ICON_ALIAS[n] ? n : ICON_ALIAS[n]);
 export async function fillIcons(root = document) {
   const els = [...root.querySelectorAll("[data-icon]")];
-  const miss = els.map(el => el.dataset.icon).filter(n => !I[n]);
+  const miss = els.map(el => iconName(el.dataset.icon)).filter(n => !I[n]);
   if (miss.length) await lucide(miss);
   els.forEach(el => {
-    const n = el.dataset.icon;
+    const n = iconName(el.dataset.icon);
     const html = I[n] || (LUCIDE[n] && `<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-${n}">${LUCIDE[n]}</svg>`);
     if (!html) return;
     const t = document.createElement("template"); t.innerHTML = html;

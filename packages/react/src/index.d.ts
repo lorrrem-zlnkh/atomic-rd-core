@@ -1,4 +1,4 @@
-import type { ReactNode, ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, RefObject, ElementType } from "react";
+import type { ReactNode, ButtonHTMLAttributes, HTMLAttributes, SVGAttributes, InputHTMLAttributes, RefObject, ElementType } from "react";
 
 export function useAtomicRD(ref: RefObject<HTMLElement>, src?: string): void;
 /** Модуль atomic-rd-core.mjs (без автозапуска). */
@@ -14,7 +14,9 @@ export function hideToast(id?: string): Promise<void>;
 export function lockScroll(): Promise<void>;
 export function unlockScroll(): Promise<void>;
 export function setTheme(theme: "light" | "dark" | "system"): Promise<void>;
-export function Icon(p: { name: string } & HTMLAttributes<HTMLSpanElement>): JSX.Element;
+export function Icon(p: { name: string; sprite?: string } & SVGAttributes<SVGSVGElement>): JSX.Element;
+export function setIconSprite(url: string): void;
+export function iconSprite(): string;
 export function Button(p: { variant?: "primary" | "accent" | "ghost" | "danger" | "text"; size?: "md" | "sm"; block?: boolean; icon?: string; children?: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>): JSX.Element;
 export function Chip(p: { tone?: "neutral" | "accent" | "soft" | "warn"; children?: ReactNode } & HTMLAttributes<HTMLSpanElement>): JSX.Element;
 export function Badge(p: { tone?: "neutral" | "accent" | "glass" | "outline" | "warn"; children?: ReactNode } & HTMLAttributes<HTMLSpanElement>): JSX.Element;
