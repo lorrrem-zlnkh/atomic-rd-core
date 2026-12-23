@@ -1,4 +1,4 @@
-// Atomic RD 26.5.32.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — типы
+// Atomic RD 26.5.34.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — типы
 // Atomic RD — типы ядра (atomic-rd.js, atomic-rd-core.mjs). Точные объявления — здесь, руками; остальные экспорты сборка допишет
 // объявлениями общего вида (tools/core_types.py): так типы есть у каждого экспорта, а точные — у того, что продукты зовут из кода.
 // Fima Space, 23.12.2026: «JS только из atomic-rd-core, с типами».

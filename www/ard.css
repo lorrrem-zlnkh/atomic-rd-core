@@ -529,10 +529,10 @@ a.ard-promo, .ard-promo[role="link"] { text-decoration: none; cursor: pointer; }
 [data-clip] { text-overflow: clip; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--ard-fade, 24px)), transparent); mask-image: linear-gradient(to right, #000 calc(100% - var(--ard-fade, 24px)), transparent); }
 .search .field input[data-clip] { -webkit-mask-image: none; mask-image: none; }
 
-/* ---------- Статус: запланировано — контур, в работе — тёмный, готово — лимон ---------- */
+/* ---------- Статус: запланировано — контур, в работе — тёмный, готово — --ok ---------- */
 .ard-status { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: var(--ard-r-full); corner-shape: round; border: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 14px; font-weight: 700; white-space: nowrap; }
 .ard-status--progress { background: var(--ctl); border-color: var(--ctl); color: var(--ctl-fg); }
-.ard-status--done { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.ard-status--done { background: var(--ok); border-color: var(--ok); color: var(--card); }  /* системный «готово», не акцент организации (спека Fima Space 23.12.2026) */
 button.ard-status { cursor: pointer; font-family: inherit; }
 
 /* ---------- Толстая шкала прогресса (8px) ---------- */
