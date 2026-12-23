@@ -1,4 +1,4 @@
-/* Atomic RD 26.5.14.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
+/* Atomic RD 26.5.19.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
 /* Atomic RD — общие токены и компоненты. Продуктовые композиции: ui-kit/products/. */
 :root {
   color-scheme: light;
@@ -25,6 +25,8 @@
   --hero-bg: #141414;
   --hero-text: #F4F4F1;
   --hero-muted: #A8A8A2;
+  /* Тона статуса ИИ и тема Terminal итога (спека Fima Code 23.12.2026) */
+  --ard-tone-busy: #1D4ED8; --ard-tone-wait: #A35A00; --ard-term-bg: #141513; --ard-term-ink: #E9E9E4; --ard-term-muted: #A8A8A2; --ard-term-line: rgba(255, 255, 255, .1); --ard-term-pill: #2A2B27; --ard-term-pill-ink: #E9E9E4; --ard-term-ok: #00E676;
   --warn: #C33A16;
   --warn-bg: rgba(255, 90, 44, .12);
   --ok: #63801B;
@@ -73,6 +75,7 @@
     --line: #4C4C46; --line-soft: #353532; --accent-band: rgba(198, 240, 78, .16);
     --hero-bg: #1E1E1B; --hero-text: #EDEDED; --hero-muted: #8A8A85;
     --warn: #FF7A52; --warn-bg: rgba(255, 90, 44, .16); --ok: #A9D62F; --plus: #C6F04E;
+    --ard-tone-busy: #7AA2FF; --ard-tone-wait: #FBBF24; --ard-term-bg: #0B0B0A; --ard-term-muted: #8A8A85; --ard-term-pill: #242421;
     --glass: rgba(40, 40, 37, .56); --glass-strong: rgba(34, 34, 32, .8); --glass-border: rgba(255, 255, 255, .22);
     --glass-edge: rgba(0, 0, 0, .4); --glass-contour: rgba(0, 0, 0, .8); --glass-shadow: 0 0 0 .5px var(--glass-contour), 0 1px 2px rgba(0, 0, 0, .3), 0 12px 36px -8px rgba(0, 0, 0, .55), 0 28px 56px -24px rgba(0, 0, 0, .5); --scrim: rgba(0, 0, 0, .5);
     --control-edge: #656562; --control-edge-highlight: rgba(255, 255, 255, .24); --control-fill-safe: rgba(25, 25, 23, .88);
@@ -85,6 +88,7 @@
   --line: #4C4C46; --line-soft: #353532; --accent-band: rgba(198, 240, 78, .16);
   --hero-bg: #1E1E1B; --hero-text: #EDEDED; --hero-muted: #8A8A85;
   --warn: #FF7A52; --warn-bg: rgba(255, 90, 44, .16); --ok: #A9D62F; --plus: #C6F04E;
+  --ard-tone-busy: #7AA2FF; --ard-tone-wait: #FBBF24; --ard-term-bg: #0B0B0A; --ard-term-muted: #8A8A85; --ard-term-pill: #242421;
   --glass: rgba(40, 40, 37, .56); --glass-strong: rgba(34, 34, 32, .8); --glass-border: rgba(255, 255, 255, .22);
   --glass-edge: rgba(0, 0, 0, .4); --glass-contour: rgba(0, 0, 0, .8); --glass-shadow: 0 0 0 .5px var(--glass-contour), 0 1px 2px rgba(0, 0, 0, .3), 0 12px 36px -8px rgba(0, 0, 0, .55), 0 28px 56px -24px rgba(0, 0, 0, .5); --scrim: rgba(0, 0, 0, .5);
   --control-edge: #656562; --control-edge-highlight: rgba(255, 255, 255, .24); --control-fill-safe: rgba(25, 25, 23, .88);
@@ -1357,6 +1361,9 @@ html[data-ard-dragging="none"], html[data-ard-dragging="none"] * { cursor: no-dr
   -webkit-mask-image: linear-gradient(transparent 0, rgb(0 0 0 / .5) calc(var(--ft) * .45), #000 var(--ft), #000 calc(100% - var(--fb)), rgb(0 0 0 / .5) calc(100% - var(--fb) * .45), transparent 100%);
   mask-image: linear-gradient(transparent 0, rgb(0 0 0 / .5) calc(var(--ft) * .45), #000 var(--ft), #000 calc(100% - var(--fb)), rgb(0 0 0 / .5) calc(100% - var(--fb) * .45), transparent 100%);
 }
+/* Гаснет только один край: --top — колонка под шапкой, --bottom — список под стеклянным полем поиска (спека Fima Space 23.12) */
+.ard-fade-y--top { --fb: 0px !important; }
+.ard-fade-y--bottom { --ft: 0px !important; }
 /* Обычные кнопки не получают маску. Фейд контента находится под панелью действий. */
 :is(button, .btn, .icon-btn, [role="button"]):not(.is-x-fade-items > *),
 :is(.btn, .icon-btn) .ard-fade-text { -webkit-mask-image: none !important; mask-image: none !important; }
@@ -1369,7 +1376,8 @@ html[data-ard-dragging="none"], html[data-ard-dragging="none"] * { cursor: no-dr
 /* Сплошной край окна: нижние действия — отдельной строкой под содержимым, оно прокручивается над ней и не растворяется.
    data-sheet-edge="solid" — на самом окне или на любом предке, хоть на <html>: тогда так выглядят все окна продукта. Без атрибута — прежний край. */
 :is([data-sheet-edge="solid"].sheet, [data-sheet-edge="solid"] .sheet) > :is(.sheet-bar, .detail-bar) { position: static; order: 1; flex: none; padding: 16px 0 0; pointer-events: auto; }
-:is([data-sheet-edge="solid"].sheet, [data-sheet-edge="solid"] .sheet) > .sheet-body { --fb: 0px !important; padding-bottom: 4px; }
+:is([data-sheet-edge="solid"].sheet, [data-sheet-edge="solid"] .sheet):not([data-sheet-fade], [data-sheet-fade] .sheet) > .sheet-body { --fb: 0px !important; padding-bottom: 4px; }
+:is([data-sheet-edge="solid"].sheet, [data-sheet-edge="solid"] .sheet):is([data-sheet-fade], [data-sheet-fade] .sheet) > .sheet-body { padding-bottom: 4px; }
 :is([data-sheet-edge="solid"].ard-sidesheet, [data-sheet-edge="solid"] .ard-sidesheet) > .ard-sidesheet__body { padding-bottom: 20px; -webkit-mask-image: linear-gradient(transparent, #000 24px); mask-image: linear-gradient(transparent, #000 24px); }
 /* Край с размытием — компонент .ard-edge-fade (--top / --bottom; старые имена .ard-fade-top / .ard-fade-bottom).
    Под закреплённой шапкой и над нижней панелью: содержимое растворяется, размытие нарастает к краю.
@@ -2005,12 +2013,12 @@ html[data-glass-style="lens"] { --ard-liquid-depth: .55; --ard-liquid-bend: 1.7;
    тёмный текст лёг бы на тёмное стекло. Тон ставит data-glass-style="smoke" или скрипт (data-glass-tone). */
 /* auto:islands — tools/glass-islands.py, руками не править */
 @supports (color: color-mix(in srgb, red calc(10% + 5%), blue)) {
-/* Поверхностей: 96, токенов: 99 */
-html:is([data-glass-tone="dark"], [data-glass-style="smoke"]:not([data-glass-tone])):not(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.glass, .sheet, .ard-sheet--glass-head[data-scrolled] > .sheet-head, .icon-btn.glass, .gsel-menu, .spot-group .list, .spot-hint .bubble, .spot-field, .spot-close, .dialog, .ard-drag-ghost, .ard-skeleton, .ard-pagination__link--active, .ard-popover, .ard-command, .ard-sidesheet, .ard-menu, .ard-navmenu__panel, .ard-hovercard__card, .ard-rich-tooltip, .ard-combobox__listbox, .ard-searchbar__bar, .ard-searchbar__view, .ard-toaster__toast, .ard-dropdown__content:not(.ard-menu), .ard-calendar, .ard-timepicker, .ard-chart, .ard-datatable, .ard-tree, .ard-resizable, .ard-scroll-area, .ard-rail, .ard-menubar, .ard-navbar, .ard-section-nav, .ard-appbar--scrolled, .ard-appbar--glass, .ard-bottombar, .ard-navdrawer, .ard-navdrawer:not(.ard-navdrawer--standalone), .ard-fab--glass, .ard-icon-button--header, .ard-carousel__label, .ard-carousel__count, .ard-resizable__grip, .ard-drawer, .ard-chip--elevated, .ard-aspect__label, .ard-informer--glass, .ard-board__grip, .ard-maint-bar, .ard-adaptive-calendar__panel, .ard-orb-label--pill, .ard-acc-side, .ard-acc-tabbar, .ard-acc-menu, .ard-acc-checklist__nav, .ard-acc-toast, .ard-acc-search, .ard-crm-mstage, .ard-crm-stats > div, .ard-crm-composer, .ard-crm-actionbar, .ard-crm-days__day, .ard-crm-reminder, .ard-crm-kpi, .ard-crm-card, .ard-fin-tabbar, .ard-fin-sheet__panel, .ard-fin-side, .ard-fin-area__tip, .ard-fin-flow__tip, .ard-fin-push, .ard-media-tabbar, .ard-media-mini, .ard-media-search, .ard-media-rail, .ard-svc-foot, .ard-svc-search, .ard-svc-tabbar, .ard-svc-sheet, .ard-svc-desk__side, .ard-svc-panel, .ard-svc-legend li, .ard-svc-desk__list, .ard-svc-br__chrome, .ard-svc-find, .ard-svc-tabcard__close, .ard-svc-downloads, .ard-svc-win__side, .ard-svc-composer, .ard-svc-drawer, .ard-svc-ai__side, [data-card-style="glass"]:is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event), [data-card-style="glass"] :is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event)) { color-scheme: dark; --bg: #0E0E0E; --card: #191917; --field: #242421; --ink: #EDEDED; --subtle: color-mix(in srgb, #F2F2EE calc((100% - var(--ard-liquid-panel)) * 2.4), #D6D6D0); --muted: color-mix(in srgb, #F2F2EE calc((100% - var(--ard-liquid-panel)) * 2.4), #BDBDB6); --line: rgba(255, 255, 255, .22); --line-soft: rgba(255, 255, 255, .12); --control-border-flat: color-mix(in srgb, var(--ink) 30%, transparent); --control-border: var(--glass-card-border); --control-edge: #656562; --control-edge-highlight: rgba(255, 255, 255, .24); --control-fill-safe: rgba(25, 25, 23, .88); --accent-band: rgba(198, 240, 78, .16); --plus: #C6F04E; --hero-bg: #1E1E1B; --hero-text: #EDEDED; --hero-muted: #8A8A85; --warn: #FF7A52; --warn-bg: rgba(255, 90, 44, .16); --ok: #A9D62F; --glass-border: rgba(255, 255, 255, .2); --glass-edge: rgba(0, 0, 0, .4); --glass-contour: rgba(0, 0, 0, .8); --glass-shadow: 0 0 0 .5px var(--glass-contour), 0 10px 40px rgba(0, 0, 0, .5); --scrim: rgba(0, 0, 0, .5); --c-tel: #5B7BFF; --c-bank: #B7B7B1; --c-web: #7F9477; --c-other: #7A7A75; --c-tax: #A58CFF; --c-reserve: #4FC3A1; --glass-card-border: rgba(255, 255, 255, .17); --glass-field: rgba(255, 255, 255, .06); --seg-on: rgba(255, 255, 255, .17); --seg-on-border: rgba(255, 255, 255, .16); --blob-1: rgba(198, 240, 78, .14); --blob-2: rgba(91, 123, 255, .16); --blob-3: rgba(255, 90, 44, .08); --biz-work: #A3B56E; --biz-tel: #7488CC; --biz-media: #C98067; --biz-tax: #9489C4; --biz-reserve: #6BA895; --biz-home: #BE9A68; --biz-charity: #C47D93; --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .08); --ctl: #62625C; --ctl-fg: #F2F2EE; --ctl-border: rgba(255, 255, 255, .22); --ctl-on: #6B6B64; --segment-selected: #6B6B64; --segment-selected-fg: #FFFFFF; --ard-hairline-glass: color-mix(in srgb, var(--ink) 26%, transparent); --ard-card-background: var(--card); --ard-card-border: var(--line); --ard-elev-1: var(--glass-field); --ard-focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); --ard-edge-fade-top: linear-gradient(color-mix(in srgb, var(--bg) 100.0%, transparent) calc(100% * 0.000), color-mix(in srgb, var(--bg) 95.7%, transparent) calc(100% * 0.125), color-mix(in srgb, var(--bg) 84.4%, transparent) calc(100% * 0.250), color-mix(in srgb, var(--bg) 68.4%, transparent) calc(100% * 0.375), color-mix(in srgb, var(--bg) 50.0%, transparent) calc(100% * 0.500), color-mix(in srgb, var(--bg) 31.6%, transparent) calc(100% * 0.625), color-mix(in srgb, var(--bg) 15.6%, transparent) calc(100% * 0.750), color-mix(in srgb, var(--bg) 4.3%, transparent) calc(100% * 0.875), color-mix(in srgb, var(--bg) 0.0%, transparent) calc(100% * 1.000)); --ard-edge-fade-bottom: linear-gradient(color-mix(in srgb, var(--bg) 0.0%, transparent) calc(100% * 0.000), color-mix(in srgb, var(--bg) 4.3%, transparent) calc(100% * 0.125), color-mix(in srgb, var(--bg) 15.6%, transparent) calc(100% * 0.250), color-mix(in srgb, var(--bg) 31.6%, transparent) calc(100% * 0.375), color-mix(in srgb, var(--bg) 50.0%, transparent) calc(100% * 0.500), color-mix(in srgb, var(--bg) 68.4%, transparent) calc(100% * 0.625), color-mix(in srgb, var(--bg) 84.4%, transparent) calc(100% * 0.750), color-mix(in srgb, var(--bg) 95.7%, transparent) calc(100% * 0.875), color-mix(in srgb, var(--bg) 100.0%, transparent) calc(100% * 1.000)); --ard-field-background: var(--card); --ard-field-border: var(--control-edge); --ard-hairline: color-mix(in srgb, var(--ink) 10%, transparent); --ard-scrollbar-color: color-mix(in srgb, var(--ink) 32%, transparent); --ard-scrollbar-active-color: color-mix(in srgb, var(--ink) 50%, transparent); --ard-icon-soft: var(--c-reserve); --ard-acc-tile: var(--card); --ard-acc-tile-hover: color-mix(in srgb, var(--ink) 4%, var(--card)); --ard-acc-line: color-mix(in srgb, var(--ink) 10%, transparent); --ard-acc-soft: color-mix(in srgb, var(--ink) 4%, transparent); --ard-acc-ring: conic-gradient(from 200deg, var(--c-charity), var(--c-tax), var(--c-tel), var(--c-reserve), var(--accent), var(--c-media), var(--c-charity)); --ard-acc-ring-gap: var(--bg); --ard-acc-badge: var(--warn); --ard-acc-verified: var(--c-tel); --ard-acc-share: var(--ok); --ard-statusbar-bg: var(--field); --ard-crm-card: var(--card); --ard-crm-col-bg: color-mix(in srgb, var(--ink) 4%, transparent); --ard-crm-overdue: var(--warn); --ard-crm-won: var(--ok); --ard-crm-good: var(--ok); --ard-crm-bad: var(--warn); --ard-fin-in: var(--ok); --ard-fin-bad: var(--warn); --ard-fin-info: var(--c-tel); --ard-fin-partial: var(--c-tax); --ard-media-link: var(--c-tel); --ard-media-ring-seen: var(--line); --ard-media-live: var(--warn); --ard-media-stage: var(--hero-bg); --ard-svc-map-bg: #1C1D1A; --ard-svc-map-road: #2C2D29; --ard-svc-map-major: #3A3624; --ard-svc-map-park: #1F2A19; --ard-svc-map-water: #172431; --ard-svc-route: var(--accent); --ard-svc-zone-park: var(--c-reserve); --ard-svc-zone-nogo: var(--warn); --ard-svc-code-bg: #0B0B0A; }
-:where(html:is([data-glass-tone="dark"], [data-glass-style="smoke"]:not([data-glass-tone])):not(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.glass, .sheet, .ard-sheet--glass-head[data-scrolled] > .sheet-head, .icon-btn.glass, .gsel-menu, .spot-group .list, .spot-hint .bubble, .spot-field, .spot-close, .dialog, .ard-drag-ghost, .ard-skeleton, .ard-pagination__link--active, .ard-popover, .ard-command, .ard-sidesheet, .ard-menu, .ard-navmenu__panel, .ard-hovercard__card, .ard-rich-tooltip, .ard-combobox__listbox, .ard-searchbar__bar, .ard-searchbar__view, .ard-toaster__toast, .ard-dropdown__content:not(.ard-menu), .ard-calendar, .ard-timepicker, .ard-chart, .ard-datatable, .ard-tree, .ard-resizable, .ard-scroll-area, .ard-rail, .ard-menubar, .ard-navbar, .ard-section-nav, .ard-appbar--scrolled, .ard-appbar--glass, .ard-bottombar, .ard-navdrawer, .ard-navdrawer:not(.ard-navdrawer--standalone), .ard-fab--glass, .ard-icon-button--header, .ard-carousel__label, .ard-carousel__count, .ard-resizable__grip, .ard-drawer, .ard-chip--elevated, .ard-aspect__label, .ard-informer--glass, .ard-board__grip, .ard-maint-bar, .ard-adaptive-calendar__panel, .ard-orb-label--pill, .ard-acc-side, .ard-acc-tabbar, .ard-acc-menu, .ard-acc-checklist__nav, .ard-acc-toast, .ard-acc-search, .ard-crm-mstage, .ard-crm-stats > div, .ard-crm-composer, .ard-crm-actionbar, .ard-crm-days__day, .ard-crm-reminder, .ard-crm-kpi, .ard-crm-card, .ard-fin-tabbar, .ard-fin-sheet__panel, .ard-fin-side, .ard-fin-area__tip, .ard-fin-flow__tip, .ard-fin-push, .ard-media-tabbar, .ard-media-mini, .ard-media-search, .ard-media-rail, .ard-svc-foot, .ard-svc-search, .ard-svc-tabbar, .ard-svc-sheet, .ard-svc-desk__side, .ard-svc-panel, .ard-svc-legend li, .ard-svc-desk__list, .ard-svc-br__chrome, .ard-svc-find, .ard-svc-tabcard__close, .ard-svc-downloads, .ard-svc-win__side, .ard-svc-composer, .ard-svc-drawer, .ard-svc-ai__side, [data-card-style="glass"]:is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event), [data-card-style="glass"] :is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event))) { color: var(--ink); }
+/* Поверхностей: 97, токенов: 105 */
+html:is([data-glass-tone="dark"], [data-glass-style="smoke"]:not([data-glass-tone])):not(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.glass, .sheet, .ard-sheet--glass-head[data-scrolled] > .sheet-head, .icon-btn.glass, .gsel-menu, .spot-group .list, .spot-hint .bubble, .spot-field, .spot-close, .dialog, .ard-drag-ghost, .ard-skeleton, .ard-pagination__link--active, .ard-popover, .ard-command, .ard-sidesheet, .ard-menu, .ard-navmenu__panel, .ard-hovercard__card, .ard-rich-tooltip, .ard-combobox__listbox, .ard-searchbar__bar, .ard-searchbar__view, .ard-toaster__toast, .ard-dropdown__content:not(.ard-menu), .ard-calendar, .ard-timepicker, .ard-chart, .ard-datatable, .ard-tree, .ard-resizable, .ard-scroll-area, .ard-rail, .ard-menubar, .ard-navbar, .ard-section-nav, .ard-appbar--scrolled, .ard-appbar--glass, .ard-bottombar, .ard-navdrawer, .ard-navdrawer:not(.ard-navdrawer--standalone), .ard-fab--glass, .ard-icon-button--header, .ard-carousel__label, .ard-carousel__count, .ard-resizable__grip, .ard-drawer, .ard-chip--elevated, .ard-aspect__label, .ard-informer--glass, .ard-board__grip, .ard-maint-bar, .ard-adaptive-calendar__panel, .ard-orb-label--pill, .ard-upload, .ard-acc-side, .ard-acc-tabbar, .ard-acc-menu, .ard-acc-checklist__nav, .ard-acc-toast, .ard-acc-search, .ard-crm-mstage, .ard-crm-stats > div, .ard-crm-composer, .ard-crm-actionbar, .ard-crm-days__day, .ard-crm-reminder, .ard-crm-kpi, .ard-crm-card, .ard-fin-tabbar, .ard-fin-sheet__panel, .ard-fin-side, .ard-fin-area__tip, .ard-fin-flow__tip, .ard-fin-push, .ard-media-tabbar, .ard-media-mini, .ard-media-search, .ard-media-rail, .ard-svc-foot, .ard-svc-search, .ard-svc-tabbar, .ard-svc-sheet, .ard-svc-desk__side, .ard-svc-panel, .ard-svc-legend li, .ard-svc-desk__list, .ard-svc-br__chrome, .ard-svc-find, .ard-svc-tabcard__close, .ard-svc-downloads, .ard-svc-win__side, .ard-svc-composer, .ard-svc-drawer, .ard-svc-ai__side, [data-card-style="glass"]:is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event), [data-card-style="glass"] :is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event)) { color-scheme: dark; --bg: #0E0E0E; --card: #191917; --field: #242421; --ink: #EDEDED; --subtle: color-mix(in srgb, #F2F2EE calc((100% - var(--ard-liquid-panel)) * 2.4), #D6D6D0); --muted: color-mix(in srgb, #F2F2EE calc((100% - var(--ard-liquid-panel)) * 2.4), #BDBDB6); --line: rgba(255, 255, 255, .22); --line-soft: rgba(255, 255, 255, .12); --control-border-flat: color-mix(in srgb, var(--ink) 30%, transparent); --control-border: var(--glass-card-border); --control-edge: #656562; --control-edge-highlight: rgba(255, 255, 255, .24); --control-fill-safe: rgba(25, 25, 23, .88); --accent-band: rgba(198, 240, 78, .16); --plus: #C6F04E; --hero-bg: #1E1E1B; --hero-text: #EDEDED; --hero-muted: #8A8A85; --ard-tone-busy: #7AA2FF; --ard-tone-wait: #FBBF24; --ard-term-bg: #0B0B0A; --ard-term-muted: #8A8A85; --ard-term-pill: #242421; --warn: #FF7A52; --warn-bg: rgba(255, 90, 44, .16); --ok: #A9D62F; --glass-border: rgba(255, 255, 255, .2); --glass-edge: rgba(0, 0, 0, .4); --glass-contour: rgba(0, 0, 0, .8); --glass-shadow: 0 0 0 .5px var(--glass-contour), 0 10px 40px rgba(0, 0, 0, .5); --scrim: rgba(0, 0, 0, .5); --c-tel: #5B7BFF; --c-bank: #B7B7B1; --c-web: #7F9477; --c-other: #7A7A75; --c-tax: #A58CFF; --c-reserve: #4FC3A1; --glass-card-border: rgba(255, 255, 255, .17); --glass-field: rgba(255, 255, 255, .06); --seg-on: rgba(255, 255, 255, .17); --seg-on-border: rgba(255, 255, 255, .16); --blob-1: rgba(198, 240, 78, .14); --blob-2: rgba(91, 123, 255, .16); --blob-3: rgba(255, 90, 44, .08); --biz-work: #A3B56E; --biz-tel: #7488CC; --biz-media: #C98067; --biz-tax: #9489C4; --biz-reserve: #6BA895; --biz-home: #BE9A68; --biz-charity: #C47D93; --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .08); --ctl: #62625C; --ctl-fg: #F2F2EE; --ctl-border: rgba(255, 255, 255, .22); --ctl-on: #6B6B64; --segment-selected: #6B6B64; --segment-selected-fg: #FFFFFF; --ard-hairline-glass: color-mix(in srgb, var(--ink) 26%, transparent); --ard-card-background: var(--card); --ard-card-border: var(--line); --ard-elev-1: var(--glass-field); --ard-focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); --ard-edge-fade-top: linear-gradient(color-mix(in srgb, var(--bg) 100.0%, transparent) calc(100% * 0.000), color-mix(in srgb, var(--bg) 95.7%, transparent) calc(100% * 0.125), color-mix(in srgb, var(--bg) 84.4%, transparent) calc(100% * 0.250), color-mix(in srgb, var(--bg) 68.4%, transparent) calc(100% * 0.375), color-mix(in srgb, var(--bg) 50.0%, transparent) calc(100% * 0.500), color-mix(in srgb, var(--bg) 31.6%, transparent) calc(100% * 0.625), color-mix(in srgb, var(--bg) 15.6%, transparent) calc(100% * 0.750), color-mix(in srgb, var(--bg) 4.3%, transparent) calc(100% * 0.875), color-mix(in srgb, var(--bg) 0.0%, transparent) calc(100% * 1.000)); --ard-edge-fade-bottom: linear-gradient(color-mix(in srgb, var(--bg) 0.0%, transparent) calc(100% * 0.000), color-mix(in srgb, var(--bg) 4.3%, transparent) calc(100% * 0.125), color-mix(in srgb, var(--bg) 15.6%, transparent) calc(100% * 0.250), color-mix(in srgb, var(--bg) 31.6%, transparent) calc(100% * 0.375), color-mix(in srgb, var(--bg) 50.0%, transparent) calc(100% * 0.500), color-mix(in srgb, var(--bg) 68.4%, transparent) calc(100% * 0.625), color-mix(in srgb, var(--bg) 84.4%, transparent) calc(100% * 0.750), color-mix(in srgb, var(--bg) 95.7%, transparent) calc(100% * 0.875), color-mix(in srgb, var(--bg) 100.0%, transparent) calc(100% * 1.000)); --ard-field-background: var(--card); --ard-field-border: var(--control-edge); --ard-hairline: color-mix(in srgb, var(--ink) 10%, transparent); --ard-toast-warning: #F2B03C; --ard-scrollbar-color: color-mix(in srgb, var(--ink) 32%, transparent); --ard-scrollbar-active-color: color-mix(in srgb, var(--ink) 50%, transparent); --ard-icon-soft: var(--c-reserve); --ard-acc-tile: var(--card); --ard-acc-tile-hover: color-mix(in srgb, var(--ink) 4%, var(--card)); --ard-acc-line: color-mix(in srgb, var(--ink) 10%, transparent); --ard-acc-soft: color-mix(in srgb, var(--ink) 4%, transparent); --ard-acc-ring: conic-gradient(from 200deg, var(--c-charity), var(--c-tax), var(--c-tel), var(--c-reserve), var(--accent), var(--c-media), var(--c-charity)); --ard-acc-ring-gap: var(--bg); --ard-acc-badge: var(--warn); --ard-acc-verified: var(--c-tel); --ard-acc-share: var(--ok); --ard-statusbar-bg: var(--field); --ard-crm-card: var(--card); --ard-crm-col-bg: color-mix(in srgb, var(--ink) 4%, transparent); --ard-crm-overdue: var(--warn); --ard-crm-won: var(--ok); --ard-crm-good: var(--ok); --ard-crm-bad: var(--warn); --ard-fin-in: var(--ok); --ard-fin-bad: var(--warn); --ard-fin-info: var(--c-tel); --ard-fin-partial: var(--c-tax); --ard-media-link: var(--c-tel); --ard-media-ring-seen: var(--line); --ard-media-live: var(--warn); --ard-media-stage: var(--hero-bg); --ard-svc-map-bg: #1C1D1A; --ard-svc-map-road: #2C2D29; --ard-svc-map-major: #3A3624; --ard-svc-map-park: #1F2A19; --ard-svc-map-water: #172431; --ard-svc-route: var(--accent); --ard-svc-zone-park: var(--c-reserve); --ard-svc-zone-nogo: var(--warn); --ard-svc-code-bg: #0B0B0A; }
+:where(html:is([data-glass-tone="dark"], [data-glass-style="smoke"]:not([data-glass-tone])):not(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.glass, .sheet, .ard-sheet--glass-head[data-scrolled] > .sheet-head, .icon-btn.glass, .gsel-menu, .spot-group .list, .spot-hint .bubble, .spot-field, .spot-close, .dialog, .ard-drag-ghost, .ard-skeleton, .ard-pagination__link--active, .ard-popover, .ard-command, .ard-sidesheet, .ard-menu, .ard-navmenu__panel, .ard-hovercard__card, .ard-rich-tooltip, .ard-combobox__listbox, .ard-searchbar__bar, .ard-searchbar__view, .ard-toaster__toast, .ard-dropdown__content:not(.ard-menu), .ard-calendar, .ard-timepicker, .ard-chart, .ard-datatable, .ard-tree, .ard-resizable, .ard-scroll-area, .ard-rail, .ard-menubar, .ard-navbar, .ard-section-nav, .ard-appbar--scrolled, .ard-appbar--glass, .ard-bottombar, .ard-navdrawer, .ard-navdrawer:not(.ard-navdrawer--standalone), .ard-fab--glass, .ard-icon-button--header, .ard-carousel__label, .ard-carousel__count, .ard-resizable__grip, .ard-drawer, .ard-chip--elevated, .ard-aspect__label, .ard-informer--glass, .ard-board__grip, .ard-maint-bar, .ard-adaptive-calendar__panel, .ard-orb-label--pill, .ard-upload, .ard-acc-side, .ard-acc-tabbar, .ard-acc-menu, .ard-acc-checklist__nav, .ard-acc-toast, .ard-acc-search, .ard-crm-mstage, .ard-crm-stats > div, .ard-crm-composer, .ard-crm-actionbar, .ard-crm-days__day, .ard-crm-reminder, .ard-crm-kpi, .ard-crm-card, .ard-fin-tabbar, .ard-fin-sheet__panel, .ard-fin-side, .ard-fin-area__tip, .ard-fin-flow__tip, .ard-fin-push, .ard-media-tabbar, .ard-media-mini, .ard-media-search, .ard-media-rail, .ard-svc-foot, .ard-svc-search, .ard-svc-tabbar, .ard-svc-sheet, .ard-svc-desk__side, .ard-svc-panel, .ard-svc-legend li, .ard-svc-desk__list, .ard-svc-br__chrome, .ard-svc-find, .ard-svc-tabcard__close, .ard-svc-downloads, .ard-svc-win__side, .ard-svc-composer, .ard-svc-drawer, .ard-svc-ai__side, [data-card-style="glass"]:is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event), [data-card-style="glass"] :is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event))) { color: var(--ink); }
 :root:root:root:is([data-glass-tone="dark"], [data-glass-style="smoke"]:not([data-glass-tone])):not([data-theme="dark"]) :is(.btn.danger, .ard-acc-cta--danger, .ard-svc-sos) { --warn: #C33A16; }
-html:is([data-glass-tone="light"]):not(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.glass, .sheet, .ard-sheet--glass-head[data-scrolled] > .sheet-head, .icon-btn.glass, .gsel-menu, .spot-group .list, .spot-hint .bubble, .spot-field, .spot-close, .dialog, .ard-drag-ghost, .ard-skeleton, .ard-pagination__link--active, .ard-popover, .ard-command, .ard-sidesheet, .ard-menu, .ard-navmenu__panel, .ard-hovercard__card, .ard-rich-tooltip, .ard-combobox__listbox, .ard-searchbar__bar, .ard-searchbar__view, .ard-toaster__toast, .ard-dropdown__content:not(.ard-menu), .ard-calendar, .ard-timepicker, .ard-chart, .ard-datatable, .ard-tree, .ard-resizable, .ard-scroll-area, .ard-rail, .ard-menubar, .ard-navbar, .ard-section-nav, .ard-appbar--scrolled, .ard-appbar--glass, .ard-bottombar, .ard-navdrawer, .ard-navdrawer:not(.ard-navdrawer--standalone), .ard-fab--glass, .ard-icon-button--header, .ard-carousel__label, .ard-carousel__count, .ard-resizable__grip, .ard-drawer, .ard-chip--elevated, .ard-aspect__label, .ard-informer--glass, .ard-board__grip, .ard-maint-bar, .ard-adaptive-calendar__panel, .ard-orb-label--pill, .ard-acc-side, .ard-acc-tabbar, .ard-acc-menu, .ard-acc-checklist__nav, .ard-acc-toast, .ard-acc-search, .ard-crm-mstage, .ard-crm-stats > div, .ard-crm-composer, .ard-crm-actionbar, .ard-crm-days__day, .ard-crm-reminder, .ard-crm-kpi, .ard-crm-card, .ard-fin-tabbar, .ard-fin-sheet__panel, .ard-fin-side, .ard-fin-area__tip, .ard-fin-flow__tip, .ard-fin-push, .ard-media-tabbar, .ard-media-mini, .ard-media-search, .ard-media-rail, .ard-svc-foot, .ard-svc-search, .ard-svc-tabbar, .ard-svc-sheet, .ard-svc-desk__side, .ard-svc-panel, .ard-svc-legend li, .ard-svc-desk__list, .ard-svc-br__chrome, .ard-svc-find, .ard-svc-tabcard__close, .ard-svc-downloads, .ard-svc-win__side, .ard-svc-composer, .ard-svc-drawer, .ard-svc-ai__side, [data-card-style="glass"]:is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event), [data-card-style="glass"] :is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event)) { color-scheme: light; --bg: #F0F1F3; --card: #FFFFFF; --field: #E7E9EC; --ink: #141414; --subtle: #3C4046; --muted: #646A73; --line: rgb(20 20 18 / .1); --line-soft: rgb(20 20 18 / .06); --control-border-flat: color-mix(in srgb, var(--ink) 30%, transparent); --control-border: var(--glass-card-border); --control-edge: #858B94; --control-edge-highlight: rgba(255, 255, 255, .72); --control-fill-safe: rgba(255, 255, 255, .84); --accent-band: rgba(198, 240, 78, .28); --plus: #86AC22; --hero-bg: #141414; --hero-text: #F4F4F1; --hero-muted: #A8A8A2; --warn: #C33A16; --warn-bg: rgba(255, 90, 44, .12); --ok: #63801B; --glass-border: rgba(255, 255, 255, .75); --glass-edge: rgba(20, 20, 20, .08); --glass-contour: rgba(0, 0, 0, .28); --glass-shadow: 0 0 0 .5px var(--glass-contour), 0 10px 40px rgba(20, 20, 20, .12), 0 1px 2px rgba(20, 20, 20, .06); --scrim: rgba(14, 14, 14, .28); --c-tel: #1B44E8; --c-bank: #3A3A37; --c-web: #A9BFA0; --c-other: #A8A8A2; --c-tax: #7B5CE0; --c-reserve: #2FA88A; --glass-card-border: rgba(255, 255, 255, .4); --glass-field: rgba(20, 20, 20, .05); --seg-on: rgba(255, 255, 255, .55); --seg-on-border: rgba(255, 255, 255, .4); --blob-1: rgba(198, 240, 78, .35); --blob-2: rgba(91, 123, 255, .18); --blob-3: rgba(255, 90, 44, .12); --biz-work: #93A85C; --biz-tel: #4A63B8; --biz-media: #C0674D; --biz-tax: #7669B0; --biz-reserve: #4A8F7E; --biz-home: #B08650; --biz-charity: #B8667F; --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .3); --ctl: #1B1B19; --ctl-fg: #FFFFFF; --ctl-border: #1B1B19; --ctl-on: #1B1B19; --segment-selected: #5C5C57; --segment-selected-fg: #FFFFFF; --ard-hairline-glass: color-mix(in srgb, var(--ink) 26%, transparent); --ard-card-background: var(--card); --ard-card-border: var(--line); --ard-elev-1: var(--glass-field); --ard-focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); --ard-edge-fade-top: linear-gradient(color-mix(in srgb, var(--bg) 100.0%, transparent) calc(100% * 0.000), color-mix(in srgb, var(--bg) 95.7%, transparent) calc(100% * 0.125), color-mix(in srgb, var(--bg) 84.4%, transparent) calc(100% * 0.250), color-mix(in srgb, var(--bg) 68.4%, transparent) calc(100% * 0.375), color-mix(in srgb, var(--bg) 50.0%, transparent) calc(100% * 0.500), color-mix(in srgb, var(--bg) 31.6%, transparent) calc(100% * 0.625), color-mix(in srgb, var(--bg) 15.6%, transparent) calc(100% * 0.750), color-mix(in srgb, var(--bg) 4.3%, transparent) calc(100% * 0.875), color-mix(in srgb, var(--bg) 0.0%, transparent) calc(100% * 1.000)); --ard-edge-fade-bottom: linear-gradient(color-mix(in srgb, var(--bg) 0.0%, transparent) calc(100% * 0.000), color-mix(in srgb, var(--bg) 4.3%, transparent) calc(100% * 0.125), color-mix(in srgb, var(--bg) 15.6%, transparent) calc(100% * 0.250), color-mix(in srgb, var(--bg) 31.6%, transparent) calc(100% * 0.375), color-mix(in srgb, var(--bg) 50.0%, transparent) calc(100% * 0.500), color-mix(in srgb, var(--bg) 68.4%, transparent) calc(100% * 0.625), color-mix(in srgb, var(--bg) 84.4%, transparent) calc(100% * 0.750), color-mix(in srgb, var(--bg) 95.7%, transparent) calc(100% * 0.875), color-mix(in srgb, var(--bg) 100.0%, transparent) calc(100% * 1.000)); --ard-field-background: var(--card); --ard-field-border: var(--control-edge); --ard-hairline: rgb(20 20 18 / .05); --ard-scrollbar-color: color-mix(in srgb, var(--ink) 32%, transparent); --ard-scrollbar-active-color: color-mix(in srgb, var(--ink) 50%, transparent); --ard-icon-soft: var(--c-reserve); --ard-acc-tile: var(--card); --ard-acc-tile-hover: color-mix(in srgb, var(--ink) 4%, var(--card)); --ard-acc-line: color-mix(in srgb, var(--ink) 10%, transparent); --ard-acc-soft: color-mix(in srgb, var(--ink) 4%, transparent); --ard-acc-ring: conic-gradient(from 200deg, var(--c-charity), var(--c-tax), var(--c-tel), var(--c-reserve), var(--accent), var(--c-media), var(--c-charity)); --ard-acc-ring-gap: var(--bg); --ard-acc-badge: var(--warn); --ard-acc-verified: var(--c-tel); --ard-acc-share: var(--ok); --ard-statusbar-bg: var(--field); --ard-crm-card: var(--card); --ard-crm-col-bg: color-mix(in srgb, var(--ink) 4%, transparent); --ard-crm-overdue: var(--warn); --ard-crm-won: var(--ok); --ard-crm-good: var(--ok); --ard-crm-bad: var(--warn); --ard-fin-in: var(--ok); --ard-fin-bad: var(--warn); --ard-fin-info: var(--c-tel); --ard-fin-partial: var(--c-tax); --ard-media-link: var(--c-tel); --ard-media-ring-seen: var(--line); --ard-media-live: var(--warn); --ard-media-stage: var(--hero-bg); --ard-svc-map-bg: #E6E7E0; --ard-svc-map-road: #FBFBF8; --ard-svc-map-major: #F3E6B9; --ard-svc-map-park: #CFE2B8; --ard-svc-map-water: #BCD3E6; --ard-svc-route: var(--ink); --ard-svc-zone-park: var(--c-reserve); --ard-svc-zone-nogo: var(--warn); --ard-svc-code-bg: #161614; }
-:where(html:is([data-glass-tone="light"]):not(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.glass, .sheet, .ard-sheet--glass-head[data-scrolled] > .sheet-head, .icon-btn.glass, .gsel-menu, .spot-group .list, .spot-hint .bubble, .spot-field, .spot-close, .dialog, .ard-drag-ghost, .ard-skeleton, .ard-pagination__link--active, .ard-popover, .ard-command, .ard-sidesheet, .ard-menu, .ard-navmenu__panel, .ard-hovercard__card, .ard-rich-tooltip, .ard-combobox__listbox, .ard-searchbar__bar, .ard-searchbar__view, .ard-toaster__toast, .ard-dropdown__content:not(.ard-menu), .ard-calendar, .ard-timepicker, .ard-chart, .ard-datatable, .ard-tree, .ard-resizable, .ard-scroll-area, .ard-rail, .ard-menubar, .ard-navbar, .ard-section-nav, .ard-appbar--scrolled, .ard-appbar--glass, .ard-bottombar, .ard-navdrawer, .ard-navdrawer:not(.ard-navdrawer--standalone), .ard-fab--glass, .ard-icon-button--header, .ard-carousel__label, .ard-carousel__count, .ard-resizable__grip, .ard-drawer, .ard-chip--elevated, .ard-aspect__label, .ard-informer--glass, .ard-board__grip, .ard-maint-bar, .ard-adaptive-calendar__panel, .ard-orb-label--pill, .ard-acc-side, .ard-acc-tabbar, .ard-acc-menu, .ard-acc-checklist__nav, .ard-acc-toast, .ard-acc-search, .ard-crm-mstage, .ard-crm-stats > div, .ard-crm-composer, .ard-crm-actionbar, .ard-crm-days__day, .ard-crm-reminder, .ard-crm-kpi, .ard-crm-card, .ard-fin-tabbar, .ard-fin-sheet__panel, .ard-fin-side, .ard-fin-area__tip, .ard-fin-flow__tip, .ard-fin-push, .ard-media-tabbar, .ard-media-mini, .ard-media-search, .ard-media-rail, .ard-svc-foot, .ard-svc-search, .ard-svc-tabbar, .ard-svc-sheet, .ard-svc-desk__side, .ard-svc-panel, .ard-svc-legend li, .ard-svc-desk__list, .ard-svc-br__chrome, .ard-svc-find, .ard-svc-tabcard__close, .ard-svc-downloads, .ard-svc-win__side, .ard-svc-composer, .ard-svc-drawer, .ard-svc-ai__side, [data-card-style="glass"]:is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event), [data-card-style="glass"] :is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event))) { color: var(--ink); }
+html:is([data-glass-tone="light"]):not(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.glass, .sheet, .ard-sheet--glass-head[data-scrolled] > .sheet-head, .icon-btn.glass, .gsel-menu, .spot-group .list, .spot-hint .bubble, .spot-field, .spot-close, .dialog, .ard-drag-ghost, .ard-skeleton, .ard-pagination__link--active, .ard-popover, .ard-command, .ard-sidesheet, .ard-menu, .ard-navmenu__panel, .ard-hovercard__card, .ard-rich-tooltip, .ard-combobox__listbox, .ard-searchbar__bar, .ard-searchbar__view, .ard-toaster__toast, .ard-dropdown__content:not(.ard-menu), .ard-calendar, .ard-timepicker, .ard-chart, .ard-datatable, .ard-tree, .ard-resizable, .ard-scroll-area, .ard-rail, .ard-menubar, .ard-navbar, .ard-section-nav, .ard-appbar--scrolled, .ard-appbar--glass, .ard-bottombar, .ard-navdrawer, .ard-navdrawer:not(.ard-navdrawer--standalone), .ard-fab--glass, .ard-icon-button--header, .ard-carousel__label, .ard-carousel__count, .ard-resizable__grip, .ard-drawer, .ard-chip--elevated, .ard-aspect__label, .ard-informer--glass, .ard-board__grip, .ard-maint-bar, .ard-adaptive-calendar__panel, .ard-orb-label--pill, .ard-upload, .ard-acc-side, .ard-acc-tabbar, .ard-acc-menu, .ard-acc-checklist__nav, .ard-acc-toast, .ard-acc-search, .ard-crm-mstage, .ard-crm-stats > div, .ard-crm-composer, .ard-crm-actionbar, .ard-crm-days__day, .ard-crm-reminder, .ard-crm-kpi, .ard-crm-card, .ard-fin-tabbar, .ard-fin-sheet__panel, .ard-fin-side, .ard-fin-area__tip, .ard-fin-flow__tip, .ard-fin-push, .ard-media-tabbar, .ard-media-mini, .ard-media-search, .ard-media-rail, .ard-svc-foot, .ard-svc-search, .ard-svc-tabbar, .ard-svc-sheet, .ard-svc-desk__side, .ard-svc-panel, .ard-svc-legend li, .ard-svc-desk__list, .ard-svc-br__chrome, .ard-svc-find, .ard-svc-tabcard__close, .ard-svc-downloads, .ard-svc-win__side, .ard-svc-composer, .ard-svc-drawer, .ard-svc-ai__side, [data-card-style="glass"]:is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event), [data-card-style="glass"] :is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event)) { color-scheme: light; --bg: #F0F1F3; --card: #FFFFFF; --field: #E7E9EC; --ink: #141414; --subtle: #3C4046; --muted: #646A73; --line: rgb(20 20 18 / .1); --line-soft: rgb(20 20 18 / .06); --control-border-flat: color-mix(in srgb, var(--ink) 30%, transparent); --control-border: var(--glass-card-border); --control-edge: #858B94; --control-edge-highlight: rgba(255, 255, 255, .72); --control-fill-safe: rgba(255, 255, 255, .84); --accent-band: rgba(198, 240, 78, .28); --plus: #86AC22; --hero-bg: #141414; --hero-text: #F4F4F1; --hero-muted: #A8A8A2; --ard-tone-busy: #1D4ED8; --ard-tone-wait: #A35A00; --ard-term-bg: #141513; --ard-term-muted: #A8A8A2; --ard-term-pill: #2A2B27; --warn: #C33A16; --warn-bg: rgba(255, 90, 44, .12); --ok: #63801B; --glass-border: rgba(255, 255, 255, .75); --glass-edge: rgba(20, 20, 20, .08); --glass-contour: rgba(0, 0, 0, .28); --glass-shadow: 0 0 0 .5px var(--glass-contour), 0 10px 40px rgba(20, 20, 20, .12), 0 1px 2px rgba(20, 20, 20, .06); --scrim: rgba(14, 14, 14, .28); --c-tel: #1B44E8; --c-bank: #3A3A37; --c-web: #A9BFA0; --c-other: #A8A8A2; --c-tax: #7B5CE0; --c-reserve: #2FA88A; --glass-card-border: rgba(255, 255, 255, .4); --glass-field: rgba(20, 20, 20, .05); --seg-on: rgba(255, 255, 255, .55); --seg-on-border: rgba(255, 255, 255, .4); --blob-1: rgba(198, 240, 78, .35); --blob-2: rgba(91, 123, 255, .18); --blob-3: rgba(255, 90, 44, .12); --biz-work: #93A85C; --biz-tel: #4A63B8; --biz-media: #C0674D; --biz-tax: #7669B0; --biz-reserve: #4A8F7E; --biz-home: #B08650; --biz-charity: #B8667F; --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .3); --ctl: #1B1B19; --ctl-fg: #FFFFFF; --ctl-border: #1B1B19; --ctl-on: #1B1B19; --segment-selected: #5C5C57; --segment-selected-fg: #FFFFFF; --ard-hairline-glass: color-mix(in srgb, var(--ink) 26%, transparent); --ard-card-background: var(--card); --ard-card-border: var(--line); --ard-elev-1: var(--glass-field); --ard-focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); --ard-edge-fade-top: linear-gradient(color-mix(in srgb, var(--bg) 100.0%, transparent) calc(100% * 0.000), color-mix(in srgb, var(--bg) 95.7%, transparent) calc(100% * 0.125), color-mix(in srgb, var(--bg) 84.4%, transparent) calc(100% * 0.250), color-mix(in srgb, var(--bg) 68.4%, transparent) calc(100% * 0.375), color-mix(in srgb, var(--bg) 50.0%, transparent) calc(100% * 0.500), color-mix(in srgb, var(--bg) 31.6%, transparent) calc(100% * 0.625), color-mix(in srgb, var(--bg) 15.6%, transparent) calc(100% * 0.750), color-mix(in srgb, var(--bg) 4.3%, transparent) calc(100% * 0.875), color-mix(in srgb, var(--bg) 0.0%, transparent) calc(100% * 1.000)); --ard-edge-fade-bottom: linear-gradient(color-mix(in srgb, var(--bg) 0.0%, transparent) calc(100% * 0.000), color-mix(in srgb, var(--bg) 4.3%, transparent) calc(100% * 0.125), color-mix(in srgb, var(--bg) 15.6%, transparent) calc(100% * 0.250), color-mix(in srgb, var(--bg) 31.6%, transparent) calc(100% * 0.375), color-mix(in srgb, var(--bg) 50.0%, transparent) calc(100% * 0.500), color-mix(in srgb, var(--bg) 68.4%, transparent) calc(100% * 0.625), color-mix(in srgb, var(--bg) 84.4%, transparent) calc(100% * 0.750), color-mix(in srgb, var(--bg) 95.7%, transparent) calc(100% * 0.875), color-mix(in srgb, var(--bg) 100.0%, transparent) calc(100% * 1.000)); --ard-field-background: var(--card); --ard-field-border: var(--control-edge); --ard-hairline: rgb(20 20 18 / .05); --ard-toast-warning: #A86200; --ard-scrollbar-color: color-mix(in srgb, var(--ink) 32%, transparent); --ard-scrollbar-active-color: color-mix(in srgb, var(--ink) 50%, transparent); --ard-icon-soft: var(--c-reserve); --ard-acc-tile: var(--card); --ard-acc-tile-hover: color-mix(in srgb, var(--ink) 4%, var(--card)); --ard-acc-line: color-mix(in srgb, var(--ink) 10%, transparent); --ard-acc-soft: color-mix(in srgb, var(--ink) 4%, transparent); --ard-acc-ring: conic-gradient(from 200deg, var(--c-charity), var(--c-tax), var(--c-tel), var(--c-reserve), var(--accent), var(--c-media), var(--c-charity)); --ard-acc-ring-gap: var(--bg); --ard-acc-badge: var(--warn); --ard-acc-verified: var(--c-tel); --ard-acc-share: var(--ok); --ard-statusbar-bg: var(--field); --ard-crm-card: var(--card); --ard-crm-col-bg: color-mix(in srgb, var(--ink) 4%, transparent); --ard-crm-overdue: var(--warn); --ard-crm-won: var(--ok); --ard-crm-good: var(--ok); --ard-crm-bad: var(--warn); --ard-fin-in: var(--ok); --ard-fin-bad: var(--warn); --ard-fin-info: var(--c-tel); --ard-fin-partial: var(--c-tax); --ard-media-link: var(--c-tel); --ard-media-ring-seen: var(--line); --ard-media-live: var(--warn); --ard-media-stage: var(--hero-bg); --ard-svc-map-bg: #E6E7E0; --ard-svc-map-road: #FBFBF8; --ard-svc-map-major: #F3E6B9; --ard-svc-map-park: #CFE2B8; --ard-svc-map-water: #BCD3E6; --ard-svc-route: var(--ink); --ard-svc-zone-park: var(--c-reserve); --ard-svc-zone-nogo: var(--warn); --ard-svc-code-bg: #161614; }
+:where(html:is([data-glass-tone="light"]):not(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.glass, .sheet, .ard-sheet--glass-head[data-scrolled] > .sheet-head, .icon-btn.glass, .gsel-menu, .spot-group .list, .spot-hint .bubble, .spot-field, .spot-close, .dialog, .ard-drag-ghost, .ard-skeleton, .ard-pagination__link--active, .ard-popover, .ard-command, .ard-sidesheet, .ard-menu, .ard-navmenu__panel, .ard-hovercard__card, .ard-rich-tooltip, .ard-combobox__listbox, .ard-searchbar__bar, .ard-searchbar__view, .ard-toaster__toast, .ard-dropdown__content:not(.ard-menu), .ard-calendar, .ard-timepicker, .ard-chart, .ard-datatable, .ard-tree, .ard-resizable, .ard-scroll-area, .ard-rail, .ard-menubar, .ard-navbar, .ard-section-nav, .ard-appbar--scrolled, .ard-appbar--glass, .ard-bottombar, .ard-navdrawer, .ard-navdrawer:not(.ard-navdrawer--standalone), .ard-fab--glass, .ard-icon-button--header, .ard-carousel__label, .ard-carousel__count, .ard-resizable__grip, .ard-drawer, .ard-chip--elevated, .ard-aspect__label, .ard-informer--glass, .ard-board__grip, .ard-maint-bar, .ard-adaptive-calendar__panel, .ard-orb-label--pill, .ard-upload, .ard-acc-side, .ard-acc-tabbar, .ard-acc-menu, .ard-acc-checklist__nav, .ard-acc-toast, .ard-acc-search, .ard-crm-mstage, .ard-crm-stats > div, .ard-crm-composer, .ard-crm-actionbar, .ard-crm-days__day, .ard-crm-reminder, .ard-crm-kpi, .ard-crm-card, .ard-fin-tabbar, .ard-fin-sheet__panel, .ard-fin-side, .ard-fin-area__tip, .ard-fin-flow__tip, .ard-fin-push, .ard-media-tabbar, .ard-media-mini, .ard-media-search, .ard-media-rail, .ard-svc-foot, .ard-svc-search, .ard-svc-tabbar, .ard-svc-sheet, .ard-svc-desk__side, .ard-svc-panel, .ard-svc-legend li, .ard-svc-desk__list, .ard-svc-br__chrome, .ard-svc-find, .ard-svc-tabcard__close, .ard-svc-downloads, .ard-svc-win__side, .ard-svc-composer, .ard-svc-drawer, .ard-svc-ai__side, [data-card-style="glass"]:is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event), [data-card-style="glass"] :is(.card, .list, .ard-alert, .ard-accordion, .ard-table__wrap, .ard-list, .ard-stepper__panel, .ard-adaptive-calendar__event))) { color: var(--ink); }
 }
 /* /auto:islands */
 
@@ -2408,6 +2416,29 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
 .ard-search-sm__clear:hover { color: var(--ink); background: var(--ard-hover-fill, color-mix(in srgb, var(--ink) 10%, transparent)); }
 .ard-search-sm:has(.ard-search-sm__input:placeholder-shown) .ard-search-sm__clear { display: none; }
 .ard-search-sm:not(:has(.ard-search-sm__clear)) { padding-right: var(--ard-s-3); }
+/* Крестик очистки у большого поля .search (48) и у строки палитры .ard-command__input (23.12.2026, спека Fima Space Б.2).
+   Образец — .ard-search-sm__clear: виден только при тексте (:placeholder-shown — у поля нужен placeholder). Круг 22, поле вокруг
+   одинаковое сверху, снизу и справа: --ard-clear-gap = (высота поля − 22) / 2. Щелчок и Esc — startSearchFields() */
+:is(.search .field, .ard-command__field) { --ard-clear-gap: calc((48px - 22px) / 2); position: relative; }
+.ard-command__field { display: block; }
+:is(.search__clear, .ard-command__clear) { position: absolute; z-index: 3; top: 50%; right: var(--ard-clear-gap); transform: translateY(-50%); display: grid; place-items: center; width: 22px; height: 22px;
+  padding: 0; border: 0; border-radius: 50%; corner-shape: round; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted); cursor: pointer; }
+:is(.search__clear, .ard-command__clear):hover { background: color-mix(in srgb, var(--ink) 14%, transparent); color: var(--ink); }
+:is(.search__clear, .ard-command__clear):focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.search .field .search__clear svg, .ard-command__clear svg { position: static; inset: auto; width: 14px; height: 14px; margin: 0; transform: none; fill: none; stroke: currentColor; stroke-width: 2; }
+.search .field:has(> .search__clear) input:not([type="checkbox"]):not([type="file"]), .ard-command__field:has(> .ard-command__clear) > .ard-command__input { padding-right: calc(22px + 2 * var(--ard-clear-gap)); }
+.search .field:has(> .search__clear) input:not([type="checkbox"]):not([type="file"]) { -webkit-mask-image: none; mask-image: none; }
+:is(.search .field, .ard-command__field) input::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
+:is(.search .field:has(input:placeholder-shown), .ard-command__field:has(> .ard-command__input:placeholder-shown)) > :is(.search__clear, .ard-command__clear) { display: none; }
+
+/* Кнопка-иконка 24 (иконка 14): «ссылка на раздел» у заголовка (Б.5). --reveal — видна при наведении на родителя и при фокусе */
+.ard-icon-button--xs { width: 24px; height: 24px; color: var(--muted); }
+.ard-icon-button--xs svg { width: 14px; height: 14px; }
+.ard-icon-button--xs::before { content: ""; position: absolute; inset: -4px; }
+:is(h1, h2, h3, h4, h5, h6) > .ard-icon-button--xs { margin-left: var(--ard-s-2); vertical-align: middle; }
+.ard-icon-button--reveal { opacity: 0; transition: opacity var(--ard-dur-short) var(--ard-ease-standard), background var(--ard-dur-short) var(--ard-ease-standard); }
+:hover > .ard-icon-button--reveal, .ard-icon-button--reveal:focus-visible { opacity: 1; }
+@media (hover: none) { .ard-icon-button--reveal { opacity: .6; } }
 /* Переключаемые: aria-pressed */
 .ard-icon-button[aria-pressed="true"] svg { fill: currentColor; }
 .ard-icon-button:not([class*="--"])[aria-pressed="true"] { color: var(--ink); }
@@ -2895,11 +2926,28 @@ th[aria-sort="descending"] .ard-datatable__sort svg { transform: rotate(180deg);
 .ard-toaster__icon { display: grid; place-items: center; height: 20px; color: var(--ink); }
 .ard-toaster__toast--success .ard-toaster__icon { color: var(--ok); }
 .ard-toaster__toast--error .ard-toaster__icon { color: var(--warn); }
+/* Предупреждение — янтарный, отличим от ошибки (--warn). Свой цвет продукт задаёт --ard-toast-warning */
+:root { --ard-toast-warning: #A86200; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ard-toast-warning: #F2B03C; } }
+:root[data-theme="dark"] { --ard-toast-warning: #F2B03C; }
+.ard-toaster__toast--warning .ard-toaster__icon { color: var(--ard-toast-warning); }
+/* Счётчик повторов «×3»: одинаковые сообщения склеивает продукт, тост показывает сколько */
+.ard-toaster__count { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: var(--ard-r-full); corner-shape: round; background: color-mix(in srgb, var(--ink) 10%, transparent);
+  font-size: 12px; line-height: 18px; font-weight: 700; font-variant-numeric: tabular-nums; vertical-align: 1px; }
+/* Прогресс загрузки или выгрузки: полоса под заголовком и строка измерения моноширинными цифрами, чтобы не прыгала */
+.ard-toaster__progress { grid-column: 2; display: flex; align-items: center; gap: 8px; margin-top: 6px; min-width: 0; }
+.ard-toaster__progress > .ard-progress { flex: 1; min-width: 0; height: 6px; }
+.ard-toaster__progress-label { flex: none; font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ard-toaster__icon .ard-spinner { width: 16px; height: 16px; }
 .ard-toaster__title { grid-column: 2; font-size: 14px; line-height: 20px; font-weight: 700; }
 .ard-toaster__text { grid-column: 2; font-size: 13px; line-height: 18px; color: var(--muted); }
 .ard-toaster__action { grid-column: 2; justify-self: start; margin-top: 8px; }
 .ard-toaster__close { grid-column: 3; grid-row: 1 / span 2; align-self: start; margin: -8px 0; }
+/* «Скопировать» рядом с крестиком: текст ошибки уходит в отчёт; после нажатия — галочка и «Скопировано!» в подсказке */
+.ard-toaster__toast--copy { grid-template-columns: 20px minmax(0, 1fr) auto auto; }
+.ard-toaster__toast--copy .ard-toaster__close { grid-column: 4; }
+.ard-toaster__copy { grid-column: 3; grid-row: 1 / span 2; align-self: start; margin: -8px 0; color: var(--muted); }
+.ard-toaster__copy[data-copied] { color: var(--ok); }
 .ard-toaster__demo { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px; }
 @keyframes ard-toast-in { from { opacity: 0; translate: 0 24px; } }
 
@@ -3676,6 +3724,9 @@ html:root .ard-form-field--invalid :is(.ard-form-field__control, .ard-input-grou
    Цвет — --ink и --bg, поэтому светлая и тёмная тема без настроек. .ard-orb-label — индикатор и мерцающая строка статуса. */
 .ard-orb { --ard-orb-d: 64px; display: block; flex: none; width: var(--ard-orb-d); height: var(--ard-orb-d); }
 .ard-orb[data-orb-size="20"] { --ard-orb-d: 20px; }
+/* Малый размер (спека Fima Space 23.12.2026, А.8): 14 и 16 — статус в строке списка и у аватара ИИ; рисунок версии 20 */
+.ard-orb[data-orb-size="16"] { --ard-orb-d: 16px; }
+.ard-orb[data-orb-size="14"] { --ard-orb-d: 14px; }
 .ard-orb-label { display: inline-flex; align-items: center; gap: var(--ard-s-2); min-width: 0; font-size: 14px; line-height: 20px; color: var(--muted); }
 .ard-orb-label__text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* Мерцание: светлая полоса бежит по тексту; при reduced motion — ровный цвет */
@@ -3713,6 +3764,131 @@ html[data-pointer-away] .ard-edge-back:hover .ard-edge-back__btn:not(:focus-visi
 /* Капсулы — круглый угол (решение владельца 22.12.2026, страница «Форма»): у этих элементов скругление не меньше половины высоты,
    сквиркл по умолчанию ломает им концы. :where — специфичность 0, продукт с меньшим радиусом вернёт сквиркл своей строкой. */
 :where(.ard-adaptive-calendar__head > button, .ard-board__grip, .ard-command__item, .ard-input-group--sm, .ard-menu__item, .ard-navdrawer__item, .ard-page-bar__avatar, .ard-progress__bar, .ard-searchbar__bar, .ard-section-nav__item, .ard-section-nav--bottom, .ard-segmented, .ard-segmented__button, .ard-skeleton, .ard-snackbar, .ard-swatches__option > input, .ard-tree__row, .ard-tpl__brand img, .ard-tpl__phone, .ard-tpl__status, .ard-tpl__title em, .toast, .icon-btn, .icon-act, .spot-hint .bubble, .ard-edge-back__btn) { corner-shape: round; }
+
+/* ======================= Компоненты Fima Space, раздел Б (23.12.2026): общие, открытая система ======================= */
+/* Отметка задачи: кольцо в цвете приоритета --prio (без него — --control-edge), при наведении — галочка его цветом, выполнено — заливка --ctl.
+   <button role="checkbox" aria-checked>: Пробел и Enter нажимают кнопку, состояние ставит продукт. Размер — --ard-task-check-size (24) */
+.ard-task-check { --ard-task-check-size: 24px; position: relative; flex: none; display: inline-grid; place-items: center; box-sizing: border-box; width: var(--ard-task-check-size); height: var(--ard-task-check-size); padding: 0;
+  border: 2px solid var(--prio, var(--control-edge)); border-radius: 50%; corner-shape: round; background: color-mix(in srgb, var(--prio, transparent) 14%, transparent); color: transparent; cursor: pointer;
+  transition: background var(--ard-dur-short) var(--ard-ease-standard), border-color var(--ard-dur-short) var(--ard-ease-standard), color var(--ard-dur-short) var(--ard-ease-standard); }
+.ard-task-check::after { content: ""; position: absolute; inset: calc(-1 * var(--ard-s-1)); border-radius: 50%; corner-shape: round; }
+.ard-task-check svg { width: calc(var(--ard-task-check-size) * .6); height: calc(var(--ard-task-check-size) * .6); fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ard-task-check:hover { color: var(--prio, var(--control-edge)); }
+.ard-task-check[aria-checked="true"] { background: var(--ctl); border-color: var(--ctl); color: var(--ctl-fg); }
+.ard-task-check:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-task-check:disabled { opacity: .45; cursor: default; }
+
+/* Цветная точка 8: цвет --c; состояние синхронизации — data-state (idle — --ok, syncing — --accent, error и offline — --warn) */
+.ard-dot { --ard-dot-size: 8px; flex: none; display: inline-block; width: var(--ard-dot-size); height: var(--ard-dot-size); border-radius: 50%; corner-shape: round; background: var(--c, var(--muted)); vertical-align: middle; }
+.ard-dot[data-state="idle"] { --c: var(--ok); }
+.ard-dot[data-state="syncing"] { --c: var(--accent); }
+.ard-dot:is([data-state="error"], [data-state="offline"]) { --c: var(--warn); }
+
+/* Значок места: квадрат в цвете --space (фон 22 %, знак 70 % к --ink), буква или иконка. Размер 24–40 — --ard-space-badge-size (28).
+   Скругление — --ard-r-sm; внутри контейнера с полем — концентричное: продукт ставит --ard-space-badge-r: var(--ard-r-in) */
+.ard-space-badge { --ard-space-badge-size: 28px; flex: none; display: inline-grid; place-items: center; width: var(--ard-space-badge-size); height: var(--ard-space-badge-size);
+  border-radius: var(--ard-space-badge-r, var(--ard-r-sm)); background: color-mix(in srgb, var(--space, var(--ink)) 22%, transparent); color: color-mix(in srgb, var(--space, var(--muted)) 70%, var(--ink));
+  font-size: calc(var(--ard-space-badge-size) * .46); font-weight: 800; line-height: 1; text-transform: uppercase; }
+.ard-space-badge svg { width: calc(var(--ard-space-badge-size) * .55); height: calc(var(--ard-space-badge-size) * .55); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ard-space-badge--sm { --ard-space-badge-size: 24px; }
+.ard-space-badge--lg { --ard-space-badge-size: 40px; }
+
+/* Плитка-значок 32: вид записи, тон --c на 14 % к --card, знак 75 % к --ink. Скругление — --ard-icon-tile-r (--ard-r-sm) */
+.ard-icon-tile { position: relative; flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--ard-icon-tile-r, var(--ard-r-sm));
+  background: color-mix(in srgb, var(--c, var(--ink)) 14%, var(--card)); color: color-mix(in srgb, var(--c, var(--muted)) 75%, var(--ink)); }
+.ard-icon-tile svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Загрузка файлов: пунктирная зона и панель прогресса. [data-over] ставит startDropZones() при перетаскивании файлов над зоной;
+   Enter и Пробел на зоне открывают выбор файлов, брошенные файлы уходят в её <input type="file"> событием change */
+.ard-drop { position: relative; display: grid; justify-items: center; gap: var(--ard-s-2); padding: var(--ard-s-6) var(--ard-s-4); border: 2px dashed var(--line); border-radius: var(--ard-r-lg); color: var(--muted);
+  text-align: center; overflow-wrap: anywhere; cursor: pointer; transition: border-color var(--ard-dur-short) var(--ard-ease-standard), background var(--ard-dur-short) var(--ard-ease-standard); }
+.ard-drop > svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ard-drop__title { font: var(--ard-label); font-size: 14px; color: var(--ink); }
+.ard-drop__hint { font-size: 12px; line-height: 16px; }
+.ard-drop input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ard-drop:hover { border-color: var(--control-edge); }
+.ard-drop:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+:is(.ard-drop, .drop)[data-over] { border-color: var(--ink); background: var(--accent-band); color: var(--ink); }
+.ard-drop[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+
+.ard-upload { --ard-r-here: var(--ard-r-lg); --ard-pad-here: var(--ard-s-2); position: fixed; z-index: 62; left: 50%; bottom: calc(var(--ard-upload-edge, 16px) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  display: grid; gap: var(--ard-s-1); box-sizing: border-box; width: min(440px, calc(100vw - 2 * var(--ard-upload-edge, 16px))); padding: var(--ard-pad-here) var(--ard-pad-here) var(--ard-pad-here) var(--ard-s-3);
+  border-radius: var(--ard-r-here); background: var(--glass-strong); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); }
+.ard-upload--inline { position: relative; left: auto; bottom: auto; transform: none; z-index: auto; }
+.ard-upload__head { display: flex; align-items: center; gap: var(--ard-s-2); min-width: 0; }
+.ard-upload__text { display: grid; flex: 1; min-width: 0; }
+.ard-upload__title { font: var(--ard-label); font-size: 13px; color: var(--ink); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ard-upload__where, .ard-upload__meta { font-size: 12px; line-height: 16px; color: var(--muted); }
+.ard-upload__toggle svg { transition: transform var(--ard-dur-short) var(--ard-ease-standard); }
+.ard-upload__toggle[aria-expanded="false"] svg { transform: rotate(180deg); }
+.ard-upload__bar { margin: 0 var(--ard-s-1) 0 0; }
+.ard-upload__list { display: grid; gap: var(--ard-s-2); max-height: 40vh; margin: 0; padding: var(--ard-s-2) 0 var(--ard-s-1); overflow: auto; overscroll-behavior: contain; list-style: none; border-top: 1px solid var(--line-soft); }
+.ard-upload[data-collapsed] .ard-upload__list { display: none; }
+.ard-upload__item { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--ard-s-2); align-items: center; min-width: 0; }
+.ard-upload__item > :not(.ard-icon-button) { grid-column: 1; min-width: 0; }
+.ard-upload__item > .ard-icon-button { grid-row: 1 / span 3; grid-column: 2; }
+.ard-upload__name { font-size: 13px; line-height: 18px; color: var(--ink); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ard-upload__item--error .ard-upload__meta { color: var(--warn); }
+.ard-upload__item--done .ard-upload__meta { color: var(--ok); }
+
+/* Плашка фильтров: кнопки .ard-chip--filter, аватары людей, «+N», поиск, сброс. role="toolbar": ←/→ по кнопкам (startFilterBars()).
+   Чип 32 в плашке с полем 4 и радиусом 20 — капсула 16 = 20 − 4, угол концентричен. --bare — без подложки */
+.ard-filter-bar { --ard-r-here: var(--ard-r-lg); --ard-pad-here: var(--ard-s-1); --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here))); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ard-s-1); box-sizing: border-box; min-width: 0; max-width: 100%;
+  padding: var(--ard-pad-here); border-radius: var(--ard-r-here); background: color-mix(in srgb, var(--card) 88%, transparent); border: 1px solid var(--line-soft); }
+.ard-filter-bar > .ard-chip--filter:not([aria-pressed="true"]), .ard-filter-bar > .btn { border-color: transparent; background: none; box-shadow: none; }
+.ard-filter-bar > .ard-chip--filter:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.ard-filter-bar > .ard-chip { height: 32px; }
+.ard-filter-bar__faces { display: flex; padding-left: var(--ard-s-1); }
+.ard-filter-bar__face { position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-left: calc(-1 * var(--ard-s-1)); padding: 0; border: 2px solid var(--card); box-sizing: content-box;
+  border-radius: 50%; corner-shape: round; overflow: hidden; background: color-mix(in srgb, var(--c, var(--ink)) 18%, var(--card)); color: var(--ink); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.ard-filter-bar__face img { width: 100%; height: 100%; object-fit: cover; }
+.ard-filter-bar__face[aria-pressed="true"] { outline: 2px solid var(--plus); outline-offset: 0; z-index: 1; }
+.ard-filter-bar__face:focus-visible { box-shadow: var(--ard-focus-ring); z-index: 2; }
+.ard-filter-bar__more { background: var(--field); }
+.ard-filter-bar__search { --ard-search-sm-h: 32px; width: 220px; max-width: 100%; }
+.ard-filter-bar__reset { margin-left: auto; border-radius: var(--ard-r-in); corner-shape: round; }
+.ard-filter-bar--bare { padding: 0; border: 0; border-radius: 0; background: none; }
+
+/* Разделитель с подписью-кнопкой по центру: «Показать ещё 5». Линии — ::before и ::after, Enter нажимает кнопку */
+.ard-separator.ard-separator--label { display: flex; align-items: center; gap: var(--ard-s-2); height: auto; width: 100%; padding: var(--ard-s-1) 0; background: none; }
+.ard-separator--label::before, .ard-separator--label::after { content: ""; flex: 1; border-top: 1px solid var(--line-soft); }
+.ard-separator__label { flex: none; padding: 0 var(--ard-s-1); border: 0; border-radius: var(--ard-r-xs); background: none; color: var(--subtle); font: inherit; font-size: 13px; font-weight: 600; line-height: 20px; white-space: nowrap; cursor: pointer; }
+.ard-separator__label:hover { color: var(--ink); }
+.ard-separator__label:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+span.ard-separator__label { cursor: default; }
+
+/* Список на белой карточке: поле 4, рамка --line-soft, без стекла; строки скругляются концентрично (--ard-r-in) */
+.ard-list.ard-list--card { --ard-r-here: var(--ard-r-surface); --ard-pad-here: var(--ard-s-1); --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  padding: var(--ard-pad-here); border-radius: var(--ard-r-here); background: var(--card); border: 1px solid var(--line-soft); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.ard-list--card :is(a, button, label).ard-list-item { border-radius: var(--ard-r-in); }
+.ard-list--card .ard-list-item { padding-inline: var(--ard-s-3); }
+
+/* Вкладки открытых страниц: название, крестик (виден при наведении и у выбранной), «+», переполнение — прокрутка ряда.
+   ←/→ — по вкладкам, Home/End, Delete и ⌘W / Ctrl+W — закрыть (startDocTabs()). Выбранная — заливка --field, слита с полосой под ней */
+.ard-doc-tabs { --ard-doc-tabs-h: 40px; --ard-doc-tab-w: 200px; --ard-doc-tab-min: 72px; --ard-doc-tab-close: 24px; --ard-doc-tab-tail: var(--ard-s-2); --ard-doc-tab-fill: var(--field);
+  --ard-r-here: var(--ard-r-md); --ard-pad-here: calc((var(--ard-doc-tabs-h) - var(--ard-s-1) - var(--ard-doc-tab-close)) / 2);
+  display: flex; align-items: flex-end; min-width: 0; height: var(--ard-doc-tabs-h); box-sizing: border-box; padding-top: var(--ard-s-1); }
+.ard-doc-tabs__list { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--ard-s-half); height: 100%; padding-inline: var(--ard-doc-tab-tail); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.ard-doc-tabs__list::-webkit-scrollbar { display: none; }
+.ard-doc-tabs__tab { position: relative; flex: 0 1 var(--ard-doc-tab-w); min-width: var(--ard-doc-tab-min); display: flex; align-items: center; height: 100%; box-sizing: border-box;
+  padding: 0 var(--ard-pad-here) 0 var(--ard-s-3); border-radius: var(--ard-r-here) var(--ard-r-here) 0 0; color: var(--muted); }
+.ard-doc-tabs__tab[data-active] { background: var(--ard-doc-tab-fill); color: var(--ink); }
+.ard-doc-tabs__tab[data-active]::before, .ard-doc-tabs__tab[data-active]::after { content: ""; position: absolute; bottom: 0; width: var(--ard-doc-tab-tail); height: var(--ard-doc-tab-tail); pointer-events: none; }
+.ard-doc-tabs__tab[data-active]::before { right: 100%; background: radial-gradient(circle at 0 0, transparent calc(var(--ard-doc-tab-tail) - .5px), var(--ard-doc-tab-fill) var(--ard-doc-tab-tail)); }
+.ard-doc-tabs__tab[data-active]::after { left: 100%; background: radial-gradient(circle at 100% 0, transparent calc(var(--ard-doc-tab-tail) - .5px), var(--ard-doc-tab-fill) var(--ard-doc-tab-tail)); }
+.ard-doc-tabs__tab:not([data-active]):not(:has(+ .ard-doc-tabs__tab[data-active]))::after { content: ""; position: absolute; right: calc(-1 * var(--ard-s-half) / 2 - .5px); top: 25%; bottom: 25%; width: 1px; background: var(--line); pointer-events: none; }
+.ard-doc-tabs__tab:not([data-active]):hover { background: color-mix(in srgb, var(--ink) calc(var(--ard-state-hover) * 100%), transparent); }
+.ard-doc-tabs__tab:not([data-active]):hover::after { opacity: 0; }
+.ard-doc-tabs__name { flex: 1; min-width: 0; align-self: stretch; padding: 0; border: 0; background: none; color: inherit; font: var(--ard-label); font-size: 13px; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ard-doc-tabs__close { flex: none; display: grid; place-items: center; box-sizing: border-box; width: var(--ard-doc-tab-close); height: var(--ard-doc-tab-close); padding: 0; border: 0;
+  border-radius: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here))); background: none; color: inherit; cursor: pointer; opacity: 0; }
+.ard-doc-tabs__close svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+.ard-doc-tabs__tab:hover .ard-doc-tabs__close, .ard-doc-tabs__tab[data-active] .ard-doc-tabs__close, .ard-doc-tabs__close:focus-visible { opacity: 1; }
+.ard-doc-tabs__close:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+:is(.ard-doc-tabs__name, .ard-doc-tabs__close):focus-visible { outline: none; box-shadow: var(--ard-focus-ring); border-radius: var(--ard-r-xs); }
+.ard-doc-tabs__list > .ard-icon-button { flex: none; }
+.ard-doc-tabs + .ard-doc-tabs__bar { background: var(--ard-doc-tab-fill, var(--field)); }
+@media (hover: none) { .ard-doc-tabs__close { opacity: 1; } }
 
 /* Atomic RD — Кабинет (ID): единый аккаунт продуктов. Каркас с боковым меню, шапка профиля, промо и окна,
    чек-лист защиты, плитки (балансы, ярлыки, документы, адреса, семья, подписки), списки настроек со свитчами,
@@ -7666,3 +7842,263 @@ html[data-app] .ard-svc-msg__body { -webkit-user-select: text; user-select: text
 /* Капсулы — круглый угол (решение владельца 22.12.2026, страница «Форма»): у этих элементов скругление не меньше половины высоты,
    сквиркл по умолчанию ломает им концы. :where — специфичность 0, продукт с меньшим радиусом вернёт сквиркл своей строкой. */
 :where(.ard-sync, .ard-plan-preview > button) { corner-shape: round; }
+
+/* Atomic RD — группа «Редактор»: плотные компоненты профессионального редактора (спека Fima, docs/ARD-HANDOFF.md, 23.12.2026).
+   Плотность compact, числовое поле, выбор цвета, редактор градиента, панель инструментов холста, дерево слоёв, секция свойств.
+   Поведение — www/js/editor.js (в dist/atomic-rd.js). Группа открытая. Цвета — только токены темы, обе темы без своих правил.
+   Скругления — из контейнера: --ard-r-here, --ard-pad-here, var(--ard-r-in); капсула в капсуле — corner-shape: round. */
+
+/* Иконки внутри блоков группы */
+:where(.ard-numfield, .ard-color-picker, .ard-gradient-editor, .ard-toolbar, .ard-prop-section, .ard-tree--layers) svg {
+  width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* Подписи блоков: --muted при 11 px на --field давал 4,48:1 — чуть ниже AA. Подмес --ink доводит до AA в обеих темах */
+:where(.ard-numfield, .ard-color-picker, .ard-gradient-editor, .ard-toolbar, .ard-prop-section, .ard-tree--layers, [data-ard-density="compact"]) { --ard-editor-label: color-mix(in srgb, var(--muted) 78%, var(--ink)); }
+
+/* ======================= Плотность compact ======================= */
+/* [data-ard-density="compact"] на контейнере (панель редактора): строка 24–28, текст 11–13. Вне контейнера вид по умолчанию не меняется.
+   Скругления строк — от радиуса строки (--ard-r-row) и поля 4: при высоте 26 радиус поверхности дал бы капсулу. */
+[data-ard-density="compact"] { --ard-field-label-size: 11px; --ard-field-label-track: 0; --ard-field-label-case: none; --ard-field-label-color: var(--ard-editor-label); font-size: 12px; line-height: 16px; }
+[data-ard-density="compact"] .field { gap: 4px; }
+[data-ard-density="compact"] :is(.input, .field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), .field select, .gsel) {
+  height: 26px; padding: 0 8px; border-radius: var(--ard-r-xs); font-size: 12px; line-height: 16px;
+}
+[data-ard-density="compact"] .field select { padding-right: 24px; background-position: right 8px center; }
+[data-ard-density="compact"] .field textarea { min-height: 56px; padding: 4px 8px; border-radius: var(--ard-r-xs); font-size: 12px; line-height: 16px; }
+[data-ard-density="compact"] .gsel svg { width: 12px; height: 12px; }
+[data-ard-density="compact"] .ard-tabs { gap: var(--ard-s-2, 8px); }
+[data-ard-density="compact"] .ard-tabs__list { padding: 2px; gap: 0; }
+[data-ard-density="compact"] .ard-tabs__tab { min-height: 24px; padding: 4px 10px; font-size: 12px; line-height: 16px; }
+[data-ard-density="compact"] .ard-tabs__tab:not([aria-selected="true"]) { color: var(--ard-editor-label); }
+[data-ard-density="compact"] .ard-segmented { padding: 2px; gap: 0; }
+[data-ard-density="compact"] .ard-segmented__button { min-width: 0; min-height: 24px; padding: 0 8px; gap: 4px; font-size: 12px; line-height: 16px; border-radius: max(var(--ard-r-xs), calc(var(--ard-segment-radius) - 2px)); }
+[data-ard-density="compact"] .ard-segmented__button svg { width: 14px; height: 14px; }
+[data-ard-density="compact"] .ard-menu { --ard-r-here: var(--ard-menu-r, var(--ard-r-row)); --ard-pad-here: 4px; min-width: 176px; gap: 0; }
+[data-ard-density="compact"] .ard-menu__item { min-height: 26px; padding: 0 8px; gap: 8px; font-size: 12px; line-height: 16px; }
+[data-ard-density="compact"] .ard-menu__item svg { width: 14px; height: 14px; }
+[data-ard-density="compact"] .ard-menu__label { padding: 6px 8px 2px; font-size: 11px; }
+[data-ard-density="compact"] .ard-menu__trailing { padding-left: 12px; font-size: 11px; color: var(--ard-editor-label); }
+[data-ard-density="compact"] .ard-menu__sep { margin: 3px 4px; }
+[data-ard-density="compact"] .ard-list { padding: 2px 0; }
+[data-ard-density="compact"] .ard-list-item { min-height: 28px; padding: 4px 8px; gap: 8px; font-size: 12px; line-height: 16px; }
+[data-ard-density="compact"] .ard-list-item--two-line { min-height: 40px; }
+[data-ard-density="compact"] .ard-list-item__leading { width: 20px; height: 20px; }
+[data-ard-density="compact"] .ard-list-item__leading svg { width: 14px; height: 14px; }
+[data-ard-density="compact"] .ard-list-item__headline { font-size: 12px; line-height: 16px; font-weight: 600; }
+[data-ard-density="compact"] :is(.ard-list-item__supporting, .ard-list-item__trailing) { font-size: 11px; line-height: 14px; }
+[data-ard-density="compact"] .ard-tree { --ard-r-here: var(--ard-r-row); --ard-pad-here: 4px; }
+[data-ard-density="compact"] .ard-tree__row { min-height: 26px; padding: 0 6px; gap: 6px; font-size: 12px; line-height: 16px; }
+[data-ard-density="compact"] .ard-tree__group { margin-left: 13px; padding-left: 4px; }
+[data-ard-density="compact"] :is(.ard-tree__toggle, .ard-tree__spacer) { width: 16px; height: 16px; }
+[data-ard-density="compact"] .ard-tree__toggle svg { width: 12px; height: 12px; }
+[data-ard-density="compact"] .ard-tree__icon { width: 14px !important; height: 14px !important; }
+[data-ard-density="compact"] .ard-tree__meta { font-size: 11px; color: var(--ard-editor-label); }
+[data-ard-density="compact"] :is(.ard-list-item__supporting, .ard-list-item__trailing) { color: var(--ard-editor-label); }
+
+/* ======================= Числовое поле .ard-numfield ======================= */
+/* Строка 26 (24–28 через --ard-numfield-h). Слева ручка-подпись: тянут мышью (Shift ×10, Alt ×0,1), справа единица.
+   data-mixed — «Смешано» (пустое поле с подписью), data-token — привязан токен: чип с именем и «отвязать». */
+.ard-numfield { --ard-numfield-h: 26px; position: relative; display: flex; align-items: center; min-width: 0; height: var(--ard-numfield-h);
+  border: 1px solid transparent; border-radius: var(--ard-r-xs); background: var(--field); color: var(--ink); font-size: 12px; line-height: 16px; }
+.ard-numfield:hover { border-color: var(--ard-hairline); }
+.ard-numfield:focus-within { border-color: var(--ink); outline: 2px solid var(--accent); outline-offset: 0; }
+.ard-numfield__handle { display: grid; place-items: center; flex: none; align-self: stretch; min-width: 24px; padding: 0 2px 0 4px; color: var(--ard-editor-label);
+  font-size: 11px; font-weight: 600; cursor: ew-resize; user-select: none; -webkit-user-select: none; touch-action: none; }
+.ard-numfield__handle svg { width: 12px; height: 12px; }
+.ard-numfield__handle:hover { color: var(--ink); }
+.ard-numfield__input { flex: 1; min-width: 0; width: 100%; height: 100%; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit;
+  font-variant-numeric: tabular-nums; outline: none; -webkit-appearance: none; appearance: none; }
+.ard-numfield__input::placeholder { color: var(--ard-editor-label); opacity: 1; }
+.ard-numfield__unit { flex: none; padding-right: 6px; color: var(--ard-editor-label); font-size: 11px; pointer-events: none; }
+.ard-numfield--wide { min-width: 96px; }
+/* Смешано */
+.ard-numfield[data-mixed] .ard-numfield__unit { visibility: hidden; }
+/* Токен: значение и единица прячутся, на их месте чип */
+.ard-numfield__token { display: none; }
+.ard-numfield[data-token] .ard-numfield__input, .ard-numfield[data-token] .ard-numfield__unit { display: none; }
+.ard-numfield[data-token] { --ard-r-here: var(--ard-r-xs); --ard-pad-here: 2px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here))); }
+.ard-numfield[data-token] .ard-numfield__token { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; height: calc(100% - 4px); margin: 0 2px 0 0;
+  padding: 0 0 0 6px; border-radius: var(--ard-r-in); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ard-numfield__token-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-family: var(--ard-mono, "JetBrains Mono", ui-monospace, monospace); font-size: 11px; }
+.ard-numfield__unbind { display: grid; place-items: center; flex: none; width: 20px; height: 100%; padding: 0; border: 0; border-radius: var(--ard-r-xs); background: none; color: var(--muted); cursor: pointer; }
+.ard-numfield__unbind:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ard-numfield__unbind:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; color: var(--ink); }
+.ard-numfield__unbind svg { width: 12px; height: 12px; }
+/* Отключено */
+.ard-numfield:has(.ard-numfield__input:disabled), .ard-numfield[aria-disabled="true"] { opacity: var(--ard-disabled); }
+.ard-numfield:has(.ard-numfield__input:disabled) .ard-numfield__handle, .ard-numfield[aria-disabled="true"] .ard-numfield__handle { cursor: default; }
+/* Протягивание: курсор на всей странице, выделение текста выключено */
+html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !important; user-select: none !important; -webkit-user-select: none !important; }
+/* Ряд полей в панели свойств */
+.ard-numfield-row { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 6px; }
+
+/* ======================= Выбор цвета .ard-color-picker ======================= */
+/* Поле насыщенности и яркости, оттенок, прозрачность, ввод HEX / RGB / HSL, пипетка (EyeDropper), образцы токенов. Строит createColorPicker(). */
+.ard-color-picker { --ard-r-here: var(--ard-r-row); --ard-pad-here: 8px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  --ard-cp-check: repeating-conic-gradient(color-mix(in srgb, var(--ink) 14%, var(--card)) 0 25%, var(--card) 0 50%) 0 0 / 8px 8px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: var(--ard-color-picker-w, 240px); max-width: 100%; padding: var(--ard-pad-here); border-radius: var(--ard-r-here);
+  background: var(--card); border: 1px solid var(--ard-hairline); color: var(--ink); font-size: 12px; line-height: 16px; box-sizing: border-box; }
+.ard-color-picker--bare { padding: 0; border: 0; border-radius: 0; background: none; --ard-pad-here: 0px; --ard-r-in: var(--ard-r-xs); }
+.ard-color-picker__area { position: relative; aspect-ratio: 4 / 3; border-radius: var(--ard-r-in); cursor: crosshair; touch-action: none; outline: none;
+  background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(var(--h, 0) 100% 50%)); }
+.ard-color-picker__area:focus-visible { box-shadow: var(--ard-focus-ring); }
+.ard-color-picker__thumb { position: absolute; left: calc(var(--s, 1) * 100%); top: calc((1 - var(--v, 1)) * 100%); width: 14px; height: 14px; margin: -7px 0 0 -7px;
+  border: 2px solid #fff; border-radius: 50%; corner-shape: round; background: var(--c, transparent); box-shadow: 0 0 0 1px rgb(0 0 0 / .35), 0 1px 3px rgb(0 0 0 / .3); pointer-events: none; box-sizing: border-box; }
+.ard-color-picker__controls { display: flex; align-items: center; gap: 8px; }
+.ard-color-picker__tracks { display: grid; gap: 8px; flex: 1; min-width: 0; }
+.ard-color-picker__slider { position: relative; height: 12px; border-radius: var(--ard-r-full); corner-shape: round; cursor: pointer; touch-action: none; outline: none; }
+.ard-color-picker__slider:focus-visible { box-shadow: var(--ard-focus-ring); }
+.ard-color-picker__slider--hue { background: linear-gradient(to right, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00); }
+.ard-color-picker__slider--alpha { background: linear-gradient(to right, transparent, var(--c-solid, #000)), var(--ard-cp-check); }
+.ard-color-picker__knob { position: absolute; top: 50%; left: calc(6px + (100% - 12px) * var(--p, 0)); width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff;
+  border-radius: 50%; corner-shape: round; background: var(--c, transparent); box-shadow: 0 0 0 1px rgb(0 0 0 / .35), 0 1px 3px rgb(0 0 0 / .3); pointer-events: none; box-sizing: border-box; }
+.ard-color-picker__preview { flex: none; width: 28px; height: 28px; border-radius: 50%; corner-shape: round; background: linear-gradient(var(--c, transparent), var(--c, transparent)), var(--ard-cp-check);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent); }
+.ard-color-picker__pick { display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; corner-shape: round; background: none; color: var(--ink); cursor: pointer; }
+.ard-color-picker__pick:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ard-color-picker__pick:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-color-picker__inputs { display: grid; gap: 6px; }
+.ard-color-picker__format { justify-self: start; }
+.ard-color-picker__fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 68px; gap: 4px; }
+.ard-color-picker__fields--hex { grid-template-columns: minmax(0, 1fr) 68px; }
+.ard-color-picker__fields .ard-numfield__handle { min-width: 16px; padding: 0 0 0 5px; }
+.ard-color-picker__hex { flex: 1; min-width: 0; width: 100%; height: 100%; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; text-transform: uppercase;
+  font-family: var(--ard-mono, "JetBrains Mono", ui-monospace, monospace); font-size: 11px; outline: none; }
+.ard-color-picker__tokens { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 8px; border-top: 1px solid var(--ard-hairline); }
+.ard-color-picker__token { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; corner-shape: round; background: linear-gradient(var(--swatch), var(--swatch)), var(--ard-cp-check); cursor: pointer;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
+.ard-color-picker__token:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent), 0 0 0 2px var(--ard-hairline); }
+.ard-color-picker__token[aria-pressed="true"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent), 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
+.ard-color-picker__token:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-color-picker__token-label { grid-column: 1 / -1; color: var(--ard-editor-label); font-size: 11px; }
+.ard-color-picker[aria-disabled="true"] { opacity: var(--ard-disabled); pointer-events: none; }
+
+/* ======================= Редактор градиента .ard-gradient-editor ======================= */
+/* Тип, угол (.ard-numfield), полоса с точками: перетаскивание, щелчок — новая точка, Delete / Backspace — удалить. Цвет точки — встроенный выбор цвета. */
+.ard-gradient-editor { --ard-r-here: var(--ard-r-row); --ard-pad-here: 8px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  --ard-cp-check: repeating-conic-gradient(color-mix(in srgb, var(--ink) 14%, var(--card)) 0 25%, var(--card) 0 50%) 0 0 / 8px 8px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: var(--ard-gradient-editor-w, 264px); max-width: 100%; padding: var(--ard-pad-here); border-radius: var(--ard-r-here);
+  background: var(--card); border: 1px solid var(--ard-hairline); color: var(--ink); font-size: 12px; line-height: 16px; box-sizing: border-box; }
+.ard-gradient-editor__head { display: flex; align-items: center; gap: 6px; }
+.ard-gradient-editor__head .ard-numfield { width: 72px; flex: none; }
+.ard-gradient-editor__head .ard-segmented { flex: 1; min-width: 0; }
+.ard-gradient-editor__head .ard-segmented__button { flex: 1; min-width: 0; padding: 0 4px; font-size: 11px; }
+.ard-gradient-editor__bar { position: relative; height: 24px; margin: 0 7px; cursor: copy; touch-action: none; }
+.ard-gradient-editor__track { position: absolute; inset: 4px 0; border-radius: var(--ard-r-xs); background: var(--g, none), var(--ard-cp-check);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent); }
+.ard-gradient-editor__stop { position: absolute; top: 50%; left: calc(var(--pos, 0) * 100%); width: 14px; height: 22px; margin: -11px 0 0 -7px; padding: 0; border: 2px solid var(--card);
+  border-radius: var(--ard-r-xs); background: linear-gradient(var(--swatch), var(--swatch)), var(--ard-cp-check); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent), 0 1px 3px rgb(0 0 0 / .25);
+  cursor: grab; touch-action: none; box-sizing: border-box; }
+.ard-gradient-editor__stop[aria-current="true"] { box-shadow: 0 0 0 2px var(--ink), 0 1px 3px rgb(0 0 0 / .25); z-index: 1; }
+.ard-gradient-editor__stop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; z-index: 2; }
+.ard-gradient-editor__stop:active { cursor: grabbing; }
+.ard-gradient-editor__stoprow { display: flex; align-items: center; gap: 6px; }
+.ard-gradient-editor__stoprow .ard-numfield { width: 84px; flex: none; }
+.ard-gradient-editor__stoplabel { flex: 1; min-width: 0; color: var(--ard-editor-label); font-size: 11px; }
+.ard-gradient-editor__remove { display: grid; place-items: center; flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--ard-r-xs); background: none; color: var(--ink); cursor: pointer; }
+.ard-gradient-editor__remove:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ard-gradient-editor__remove:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.ard-gradient-editor__remove:disabled { opacity: var(--ard-disabled); cursor: default; }
+.ard-gradient-editor__preview { flex: none; width: 26px; height: 26px; border-radius: var(--ard-r-xs); background: var(--gf, none), var(--ard-cp-check); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent); }
+.ard-gradient-editor .ard-color-picker { width: 100%; }
+
+/* ======================= Панель инструментов холста .ard-toolbar ======================= */
+/* role="toolbar", roving tabindex стрелками. Группа: инструмент + стрелка раскрытия + меню; выбранный из меню встаёт на место группы. */
+.ard-toolbar { --ard-r-here: var(--ard-r-row); --ard-pad-here: 4px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  position: relative; display: inline-flex; align-items: center; gap: 2px; padding: var(--ard-pad-here); border-radius: var(--ard-r-here);
+  background: var(--card); border: 1px solid var(--ard-hairline); box-shadow: 0 4px 16px rgb(0 0 0 / .08); color: var(--ink); }
+.ard-toolbar[aria-orientation="vertical"] { flex-direction: column; }
+.ard-toolbar__tool, .ard-toolbar__more { display: grid; place-items: center; flex: none; height: 32px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer;
+  transition: background var(--ard-dur-short) var(--ard-ease-standard); }
+.ard-toolbar__tool { width: 32px; border-radius: var(--ard-r-in); }
+.ard-toolbar__tool svg { width: 18px; height: 18px; }
+.ard-toolbar__tool:hover, .ard-toolbar__more:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ard-toolbar__tool[aria-pressed="true"] { background: var(--ctl); color: var(--ctl-fg); }
+.ard-toolbar__tool:focus-visible, .ard-toolbar__more:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.ard-toolbar__tool:disabled { opacity: var(--ard-disabled); cursor: default; }
+.ard-toolbar__group { position: relative; display: inline-flex; align-items: center; }
+.ard-toolbar__more { width: 14px; border-radius: var(--ard-r-xs); color: var(--muted); }
+.ard-toolbar__more svg { width: 12px; height: 12px; transition: transform var(--ard-dur-short) var(--ard-ease-standard); }
+.ard-toolbar__more[aria-expanded="true"] { color: var(--ink); }
+.ard-toolbar__more[aria-expanded="true"] svg { transform: rotate(180deg); }
+.ard-toolbar__sep { flex: none; align-self: stretch; width: 1px; margin: 4px 4px; background: var(--ard-hairline); }
+.ard-toolbar[aria-orientation="vertical"] .ard-toolbar__sep { width: auto; height: 1px; margin: 4px; }
+/* Меню группы открывается вверх (панель внизу холста); data-menu="down" — вниз */
+.ard-toolbar__menu { position: absolute; z-index: 20; left: 0; bottom: calc(100% + 10px); min-width: 196px; }
+.ard-toolbar[data-menu="down"] .ard-toolbar__menu { bottom: auto; top: calc(100% + 10px); }
+.ard-toolbar__menu .ard-menu__kbd { margin-left: auto; padding-left: 16px; color: var(--ard-editor-label); font-size: 11px; }
+.ard-toolbar__menu .ard-menu__item:not([aria-checked="true"]) .ard-menu__check { visibility: hidden; }
+
+/* ======================= Дерево слоёв: .ard-tree--layers ======================= */
+/* Расширение .ard-tree: переключатели «скрыть» и «заблокировать» в строке (видны при наведении, фокусе и когда включены),
+   переименование на месте, перетаскивание (.ard-drop-line, AtomicRD.dragGhost), виртуализация — virtualTree() рисует только видимые строки. */
+.ard-tree--layers { --ard-r-here: var(--ard-r-row); --ard-pad-here: 4px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  --ard-tree-row-h: 28px; --ard-tree-indent: 12px; position: relative; max-width: none; font-size: 12px; line-height: 16px; }
+.ard-tree--layers .ard-tree__row { position: relative; min-height: 0; height: var(--ard-tree-row-h); padding: 0 4px 0 calc(4px + var(--level, 0) * var(--ard-tree-indent)); gap: 4px; font-size: 12px; }
+.ard-tree--layers .ard-tree__toggle, .ard-tree--layers .ard-tree__spacer { width: 16px; height: 16px; }
+.ard-tree--layers .ard-tree__toggle svg { width: 12px; height: 12px; }
+.ard-tree--layers .ard-tree__icon { display: grid; place-items: center; width: 16px !important; height: 16px !important; }
+.ard-tree--layers .ard-tree__icon svg { width: 14px; height: 14px; }
+.ard-tree--layers .ard-tree__group { margin-left: 0; padding-left: 0; border-left: 0; }
+.ard-tree__acts { display: flex; align-items: center; gap: 0; margin-left: auto; flex: none; }
+.ard-tree__act { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--ard-r-xs); background: none; color: inherit; cursor: pointer; opacity: 0; }
+.ard-tree__act svg { width: 14px; height: 14px; }
+.ard-tree__act:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.ard-tree__act:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; opacity: 1; }
+.ard-tree__row:hover .ard-tree__act, .ard-tree__item:focus-visible > .ard-tree__row .ard-tree__act, .ard-tree__act[aria-pressed="true"] { opacity: 1; }
+/* Скрытый слой — приглушённый цвет (--muted проходит AA), не прозрачность */
+.ard-tree__item[data-hidden] > .ard-tree__row { color: var(--ard-editor-label); }
+.ard-tree__item[aria-selected="true"][data-hidden] > .ard-tree__row { color: var(--ctl-fg); }
+.ard-tree__item[data-hidden] > .ard-tree__row .ard-tree__label { text-decoration: none; font-style: italic; }
+.ard-tree__item[data-locked] > .ard-tree__row { cursor: default; }
+/* Переименование на месте */
+.ard-tree__rename { flex: 1; min-width: 0; height: 20px; margin: 0 -2px; padding: 0 2px; border: 1px solid var(--ink); border-radius: var(--ard-r-xs); background: var(--card); color: var(--ink);
+  font: inherit; outline: 2px solid var(--accent); outline-offset: 0; }
+/* Перетаскивание: строка-цель «внутрь» и линия вставки */
+.ard-tree__item.is-drop-inside > .ard-tree__row { box-shadow: inset 0 0 0 2px var(--plus); }
+.ard-tree__item.is-dragging > .ard-tree__row { opacity: .5; }
+.ard-tree--layers > .ard-drop-line[hidden] { display: none; }
+/* Виртуализация: прокрутка во всю высоту, строки — окно поверх распорки */
+.ard-tree--virtual { padding: var(--ard-pad-here); }
+.ard-tree--virtual .ard-tree__viewport { position: relative; height: var(--ard-layers-h, 320px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.ard-tree--virtual .ard-tree__spacer-y { width: 1px; }
+.ard-tree--virtual .ard-tree__rows { position: absolute; top: 0; left: 0; right: 0; }
+.ard-tree--virtual .ard-tree__item:focus-visible > .ard-tree__row { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* ======================= Секция свойств .ard-prop-section ======================= */
+/* Плотная секция правой панели: заголовок с раскрытием, кнопки действий справа, свёрнутое состояние. Секции разделены линией. */
+.ard-inspector { --ard-r-here: var(--ard-r-row); display: grid; width: var(--ard-inspector-w, 248px); max-width: 100%; border-radius: var(--ard-r-here); background: var(--card);
+  border: 1px solid var(--ard-hairline); color: var(--ink); overflow: hidden; }
+.ard-prop-section { display: grid; font-size: 12px; line-height: 16px; }
+.ard-prop-section + .ard-prop-section { border-top: 1px solid var(--ard-hairline); }
+.ard-prop-section__head { display: flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 8px; }
+.ard-prop-section__toggle { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; height: 28px; padding: 0 4px; border: 0; border-radius: var(--ard-r-xs); background: none;
+  color: var(--ink); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.ard-prop-section__toggle svg { width: 12px; height: 12px; color: var(--muted); transition: transform var(--ard-dur-short) var(--ard-ease-standard); }
+.ard-prop-section__toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.ard-prop-section__toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ard-prop-section__title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.ard-prop-section__title--static { padding: 0 4px 0 8px; font-weight: 700; }
+.ard-prop-section__actions { display: flex; align-items: center; gap: 0; flex: none; }
+.ard-prop-section__action { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--ard-r-xs); background: none; color: var(--ink); cursor: pointer; }
+.ard-prop-section__action:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ard-prop-section__action:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ard-prop-section__action[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.ard-prop-section__action:disabled { opacity: var(--ard-disabled); cursor: default; }
+.ard-prop-section__body { display: grid; gap: 6px; padding: 0 12px 12px; }
+.ard-prop-section__body[hidden] { display: none; }
+.ard-prop-section.is-collapsed .ard-prop-section__title { color: var(--ard-editor-label); }
+.ard-prop-section__label { color: var(--ard-editor-label); font-size: 11px; }
+.ard-prop-section__row { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: 6px; align-items: center; }
+.ard-prop-section[aria-disabled="true"] .ard-prop-section__body { opacity: var(--ard-disabled); pointer-events: none; }
+/* Строка заливки: образец, значение, прозрачность, действие */
+.ard-prop-fill { display: flex; align-items: center; gap: 6px; height: 26px; }
+.ard-prop-fill__swatch { flex: none; width: 18px; height: 18px; padding: 0; border: 0; border-radius: var(--ard-r-xs); background: linear-gradient(var(--swatch), var(--swatch)),
+  repeating-conic-gradient(color-mix(in srgb, var(--ink) 14%, var(--card)) 0 25%, var(--card) 0 50%) 0 0 / 6px 6px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); cursor: pointer; }
+.ard-prop-fill__swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ard-prop-fill .ard-numfield { flex: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ard-toolbar__tool, .ard-toolbar__more, .ard-toolbar__more svg, .ard-prop-section__toggle svg { transition: none; }
+}

@@ -84,5 +84,12 @@ test("виджеты", () => {
 });
 test("ручной режим: обёртки модуля без автозапуска", async () => {
   const m = await import("../src/index.js");
-  for (const n of ["loadAtomicRD", "toast", "toastPromise", "showToast", "hideToast", "lockScroll", "unlockScroll", "setTheme"]) assert.equal(typeof m[n], "function", n);
+  for (const n of ["loadAtomicRD", "setCore", "toast", "toastPromise", "showToast", "hideToast", "lockScroll", "unlockScroll", "setTheme"]) assert.equal(typeof m[n], "function", n);
+});
+test("выпадающий список: <select> в .field, кнопку ставит система", async () => {
+  const { Select } = await import("../src/index.js");
+  assert.equal(r(h(Select, { label: "Сортировка", value: "d", options: [["n", "По названию"], ["d", "По дате"], ["x", "Скрыто", true]], onChange: () => {} })),
+    '<div class="field"><select aria-label="Сортировка"><option value="n">По названию</option><option value="d" selected="">По дате</option><option value="x" disabled="">Скрыто</option></select></div>');
+  assert.equal(r(h(Select, { field: false, className: "x", name: "s", defaultValue: 2, options: [[1, "Один"], [2, "Два"]] })),
+    '<select name="s" class="x"><option value="1">Один</option><option value="2" selected="">Два</option></select>');
 });

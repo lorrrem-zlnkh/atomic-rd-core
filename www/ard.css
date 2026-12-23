@@ -171,6 +171,9 @@ html[data-ard-dragging="none"], html[data-ard-dragging="none"] * { cursor: no-dr
   -webkit-mask-image: linear-gradient(transparent 0, rgb(0 0 0 / .5) calc(var(--ft) * .45), #000 var(--ft), #000 calc(100% - var(--fb)), rgb(0 0 0 / .5) calc(100% - var(--fb) * .45), transparent 100%);
   mask-image: linear-gradient(transparent 0, rgb(0 0 0 / .5) calc(var(--ft) * .45), #000 var(--ft), #000 calc(100% - var(--fb)), rgb(0 0 0 / .5) calc(100% - var(--fb) * .45), transparent 100%);
 }
+/* Гаснет только один край: --top — колонка под шапкой, --bottom — список под стеклянным полем поиска (спека Fima Space 23.12) */
+.ard-fade-y--top { --fb: 0px !important; }
+.ard-fade-y--bottom { --ft: 0px !important; }
 /* Обычные кнопки не получают маску. Фейд контента находится под панелью действий. */
 :is(button, .btn, .icon-btn, [role="button"]):not(.is-x-fade-items > *),
 :is(.btn, .icon-btn) .ard-fade-text { -webkit-mask-image: none !important; mask-image: none !important; }
@@ -183,7 +186,8 @@ html[data-ard-dragging="none"], html[data-ard-dragging="none"] * { cursor: no-dr
 /* Сплошной край окна: нижние действия — отдельной строкой под содержимым, оно прокручивается над ней и не растворяется.
    data-sheet-edge="solid" — на самом окне или на любом предке, хоть на <html>: тогда так выглядят все окна продукта. Без атрибута — прежний край. */
 :is([data-sheet-edge="solid"].sheet, [data-sheet-edge="solid"] .sheet) > :is(.sheet-bar, .detail-bar) { position: static; order: 1; flex: none; padding: 16px 0 0; pointer-events: auto; }
-:is([data-sheet-edge="solid"].sheet, [data-sheet-edge="solid"] .sheet) > .sheet-body { --fb: 0px !important; padding-bottom: 4px; }
+:is([data-sheet-edge="solid"].sheet, [data-sheet-edge="solid"] .sheet):not([data-sheet-fade], [data-sheet-fade] .sheet) > .sheet-body { --fb: 0px !important; padding-bottom: 4px; }
+:is([data-sheet-edge="solid"].sheet, [data-sheet-edge="solid"] .sheet):is([data-sheet-fade], [data-sheet-fade] .sheet) > .sheet-body { padding-bottom: 4px; }
 :is([data-sheet-edge="solid"].ard-sidesheet, [data-sheet-edge="solid"] .ard-sidesheet) > .ard-sidesheet__body { padding-bottom: 20px; -webkit-mask-image: linear-gradient(transparent, #000 24px); mask-image: linear-gradient(transparent, #000 24px); }
 /* Край с размытием — компонент .ard-edge-fade (--top / --bottom; старые имена .ard-fade-top / .ard-fade-bottom).
    Под закреплённой шапкой и над нижней панелью: содержимое растворяется, размытие нарастает к краю.

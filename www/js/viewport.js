@@ -55,15 +55,19 @@ export function keepScrollPlace({ root = "main", top = () => 0 } = {}) {
 /* ---------- прокрутка под окном стоит на месте ---------- */
 // На iPhone overflow: hidden у body не держит прокрутку — body фиксируется со сдвигом на текущую прокрутку.
 // Обычная (не плавающая) полоса прокрутки на компьютере при этом исчезает, и фон прыгал вширь: место под неё остаётся
-let lockedY = null;
+// Счётчик (спека Fima Space 23.12.2026): окно поверх окна — второй lockScroll, закрытие верхнего не снимает блокировку под нижним.
+// Каждому lockScroll — свой unlockScroll; unlockScroll(true) снимает сразу все (сброс при уходе со страницы).
+let lockedY = null, lockDepth = 0;
 export function lockScroll() {
-  if (lockedY !== null) return;
+  if (lockDepth++ > 0) return;
   lockedY = window.scrollY;
   const gap = Math.max(0, innerWidth - document.documentElement.clientWidth);
   Object.assign(document.body.style, { position: "fixed", top: `-${lockedY}px`, left: "0", right: `${gap}px`, width: "auto", overflow: "hidden" });
 }
-export function unlockScroll() {
-  if (lockedY === null) return;
+export function unlockScroll(all = false) {
+  if (lockedY === null) { lockDepth = 0; return; }
+  lockDepth = all ? 0 : Math.max(0, lockDepth - 1);
+  if (lockDepth > 0) return;
   Object.assign(document.body.style, { position: "", top: "", left: "", right: "", width: "", overflow: "" });
   window.scrollTo(0, lockedY);
   lockedY = null;

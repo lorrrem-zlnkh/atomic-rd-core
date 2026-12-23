@@ -9,15 +9,18 @@ const CDN = "https://ard.lorrrem.ru/dist/atomic-rd-core.mjs";
 let mod = null, modSrc = "";
 
 /** Модуль системы (один на страницу). src — свой адрес, например закреплённая версия dist/vГГ.С.Н.И/atomic-rd-core.mjs. */
+/** Своё ядро вместо CDN — офлайн и сборка продукта: import * as core from "atomic-rd-core/core"; setCore(core). */
+export function setCore(m) { mod = Promise.resolve(m); modSrc = "own"; }
 export function loadAtomicRD(src = CDN) {
+  if (modSrc === "own") return mod; // ядро передал продукт — сеть не нужна
   if (!mod || modSrc !== src) { modSrc = src; mod = import(/* @vite-ignore */ src); }
   return mod;
 }
-const call = (name) => (...args) => loadAtomicRD(modSrc || CDN).then(m => m[name](...args));
+const call = (name) => (...args) => loadAtomicRD(modSrc === "own" ? undefined : modSrc || CDN).then(m => m[name](...args));
 /** Стопка тостов .ard-toaster: toast({ type, title, text, action: { label, onClick }, duration, persistent }) → { update, close }. */
 export const toast = call("toast");
 /** Тост загрузки, который сменится итогом: toastPromise(promise, { loading, success, error }). */
-export const toastPromise = (promise, opts) => loadAtomicRD(modSrc || CDN).then(m => m.toast.promise(promise, opts));
+export const toastPromise = (promise, opts) => loadAtomicRD(modSrc === "own" ? undefined : modSrc || CDN).then(m => m.toast.promise(promise, opts));
 export const showToast = call("showToast");
 export const hideToast = call("hideToast");
 export const lockScroll = call("lockScroll");
@@ -38,7 +41,7 @@ export const Icon = defineComponent({
   setup(p) {
     const el = ref(null);
     // Детей у обёртки Vue не ведёт: внутренний span ставим сами, fillIcons меняет его на SVG — сверке спорить не с чем
-    const draw = () => { if (!el.value) return; el.value.innerHTML = `<span data-icon="${p.name.replace(/[^a-z0-9-]/g, "")}"></span>`; loadAtomicRD(modSrc || CDN).then(m => m.fillIcons?.(el.value)).catch(() => {}); };
+    const draw = () => { if (!el.value) return; el.value.innerHTML = `<span data-icon="${p.name.replace(/[^a-z0-9-]/g, "")}"></span>`; loadAtomicRD(modSrc === "own" ? undefined : modSrc || CDN).then(m => m.fillIcons?.(el.value)).catch(() => {}); };
     onMounted(draw); watch(() => p.name, draw);
     return () => h("span", { ref: el, class: "ard-icon-slot", style: "display:contents", "aria-hidden": "true" });
   },
@@ -49,8 +52,8 @@ export const Toaster = defineComponent({
   name: "ArdToaster", props: { label: { type: String, default: "Уведомления" } },
   setup(p, { expose }) {
     const el = ref(null);
-    onMounted(() => loadAtomicRD(modSrc || CDN).then(m => m.startToasters?.(el.value?.parentElement || document)));
-    const push = (opts) => loadAtomicRD(modSrc || CDN).then(m => m.toast({ ...opts, host: el.value }));
+    onMounted(() => loadAtomicRD(modSrc === "own" ? undefined : modSrc || CDN).then(m => m.startToasters?.(el.value?.parentElement || document)));
+    const push = (opts) => loadAtomicRD(modSrc === "own" ? undefined : modSrc || CDN).then(m => m.toast({ ...opts, host: el.value }));
     expose({ toast: push });
     // Содержимое списка ведёт toast() системы — Vue детей не рисует, поэтому сверка не спорит с ним
     return () => h("ol", { ref: el, class: "ard-toaster", "aria-label": p.label });
@@ -115,7 +118,8 @@ export const ConfirmDialog = defineComponent({
     const confirm = () => { emit("confirm"); emit("update:open", false); };
     const onKey = (e) => { if (p.open && e.key === "Escape") cancel(); };
     onMounted(() => document.addEventListener("keydown", onKey));
-    onBeforeUnmount(() => document.removeEventListener("keydown", onKey));
+    onBeforeUnmount(() => { document.removeEventListener("keydown", onKey); if (p.open) call("unlockScroll")().catch(() => {}); }); // счётчик блокировки: ушли открытыми — свой unlock
+    onMounted(() => { if (p.open) call("lockScroll")().catch(() => {}); });
     watch(() => p.open, (o) => { call(o ? "lockScroll" : "unlockScroll")().catch(() => {}); if (o) nextTick(() => box.value?.querySelector(".btn:last-child")?.focus()); });
     return () => p.open ? h("div", { class: "dialog-root" }, [h("div", { class: "dialog-scrim", onClick: cancel }),
       h("div", { ref: box, class: "dialog glass", role: "alertdialog", "aria-modal": "true", "aria-label": p.title }, [
@@ -131,4 +135,46 @@ export const Button = defineComponent({
     return () => h("button", { type: p.type, class: p.variant === "text" ? "link-btn" : cx("btn", p.variant !== "primary" && p.variant, p.size === "sm" && "sm", p.block && "block") },
       [p.icon ? h(Icon, { name: p.icon }) : null, slots.default?.()]);
   },
+});
+
+/** Выпадающий список `.gsel`: настоящий `<select>` в `.field`; кнопку и меню ставит glass-select.js системы
+ *  (enhanceSelect после монтирования, releaseSelect перед снятием, syncSelect при смене значения). Кнопка встаёт сразу после
+ *  `<select>`; Vue держит только `<select>`. options: [[value, подпись, disabled?]]. v-model — modelValue. field: false — без `.field`. */
+export const Select = defineComponent({
+  name: "ArdSelect",
+  props: {
+    modelValue: { type: [String, Number, Boolean, Object], default: undefined },
+    options: { type: Array, default: () => [] },
+    disabled: Boolean,
+    label: String,
+    name: String,
+    id: String,
+    src: String,
+    field: { type: Boolean, default: true },
+  },
+  emits: ["update:modelValue", "change"],
+  setup(props, { emit, attrs }) {
+    const el = ref(null);
+    let sys = null, off = false;
+    const index = () => props.options.findIndex((o) => o[0] === props.modelValue);
+    onMounted(() => {
+      const node = el.value;
+      loadAtomicRD(props.src || (modSrc === "own" ? undefined : modSrc) || CDN).then((m) => {
+        if (off || !node?.isConnected || !m.enhanceSelect) return; // модуль догрузился после снятия
+        sys = m; m.enhanceSelect(node);
+      }).catch(() => {});
+    });
+    onBeforeUnmount(() => { off = true; if (sys && el.value) sys.releaseSelect(el.value); });
+    watch(() => [props.modelValue, props.disabled, props.options], () => nextTick(() => { if (sys && el.value) sys.syncSelect(el.value); }), { deep: true });
+    const onChange = (e) => { const o = props.options[e.target.selectedIndex]; const v = o ? o[0] : e.target.value; emit("update:modelValue", v); emit("change", v, e); };
+    return () => {
+      const i = index();
+      const { class: cls, ...rest } = attrs;   // прочие атрибуты (data-*, aria-*) — на <select>, класс — на внешний элемент
+      const p = { ...rest, ref: el, id: props.id, name: props.name, disabled: props.disabled, "aria-label": props.label, onChange };
+      if (!props.field && cls) p.class = cls;
+      const sel = h("select", p,props.options.map(([v, title, dis], k) => h("option", { key: String(v), value: String(v), disabled: dis || undefined, selected: k === i || undefined }, title)));
+      return props.field ? h("div", { class: ["field", cls] }, [sel]) : sel;
+    };
+  },
+  inheritAttrs: false,
 });

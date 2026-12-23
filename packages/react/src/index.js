@@ -10,7 +10,10 @@ const CDN = "https://ard.lorrrem.ru/dist/atomic-rd-core.mjs";
 let mod = null, modSrc = "";
 
 /** Модуль системы (один на страницу, повторный вызов ждёт ту же загрузку). src — свой адрес, например закреплённая версия. */
+/** Своё ядро вместо CDN — офлайн и сборка продукта: import * as core from "atomic-rd-core/core"; setCore(core). */
+export function setCore(m) { mod = Promise.resolve(m); modSrc = "own"; }
 export function loadAtomicRD(src = CDN) {
+  if (modSrc === "own") return mod; // ядро передал продукт — сеть не нужна
   if (!mod || modSrc !== src) { modSrc = src; mod = import(/* @vite-ignore */ src); }
   return mod;
 }
@@ -24,15 +27,15 @@ export function useAtomicRD(ref, src = CDN) {
   }, [ref, src]);
 }
 
-const call = (name) => (...args) => loadAtomicRD(modSrc || CDN).then(m => m[name](...args));
+const call = (name) => (...args) => loadAtomicRD(modSrc === "own" ? undefined : modSrc || CDN).then(m => m[name](...args));
 /** Тост системы: showToast(text, { action, persistent, loading, duration, id }). Возвращает промис тоста. */
 /** Стопка тостов .ard-toaster: toast({ type: "info" | "success" | "error" | "loading", title, text, action: { label, onClick }, duration, persistent, host }) → { update, close }. */
 export const toast = call("toast");
 /** Тост загрузки, который сменится итогом: toastPromise(promise, { loading, success, error }). */
-export const toastPromise = (promise, opts) => loadAtomicRD(modSrc || CDN).then(m => m.toast.promise(promise, opts));
+export const toastPromise = (promise, opts) => loadAtomicRD(modSrc === "own" ? undefined : modSrc || CDN).then(m => m.toast.promise(promise, opts));
 export const showToast = call("showToast");
 export const hideToast = call("hideToast");
-/** Запрет прокрутки страницы под окном (счётчик: каждому lockScroll — свой unlockScroll). */
+/** Запрет прокрутки страницы под окном — счётчик: каждому lockScroll свой unlockScroll; unlockScroll(true) снимает все. */
 export const lockScroll = call("lockScroll");
 export const unlockScroll = call("unlockScroll");
 /** Тема: "light" | "dark" | "system". */
@@ -339,4 +342,28 @@ export function AtomicRD({ children, src, className, ...rest }) {
   const ref = useRef(null);
   useAtomicRD(ref, src);
   return h("div", { ref, className, ...rest }, children);
+}
+
+/** Выпадающий список `.gsel`: настоящий `<select>` в `.field`, стеклянную кнопку и меню ставит glass-select.js системы
+ *  (enhanceSelect после монтирования, releaseSelect при снятии, syncSelect при смене значения). Кнопка встаёт сразу после
+ *  `<select>`; React держит только `<select>` и её не видит. options: [[value, подпись, disabled?]]; onChange(value, event).
+ *  field={false} — без обёртки `.field` (свой контейнер продукта). */
+export function Select({ options = [], value, defaultValue, onChange, disabled, label, name, id, className, src, field = true, ...rest }) {
+  const ref = useRef(null);
+  const [sys, setSys] = useState(null);
+  useEffect(() => {
+    let off = false, m = null;
+    const el = ref.current;
+    // Модуль мог догрузиться после размонтирования — тогда список не трогаем
+    loadAtomicRD(src || modSrc || CDN).then(mm => { if (off || !el?.isConnected || !mm.enhanceSelect) return; m = mm; mm.enhanceSelect(el); setSys(() => mm); }).catch(() => {});
+    return () => { off = true; if (m) m.releaseSelect(el); };
+  }, [src]);
+  const key = options.map(o => `${o[0]}\u0001${o[1]}\u0001${o[2] ? 1 : 0}`).join("\u0002");
+  useEffect(() => { if (sys && ref.current) sys.syncSelect(ref.current); }, [sys, value, disabled, key]);
+  const sel = h("select", {
+    ref, id, name, disabled, "aria-label": label, className: field ? undefined : className,
+    value: value === undefined ? undefined : String(value), defaultValue: defaultValue === undefined ? undefined : String(defaultValue),
+    onChange: e => { const o = options[e.target.selectedIndex]; onChange?.(o ? o[0] : e.target.value, e); }, ...rest,
+  }, options.map(([v, title, dis]) => h("option", { key: String(v), value: String(v), disabled: dis || undefined }, title)));
+  return field ? h("div", { className: cx("field", className) }, sel) : sel;
 }

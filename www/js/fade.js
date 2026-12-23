@@ -104,7 +104,8 @@ function strip(el) {
 function area(el) {
   const sheet = el.matches('.sheet-body');
   const pinned = sheet && el.parentElement?.querySelector(':scope > .sheet-bar, :scope > .detail-bar');
-  const allowed = !el.matches(BUTTON) && (!sheet || Boolean(pinned));
+  // data-sheet-fade на окне или предке — тело растворяется у края и без нижней панели, и при data-sheet-edge="solid" (спека Fima Space 23.12)
+  const allowed = !el.matches(BUTTON) && (!sheet || Boolean(pinned) || Boolean(el.closest("[data-sheet-fade]")));
   if (!areaObservers.has(el) && 'ResizeObserver' in window) {
     const observer = new ResizeObserver(() => area(el));
     observer.observe(el);

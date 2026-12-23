@@ -5,6 +5,8 @@ let open = null; // { sel, btn, menu }
 
 function label(sel) { return sel.selectedOptions[0]?.textContent || ""; }
 
+const labelClicks = new WeakMap(); // select → обработчик щелчка по <label for>, чтобы снять его в releaseSelect
+
 function enhance(sel) {
   if (done.has(sel) || sel.multiple || sel.hasAttribute("data-ard-native")) return; // data-ard-native — системный список, без стеклянной кнопки
   done.add(sel);
@@ -17,6 +19,7 @@ function enhance(sel) {
   if (name) btn.setAttribute("aria-label", name);
   btn.innerHTML = `<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
   btn.firstChild.textContent = label(sel);
+  btn.disabled = sel.disabled;
   sel.classList.add("gsel-native");
   sel.tabIndex = -1;
   sel.setAttribute("aria-hidden", "true");
@@ -27,7 +30,8 @@ function enhance(sel) {
     if (["ArrowDown", "ArrowUp"].includes(e.key) && !open) { e.preventDefault(); show(sel, btn); }
   });
   // Если label указывает на select — клик по подписи открывает меню
-  if (sel.id) document.querySelector(`label[for="${sel.id}"]`)?.addEventListener("click", e => { e.preventDefault(); btn.focus(); });
+  const lab = sel.id && document.querySelector(`label[for="${sel.id}"]`);
+  if (lab) { const f = e => { e.preventDefault(); btn.focus(); }; lab.addEventListener("click", f); labelClicks.set(sel, [lab, f]); }
 }
 
 function show(sel, btn) {
@@ -104,13 +108,11 @@ function refresh() {
   });
 }
 
-export function startGlassSelects() {
-  const scan = root => root.querySelectorAll?.("select").forEach(enhance);
-  scan(document);
-  new MutationObserver(ms => {
-    for (const m of ms) m.addedNodes.forEach(n => { if (n.nodeType === 1) { n.tagName === "SELECT" ? enhance(n) : scan(n); } });
-    if (open && !open.btn.isConnected) close();
-  }).observe(document.body, { childList: true, subtree: true });
+// Общие слушатели списков (клавиатура, щелчок мимо, размер окна, прокрутка, сверка подписи) — один раз на страницу
+let listening = false;
+function listen() {
+  if (listening) return;
+  listening = true;
   ["click", "input", "change", "keyup"].forEach(t => document.addEventListener(t, () => queueMicrotask(refresh), true));
   document.addEventListener("pointerdown", e => { if (open && !open.menu.contains(e.target) && !open.btn.contains(e.target)) close(); }, true);
   // Размер окна поменяли (поворот, клавиатура, край окна) — список остаётся открытым у своей кнопки; закрывается, только если кнопка ушла с экрана.
@@ -129,6 +131,7 @@ export function startGlassSelects() {
   window.addEventListener("scroll", e => { if (open && !open.menu.contains(e.target) && performance.now() - sized > 300) close(); }, true);
   document.addEventListener("keydown", e => {
     if (!open) return;
+    if (!open.btn.isConnected) return close();
     const n = open.sel.options.length;
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); const b = open.btn; close(); b.focus(); }
     else if (e.key === "ArrowDown") { e.preventDefault(); highlight(Math.min(n - 1, open.active + 1)); }
@@ -136,6 +139,42 @@ export function startGlassSelects() {
     else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(open.active); }
     else if (e.key === "Tab") close();
   }, true);
+}
+
+export function startGlassSelects() {
+  const scan = root => root.querySelectorAll?.("select").forEach(enhance);
+  listen();
+  scan(document);
+  new MutationObserver(ms => {
+    for (const m of ms) m.addedNodes.forEach(n => { if (n.nodeType === 1) { n.tagName === "SELECT" ? enhance(n) : scan(n); } });
+    if (open && !open.btn.isConnected) close();
+  }).observe(document.body, { childList: true, subtree: true });
+}
+
+/* ---------- Один список без обхода страницы (23.12.2026, спека Fima Space Б.13) ----------
+   Для React и Vue в ручном режиме: обёртка Select рендерит <select>, после монтирования зовёт enhanceSelect(el), при снятии — releaseSelect(el).
+   Кнопка .gsel встаёт сразу после <select> в том же родителе; фреймворк держит только <select>, кнопку не видит и не переставляет.
+   Значение поменяли из кода — syncSelect(el) обновляет подпись и disabled кнопки. */
+export function enhanceSelect(sel) {
+  if (!sel || sel.tagName !== "SELECT") return null;
+  listen();
+  enhance(sel);
+  return done.has(sel) && sel.nextElementSibling?.classList.contains("gsel") ? sel.nextElementSibling : null;
+}
+export function syncSelect(sel) {
+  const b = sel?.nextElementSibling;
+  if (!b?.classList.contains("gsel")) return;
+  if (b.firstChild.textContent !== label(sel)) b.firstChild.textContent = label(sel);
+  b.disabled = sel.disabled;
+}
+export function releaseSelect(sel) {
+  if (!sel || !done.has(sel)) return;
+  if (open?.sel === sel) close();
+  const b = sel.nextElementSibling;
+  if (b?.classList.contains("gsel")) b.remove();
+  const lc = labelClicks.get(sel); if (lc) { lc[0].removeEventListener("click", lc[1]); labelClicks.delete(sel); }
+  sel.classList.remove("gsel-native"); sel.removeAttribute("tabindex"); sel.removeAttribute("aria-hidden");
+  done.delete(sel);
 }
 
 /* ---------- Затухание длинного значения в поле-выпадающем (11.12.2026) ----------
@@ -146,7 +185,8 @@ export function startClipFade(root = document, selector = ".gsel > span, .ard-pr
   if (ardClipFade) return ardClipFade;
   const check = (el) => {
     if (!el.isConnected || el.closest(".search")) return;
-    const over = el.scrollWidth > el.clientWidth + 1, host = el.closest("button, [role='button'], .ard-prop__value") || el.parentElement;
+    // Переполнение — у самого элемента или у прямого потомка, который режется сам (overflow: hidden у частей «Проект / Доска»)
+    const over = el.scrollWidth > el.clientWidth + 1 || [...el.children].some((c) => c.scrollWidth > c.clientWidth + 1 && getComputedStyle(c).overflowX !== "visible"), host = el.closest("button, [role='button'], .ard-prop__value") || el.parentElement;
     el.toggleAttribute("data-clip", over);
     if (!host) return;
     if (over && (!host.dataset.tip || host.hasAttribute("data-clip-tip"))) { host.dataset.tip = el.textContent.trim(); host.setAttribute("data-clip-tip", ""); }

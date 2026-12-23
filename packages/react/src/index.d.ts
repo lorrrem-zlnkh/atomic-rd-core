@@ -2,8 +2,10 @@ import type { ReactNode, ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttribut
 
 export function useAtomicRD(ref: RefObject<HTMLElement>, src?: string): void;
 /** Модуль atomic-rd-core.mjs (без автозапуска). */
+/** Своё ядро вместо CDN (офлайн): setCore(await import("atomic-rd-core/core")). */
+export function setCore(core: Record<string, any>): void;
 export function loadAtomicRD(src?: string): Promise<Record<string, any>>;
-export type ArdToastOptions = { type?: "info" | "success" | "error" | "loading"; title?: string; text?: string; icon?: string; action?: { label: string; onClick?: () => void }; duration?: number; persistent?: boolean; host?: HTMLElement; onClose?: () => void };
+export type ArdToastOptions = { type?: "info" | "success" | "warning" | "error" | "loading"; progress?: { value?: number; max?: number } | null; progressLabel?: string; count?: number; limit?: number; title?: string; text?: string; icon?: string; action?: { label: string; onClick?: (toast: ArdToastHandle) => void | boolean; keepOpen?: boolean }; copy?: { label?: string; copiedLabel?: string }; attrs?: Record<string, string | boolean | null>; duration?: number; persistent?: boolean; host?: HTMLElement; onClose?: () => void };
 export type ArdToastHandle = { update(o: ArdToastOptions): ArdToastHandle; close(): void; element: HTMLLIElement };
 export function toast(o: ArdToastOptions): Promise<ArdToastHandle>;
 export function toastPromise<T>(p: Promise<T>, o: { loading?: string | ArdToastOptions; success?: string | ArdToastOptions | ((r: T) => string | ArdToastOptions); error?: string | ArdToastOptions | ((e: unknown) => string | ArdToastOptions) }): Promise<T>;
@@ -56,3 +58,5 @@ export function ErrorState(p: { title: ReactNode; note?: ReactNode; detail?: Rea
 export function Amount(p: { value: ReactNode; secondary?: ReactNode; large?: boolean; start?: boolean } & HTMLAttributes<HTMLSpanElement>): JSX.Element;
 export function Collapsible(p: { title: ReactNode; items: [ReactNode, ReactNode][]; visible?: number; moreLabel?: string; lessLabel?: string } & Omit<HTMLAttributes<HTMLDivElement>, "title">): JSX.Element;
 export function Swatches<T>(p: { options: [T, string, string][]; value: T; onChange?: (v: T) => void; legend?: ReactNode; name?: string; square?: boolean } & Omit<HTMLAttributes<HTMLFieldSetElement>, "onChange">): JSX.Element;
+/** Выпадающий список системы: <select> в .field, кнопку и меню ставит glass-select.js (enhanceSelect / syncSelect / releaseSelect). */
+export function Select<T = string>(p: { options: [T, ReactNode, boolean?][]; value?: T; defaultValue?: T; onChange?: (v: T, e: import("react").ChangeEvent<HTMLSelectElement>) => void; disabled?: boolean; label?: string; name?: string; id?: string; className?: string; src?: string; field?: boolean } & Omit<import("react").SelectHTMLAttributes<HTMLSelectElement>, "onChange" | "value" | "defaultValue">): JSX.Element;

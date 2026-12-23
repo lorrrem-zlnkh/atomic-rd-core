@@ -5,7 +5,10 @@
 // Загрузка — общими промисами: второй вызов fillIcons во время загрузки ждёт тот же файл, а не берёт неполный набор
 // (гонка 01.12.2026, HomeBuild: иконка из полного набора оставалась пустой, если её просили, пока lucide.json грузился)
 let LUCIDE = {}, uiLoading = null, fullLoading = null;
-const get = name => fetch(new URL(name, import.meta.url)).then(r => r.json()).catch(() => ({}));
+// setIconSource(адрес | набор): продукт без сети передаёт свой адрес папки с lucide*.json или готовый объект { имя: пути }
+let ICON_BASE = null, ICON_OWN = false;
+export function setIconSource(src) { if (src && typeof src === "object" && !(src instanceof URL)) { LUCIDE = { ...LUCIDE, ...src }; ICON_OWN = true; } else { ICON_BASE = src ? String(src) : null; uiLoading = fullLoading = null; } }
+const get = name => (ICON_OWN && !ICON_BASE ? Promise.resolve({}) : fetch(new URL(name, ICON_BASE ? new URL(ICON_BASE.endsWith("/") ? ICON_BASE : ICON_BASE + "/", location.href) : import.meta.url)).then(r => r.json()).catch(() => ({})));
 async function lucide(names) {
   await (uiLoading ??= get("lucide-ui.json").then(d => { LUCIDE = { ...d, ...LUCIDE }; }));
   if (names.some(n => !LUCIDE[n])) await (fullLoading ??= get("lucide.json").then(d => { LUCIDE = { ...d, ...LUCIDE }; }));
@@ -31,9 +34,10 @@ export async function fillIcons(root = document) {
 export function setTheme(v) {
   v === "system" ? delete document.documentElement.dataset.theme : (document.documentElement.dataset.theme = v);
 }
-export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); startCompare(); startToasters(); }
+// Метки ard:private-* сборка build.sh заменяет вызовами закрытой части (ИИ-чат); в открытом ядре они остаются комментариями
+export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); startCompare(); startToasters(); startEditor(); startDropZones(); startUploadPanels(); startFilterBars(); startDocTabs(); /* ard:private-init */ }
 // Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
-globalThis.AtomicRD = { toast, startToasters, startPageScrollbar, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startAdaptiveCalendars };
+globalThis.AtomicRD = { setIconSource, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startPropSections, setPropSection, virtualTree, toast, startToasters, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, enhanceSelect, syncSelect, releaseSelect, /* ard:private-exports */ };
 // Автозапуск. <html data-ard-manual> — ручной режим: модуль только экспортирует функции, продукт сам вызывает нужные
 // (React, Vue: DOM принадлежит фреймворку — fillIcons, startGlassSelects и доски его переставили бы). То же без атрибута —
 // вход atomic-rd-core.mjs: сборка вырезает строку ниже (спека Fima Space, 01.12.2026)

@@ -30,5 +30,13 @@ test("подсказка, стопка тостов, окно", async () => {
   assert.match(clean(await r(ard.ConfirmDialog, { open: true, title: "Удалить слой?", text: "Отменить нельзя" })), /role="alertdialog".*<h2>Удалить слой\?<\/h2><p>Отменить нельзя<\/p>.*class="btn ghost">Отмена<.*class="btn danger">Удалить</);
 });
 test("функции системы", () => {
-  for (const n of ["loadAtomicRD", "toast", "toastPromise", "showToast", "hideToast", "lockScroll", "unlockScroll", "setTheme", "useAtomicRD"]) assert.equal(typeof ard[n], "function", n);
+  for (const n of ["loadAtomicRD", "setCore", "toast", "toastPromise", "showToast", "hideToast", "lockScroll", "unlockScroll", "setTheme", "useAtomicRD"]) assert.equal(typeof ard[n], "function", n);
+});
+test("выпадающий список: <select> в .field, выбранный вариант по modelValue", async () => {
+  assert.equal(clean(await r(ard.Select, { label: "Сортировка", modelValue: "d", options: [["n", "По названию"], ["d", "По дате"], ["x", "Скрыто", true]] })),
+    '<div class="field"><select aria-label="Сортировка"><option value="n">По названию</option><option value="d" selected>По дате</option><option value="x" disabled>Скрыто</option></select></div>');
+});
+test("без .field: класс уходит на <select>", async () => {
+  assert.equal(clean(await r(ard.Select, { field: false, class: "x", name: "s", modelValue: 2, options: [[1, "Один"], [2, "Два"]] })),
+    '<select name="s" class="x"><option value="1">Один</option><option value="2" selected>Два</option></select>');
 });

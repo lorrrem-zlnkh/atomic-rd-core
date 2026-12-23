@@ -1,11 +1,22 @@
 /* ======================= Стопка тостов .ard-toaster ======================= */
 // Поведение стопки — в системе, а не в витрине (спека Fima 23.12.2026: тосты Fima и Fima Space одинаковые, без копий разметки).
-//   toast({ type: "info" | "success" | "error" | "loading", title, text, action: { label, onClick }, duration: 5000, persistent, host })
-//   → { update(opts), close() }.  toast.promise(promise, { loading, success, error }) — тост загрузки, который сменится итогом.
-// Стопка: <ol class="ard-toaster" aria-label="Уведомления"> в host; без host — первая на странице, иначе новая в body. Наведение и фокус
-// раскрывают стопку и придерживают закрытие; Esc на тосте закрывает его. startToasters(root) — пересчёт уже размеченных стопок.
-const ardToastIcons = { info: "bell", success: "circle-check", error: "circle-alert" };
+//   toast({ type: "info" | "success" | "warning" | "error" | "loading", title, text, action: { label, onClick }, duration: 5000, persistent,
+//           progress: { value, max } | {} (неопределённая), progressLabel: "48 из 210 МБ", count: 3 (значок «×3»), host,
+//           action: { …, keepOpen } — onClick(api); keepOpen или onClick, вернувший false, тост не закрывают;
+//           copy: { label, copiedLabel } — кнопка у крестика, кладёт в буфер title и text; attrs: { data-…: … } — свои атрибуты на <li> })
+//   → { update(opts), close(), element }.  update({ progress: null }) убирает полосу и возвращает обычный таймер.
+//   toast.promise(promise, { loading, success, error }) — тост загрузки, который сменится итогом.
+// Стопка: <ol class="ard-toaster" aria-label="Уведомления"> в host; без host — первая на странице вне .ard-frame, иначе новая в body.
+// Предел стопки — data-limit на .ard-toaster или toast({ limit }) (по умолчанию 6); липкие (persistent, загрузка, прогресс) уходят последними.
+// Наведение и фокус раскрывают стопку и придерживают закрытие; Esc на тосте закрывает его. startToasters(root) — пересчёт размеченных стопок.
+// Иконки тостов вшиты при сборке (ARD_TOAST_ICONS): без сети и без lucide.json они видны.
+const ardToastIcons = { info: "bell", success: "circle-check", warning: "triangle-alert", error: "circle-alert", copy: "copy", copied: "check" };
+const ARD_TOAST_ICONS = /* ard:toast-icons */ {};
 const ardToasterSeen = new WeakSet();
+const ardToastIcon = (name) => {
+  const svg = ARD_TOAST_ICONS[name];
+  return svg ? `<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-${name}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em">${svg}</svg>` : `<span data-icon="${name}"></span>`;
+};
 function ardToasterReindex(list) {
   const live = [...list.querySelectorAll(".ard-toaster__toast:not(.ard-toaster__toast--leaving)")];
   let y = 0;
@@ -28,11 +39,16 @@ function ardToasterWatch(list) {
 }
 export function startToasters(root = document) { root.querySelectorAll?.(".ard-toaster").forEach(ardToasterWatch); }
 function ardToasterList(host) {
-  // Без host — первая стопка страницы вне примеров .ard-frame (её ставит продукт, например <Toaster> Vue), иначе новая в body
   const h = host || document.body;
   let list = h.matches?.(".ard-toaster") ? h : host ? h.querySelector(":scope > .ard-toaster") : [...document.querySelectorAll(".ard-toaster")].find(l => !l.closest(".ard-frame"));
   if (!list) { list = document.createElement("ol"); list.className = "ard-toaster"; list.setAttribute("aria-label", (document.documentElement.lang || "ru").startsWith("en") ? "Notifications" : "Уведомления"); h.append(list); }
   return ardToasterWatch(list);
+}
+// Сверх предела уходят старые; липкие (persistent, загрузка, прогресс) — только когда обычных не осталось
+function ardToasterTrim(list, limit) {
+  const live = [...list.querySelectorAll(".ard-toaster__toast:not(.ard-toaster__toast--leaving)")];
+  let extra = live.length - limit;
+  for (const sticky of [false, true]) for (let i = live.length - 1; i >= 0 && extra > 0; i--) if (!!live[i]._ardSticky?.() === sticky) { live[i]._ardClose?.(); extra--; }
 }
 export function toast(opts = {}) {
   const list = ardToasterList(opts.host);
@@ -40,37 +56,77 @@ export function toast(opts = {}) {
   const close = document.createElement("button");
   close.type = "button"; close.className = "ard-icon-button ard-icon-button--sm ard-toaster__close";
   close.setAttribute("aria-label", (document.documentElement.lang || "ru").startsWith("en") ? "Close" : "Закрыть");
-  close.innerHTML = '<span data-icon="x"></span>';
+  close.innerHTML = ardToastIcon("x");
   let timer = 0, st = {};
+  const sticky = () => !!(st.persistent || st.type === "loading" || st.progress);
   const remove = () => {
     if (li.classList.contains("ard-toaster__toast--leaving")) return;
     clearTimeout(timer); li.classList.add("ard-toaster__toast--leaving"); ardToasterReindex(list);
     setTimeout(() => { li.remove(); ardToasterReindex(list); st.onClose?.(); }, 160);
   };
-  const arm = (ms) => { clearTimeout(timer); if (st.persistent || st.type === "loading") return; timer = setTimeout(() => (list.matches(":hover, :focus-within") ? arm(1500) : remove()), ms); };
+  const arm = (ms) => { clearTimeout(timer); if (sticky()) return; timer = setTimeout(() => (list.matches(":hover, :focus-within") ? arm(1500) : remove()), ms); };
   const render = () => {
     const type = st.type || "info";
-    li.className = `ard-toaster__toast ard-toaster__toast--${type}`;
-    li.setAttribute("role", type === "error" ? "alert" : "status");
+    li.className = `ard-toaster__toast ard-toaster__toast--${type}${st.copy ? " ard-toaster__toast--copy" : ""}`;
+    for (const [k, v] of Object.entries(st.attrs || {})) if (v === false || v == null) li.removeAttribute(k); else li.setAttribute(k, v === true ? "" : String(v));
+    li.setAttribute("role", type === "error" || type === "warning" ? "alert" : "status");
     li.replaceChildren();
     const ic = document.createElement("span"); ic.className = "ard-toaster__icon";
-    ic.innerHTML = type === "loading" ? '<span class="ard-spinner"></span>' : `<span data-icon="${st.icon || ardToastIcons[type] || "bell"}"></span>`;
+    ic.innerHTML = type === "loading" ? '<span class="ard-spinner"></span>' : ardToastIcon(st.icon || ardToastIcons[type] || "bell");
     const title = document.createElement("span"); title.className = "ard-toaster__title"; title.textContent = st.title || "";
+    if (st.count > 1) { const c = document.createElement("span"); c.className = "ard-toaster__count"; c.textContent = `×${st.count}`; c.setAttribute("aria-label", (document.documentElement.lang || "ru").startsWith("en") ? `repeated ${st.count} times` : `повторилось ${st.count} раз`); title.append(" ", c); }
     li.append(ic, title);
     if (st.text) { const t = document.createElement("span"); t.className = "ard-toaster__text"; t.textContent = st.text; li.append(t); }
+    if (st.progress) {
+      const box = document.createElement("span"); box.className = "ard-toaster__progress";
+      const known = Number.isFinite(st.progress.value) && Number.isFinite(st.progress.max) && st.progress.max > 0;
+      const bar = document.createElement("span"); bar.className = `ard-progress${known ? "" : " ard-progress--indeterminate"}`; bar.setAttribute("role", "progressbar");
+      if (st.title) bar.setAttribute("aria-label", st.title);
+      const fill = document.createElement("span"); fill.className = "ard-progress__bar";
+      if (known) { const pct = Math.max(0, Math.min(100, (st.progress.value / st.progress.max) * 100)); fill.style.width = `${pct}%`; bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", String(st.progress.max)); bar.setAttribute("aria-valuenow", String(st.progress.value)); }
+      bar.append(fill); box.append(bar);
+      if (st.progressLabel) { const l = document.createElement("span"); l.className = "ard-toaster__progress-label"; l.textContent = st.progressLabel; box.append(l); }
+      li.append(box);
+    }
     if (st.action) {
       const a = document.createElement("button"); a.type = "button"; a.className = "btn sm ghost ard-toaster__action"; a.textContent = st.action.label;
-      a.onclick = () => { st.action.onClick?.(); remove(); }; li.append(a);
+      // Действие получает тост и само решает, закрыть ли его: keepOpen или ответ false оставляют тост («Повторить» у ошибки сохранения)
+      a.onclick = () => { const r = st.action.onClick?.(api); if (!st.action.keepOpen && r !== false) remove(); }; li.append(a);
+    }
+    if (st.copy) {
+      const en = (document.documentElement.lang || "ru").startsWith("en"), label = st.copy.label || (en ? "Copy" : "Скопировать");
+      const done = st.copy.copiedLabel || (en ? "Copied!" : "Скопировано!");
+      const c = document.createElement("button"); c.type = "button"; c.className = "ard-icon-button ard-icon-button--sm ard-toaster__copy";
+      c.setAttribute("aria-label", label); c.dataset.tip = label; c.innerHTML = ardToastIcon(ardToastIcons.copy);
+      c.onclick = async () => {
+        const text = [st.title, st.text].filter(Boolean).join("\n");
+        try { await navigator.clipboard.writeText(text); } catch { const t = document.createElement("textarea"); t.value = text; t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select(); try { document.execCommand("copy"); } catch {} t.remove(); }
+        c.innerHTML = ardToastIcon(ardToastIcons.copied); c.setAttribute("aria-label", done); c.dataset.tip = done; c.dataset.copied = "";
+        clearTimeout(c._t); c._t = setTimeout(() => { if (!c.isConnected) return; c.innerHTML = ardToastIcon(ardToastIcons.copy); c.setAttribute("aria-label", label); c.dataset.tip = label; delete c.dataset.copied; }, 1600);
+        arm(st.duration ?? 5000);
+      };
+      li.append(c);
     }
     li.append(close);
-    const fill = typeof fillIcons === "function" ? fillIcons : globalThis.AtomicRD?.fillIcons;
-    fill?.(li);
+    if (li.querySelector("[data-icon]")) { const fill = typeof fillIcons === "function" ? fillIcons : globalThis.AtomicRD?.fillIcons; fill?.(li); }
     ardToasterReindex(list); arm(st.duration ?? 5000);
   };
-  close.onclick = remove; li._ardClose = remove;
-  const api = { update(next = {}) { st = { ...st, ...next }; render(); return api; }, close: remove, element: li };
+  // Полоса меняется часто (загрузка 200 МБ): при одном только новом значении двигаем её, а не пересобираем тост
+  const nudge = (next) => {
+    const keys = Object.keys(next);
+    if (!st.progress || !next.progress || !keys.every(k => k === "progress" || k === "progressLabel")) return false;
+    const bar = li.querySelector(".ard-toaster__progress .ard-progress"), fill = bar?.querySelector(".ard-progress__bar");
+    const known = Number.isFinite(next.progress.value) && Number.isFinite(next.progress.max) && next.progress.max > 0;
+    if (!bar || !known || bar.classList.contains("ard-progress--indeterminate")) return false;
+    fill.style.width = `${Math.max(0, Math.min(100, (next.progress.value / next.progress.max) * 100))}%`; bar.setAttribute("aria-valuenow", String(next.progress.value)); bar.setAttribute("aria-valuemax", String(next.progress.max));
+    const lbl = li.querySelector(".ard-toaster__progress-label");
+    if ("progressLabel" in next) { if (lbl && next.progressLabel) lbl.textContent = next.progressLabel; else return false; }
+    st = { ...st, ...next }; return true;
+  };
+  close.onclick = remove; li._ardClose = remove; li._ardSticky = sticky;
+  const api = { update(next = {}) { if (!nudge(next)) { st = { ...st, ...next }; if (next.progress === null) delete st.progress; render(); } return api; }, close: remove, element: li };
   st = { ...opts }; list.prepend(li); render();
-  [...list.querySelectorAll(".ard-toaster__toast:not(.ard-toaster__toast--leaving)")].slice(6).forEach(t => t._ardClose?.());
+  ardToasterTrim(list, opts.limit ?? (parseInt(list.dataset.limit, 10) || 6));
   return api;
 }
 toast.promise = (promise, { loading, success, error, host } = {}) => {

@@ -1,4 +1,4 @@
-// Atomic RD 26.4.8.1 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
+// Atomic RD 26.5.13.0 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
 import SwiftUI
 
 /// Цвет токена для светлой и тёмной темы.
@@ -51,6 +51,15 @@ public enum ArdTokens {
   public static let catTax = ArdColorPair(light: rgba(123, 92, 224, 1), dark: rgba(165, 140, 255, 1))
   public static let catReserve = ArdColorPair(light: rgba(47, 168, 138, 1), dark: rgba(79, 195, 161, 1))
   public static let catHome = ArdColorPair(light: rgba(217, 138, 43, 1), dark: rgba(217, 138, 43, 1))
+  public static let ardToneBusy = ArdColorPair(light: rgba(29, 78, 216, 1), dark: rgba(122, 162, 255, 1))
+  public static let ardToneWait = ArdColorPair(light: rgba(163, 90, 0, 1), dark: rgba(251, 191, 36, 1))
+  public static let ardTermBg = ArdColorPair(light: rgba(20, 21, 19, 1), dark: rgba(11, 11, 10, 1))
+  public static let ardTermInk = ArdColorPair(light: rgba(233, 233, 228, 1), dark: rgba(233, 233, 228, 1))
+  public static let ardTermMuted = ArdColorPair(light: rgba(168, 168, 162, 1), dark: rgba(138, 138, 133, 1))
+  public static let ardTermLine = ArdColorPair(light: rgba(255, 255, 255, 0.1), dark: rgba(255, 255, 255, 0.1))
+  public static let ardTermPill = ArdColorPair(light: rgba(42, 43, 39, 1), dark: rgba(36, 36, 33, 1))
+  public static let ardTermPillInk = ArdColorPair(light: rgba(233, 233, 228, 1), dark: rgba(233, 233, 228, 1))
+  public static let ardTermOk = ArdColorPair(light: rgba(0, 230, 118, 1), dark: rgba(0, 230, 118, 1))
   public enum Radius { public static let xs: CGFloat = 6; public static let sm: CGFloat = 10; public static let md: CGFloat = 14; public static let lg: CGFloat = 20; public static let xl: CGFloat = 28; public static let full: CGFloat = 999; public static let surface: CGFloat = 28; public static let block: CGFloat = 20; public static let row: CGFloat = 14; public static let window: CGFloat = 26; }
   public enum Space { public static let sHalf: CGFloat = 2; public static let s1: CGFloat = 4; public static let s2: CGFloat = 8; public static let s3: CGFloat = 12; public static let s4: CGFloat = 16; public static let s6: CGFloat = 24; public static let s8: CGFloat = 32; }
   public enum Duration { public static let short: Double = 0.15; public static let medium: Double = 0.3; public static let long: Double = 0.5; }

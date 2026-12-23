@@ -992,7 +992,9 @@ export const ORB_LABELS = {
   ru: { working: "Работаю…", searching: "Ищу…", solving: "Решаю…", listening: "Слушаю…", connecting: "Подключаюсь…", weaving: "Планирую…", composing: "Пишу…", breathing: "Думаю…", shaping: "Рисую…" },
   en: { working: "Working…", searching: "Searching…", solving: "Solving…", listening: "Listening…", connecting: "Connecting…", weaving: "Weaving…", composing: "Composing…", breathing: "Thinking…", shaping: "Shaping…" },
 };
-const tuned = (n) => (+n === 20 ? 20 : 64);
+// Настроенные версии — 64 и 20; малые 14 и 16 (строка списка, аватар ИИ — спека Fima Space 23.12.2026, А.8) рисуются версией 20 в своём диаметре
+const tuned = (n) => (+n > 0 && +n <= 32 ? 20 : 64);
+const natural = (n) => (+n === 14 || +n === 16 ? +n : tuned(n));
 
 /** Кадр как список: точки { x, y, z, r, white, a } и линии — для своей отрисовки (Flutter, SVG, сервер). */
 export function orbFrame(design = "working", size = 64, seconds = 0) {
@@ -1024,7 +1026,7 @@ const wake = () => { if (!raf && !reduced() && document.visibilityState !== "hid
 if (typeof document !== "undefined") document.addEventListener("visibilitychange", wake);
 
 /**
- * Запустить индикатор на canvas. opts: design, size (64 | 20 — две настроенные версии), diameter (рисунок
+ * Запустить индикатор на canvas. opts: design, size (64 | 20 — две настроенные версии; 14 и 16 — версия 20 в малом диаметре), diameter (рисунок
  * размера size в другом диаметре), speed (множитель), paused, label. Возвращает { set(opts), destroy() }.
  */
 export function createOrb(canvas, opts = {}) {
@@ -1035,7 +1037,7 @@ export function createOrb(canvas, opts = {}) {
   const lang = () => ((canvas.closest("[lang]")?.getAttribute("lang") || document.documentElement.lang || "ru").startsWith("en") ? "en" : "ru");
   const colours = () => { ink = rgb(canvas, "--ink", "#141414"); bg = rgb(canvas, "--bg", "#ffffff"); };
   const fit = () => {
-    const d = st.diameter || tuned(st.size), dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+    const d = st.diameter || natural(st.size), dpr = Math.min(2, globalThis.devicePixelRatio || 1);
     canvas.width = Math.round(d * dpr); canvas.height = Math.round(d * dpr);
     canvas.style.setProperty("--ard-orb-d", d + "px");
     canvas.setAttribute("role", "img");

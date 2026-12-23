@@ -1,4 +1,4 @@
-// Atomic RD 26.4.8.1 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
+// Atomic RD 26.5.13.0 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
 package ru.lorrrem.ard
 
 import androidx.compose.animation.core.CubicBezierEasing
@@ -52,6 +52,15 @@ object ArdTokens {
     val catTax = ArdColorPair(Color(0xFF7B5CE0), Color(0xFFA58CFF))
     val catReserve = ArdColorPair(Color(0xFF2FA88A), Color(0xFF4FC3A1))
     val catHome = ArdColorPair(Color(0xFFD98A2B), Color(0xFFD98A2B))
+    val ardToneBusy = ArdColorPair(Color(0xFF1D4ED8), Color(0xFF7AA2FF))
+    val ardToneWait = ArdColorPair(Color(0xFFA35A00), Color(0xFFFBBF24))
+    val ardTermBg = ArdColorPair(Color(0xFF141513), Color(0xFF0B0B0A))
+    val ardTermInk = ArdColorPair(Color(0xFFE9E9E4), Color(0xFFE9E9E4))
+    val ardTermMuted = ArdColorPair(Color(0xFFA8A8A2), Color(0xFF8A8A85))
+    val ardTermLine = ArdColorPair(Color(0x1AFFFFFF), Color(0x1AFFFFFF))
+    val ardTermPill = ArdColorPair(Color(0xFF2A2B27), Color(0xFF242421))
+    val ardTermPillInk = ArdColorPair(Color(0xFFE9E9E4), Color(0xFFE9E9E4))
+    val ardTermOk = ArdColorPair(Color(0xFF00E676), Color(0xFF00E676))
     object Radius { val xs = 6.dp; val sm = 10.dp; val md = 14.dp; val lg = 20.dp; val xl = 28.dp; val full = 999.dp; val surface = 28.dp; val block = 20.dp; val row = 14.dp; val window = 26.dp }
     object Space { val sHalf = 2.dp; val s1 = 4.dp; val s2 = 8.dp; val s3 = 12.dp; val s4 = 16.dp; val s6 = 24.dp; val s8 = 32.dp }
     object Duration { const val short = 150; const val medium = 300; const val long = 500 }
