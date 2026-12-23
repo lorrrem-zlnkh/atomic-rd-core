@@ -58,6 +58,49 @@
 .ard-trash--empty { justify-items: center; gap: 6px; padding: 32px 16px; text-align: center; }
 .ard-trash--empty :is(h3, p) { margin: 0; }
 
+/* Строка «N конфликтов» в окне состояния: переход к списку конфликтов (событие ard-sync-conflicts) */
+.ard-sync-panel__conflicts { display: grid; grid-template-columns: 40px minmax(0, 1fr) 18px; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; margin: 0; padding: 12px 14px;
+  border: 0; border-radius: var(--ard-r-in, var(--ard-r-md)); background: var(--warn-bg); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ard-sync-panel__conflicts:hover { background: color-mix(in srgb, var(--warn) 18%, transparent); }
+.ard-sync-panel__conflicts:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-sync-panel__conflicts > span:first-child { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; corner-shape: round; background: var(--card); color: var(--warn); }
+.ard-sync-panel__conflicts svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ard-sync-panel__conflicts b { display: block; font-size: 14px; line-height: 20px; font-weight: 700; }
+.ard-sync-panel__conflicts small { display: block; color: var(--subtle); font-size: 13px; line-height: 18px; }
+.ard-sync-panel__conflicts > svg:last-child { width: 18px; height: 18px; color: var(--muted); }
+
+/* Конфликт синхронизации: две версии записи рядом (моя / с другого устройства: автор, устройство, время), поля с различиями
+   подсвечены (data-diff), «Оставить мою», «Взять другую», «Сохранить обе», отметка «Решено». Поведение — startSyncConflicts():
+   событие ard-sync-resolve { id, choice }, data-resolved="mine | theirs | both". Узко — версии одна под другой */
+.ard-sync-conflict { --ard-r-here: var(--ard-r-surface); --ard-pad-here: 20px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  container: ard-sync-conflict / inline-size; box-sizing: border-box; display: grid; gap: 16px; min-width: 0; padding: var(--ard-pad-here); border: 1px solid var(--line-soft); border-radius: var(--ard-r-here);
+  background: var(--card); color: var(--ink); font-size: 14px; line-height: 20px; }
+.ard-sync-conflict :is(h3, p, dl, dd) { margin: 0; }
+.ard-sync-conflict__head { display: grid; gap: 2px; }
+.ard-sync-conflict__title { font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.ard-sync-conflict__note { color: var(--subtle); font-size: 13px; line-height: 18px; text-wrap: pretty; }
+.ard-sync-conflict__sides { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+@container ard-sync-conflict (min-width: 520px) { .ard-sync-conflict__sides { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ard-sync-conflict__side { --ard-r-here: max(var(--ard-r-xs), calc(var(--ard-r-surface) - 20px)); --ard-pad-here: 12px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  display: grid; align-content: start; gap: 8px; min-width: 0; padding: var(--ard-pad-here); border-radius: var(--ard-r-here); background: var(--field); }
+.ard-sync-conflict__who { display: grid; gap: 2px; }
+.ard-sync-conflict__who b { font-size: 14px; line-height: 20px; font-weight: 700; }
+.ard-sync-conflict__who span { color: var(--subtle); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
+.ard-sync-conflict__fields { display: grid; gap: 2px; }
+.ard-sync-conflict__fields > div { display: grid; gap: 0; padding: 4px 8px; border-radius: var(--ard-r-in); }
+.ard-sync-conflict__fields dt { color: var(--subtle); font-size: 12px; line-height: 16px; }
+.ard-sync-conflict__fields dd { font-weight: 600; overflow-wrap: anywhere; white-space: pre-line; }
+/* Различие — заливка акцентом и полоса слева: цвет не единственный знак, в dd дописано «(отличается)» для чтеца */
+.ard-sync-conflict__fields > [data-diff] { background: var(--accent-band); box-shadow: inset 3px 0 0 var(--ink); }
+.ard-sync-conflict__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ard-sync-conflict__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ard-sync-conflict__done { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; }
+.ard-sync-conflict__done::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; corner-shape: round; background: var(--ok); }
+.ard-sync-conflict__done:focus-visible { outline: none; border-radius: var(--ard-r-xs); box-shadow: var(--ard-focus-ring); }
+.ard-sync-conflict:not([data-resolved]) .ard-sync-conflict__done, .ard-sync-conflict[data-resolved] .ard-sync-conflict__actions { display: none; }
+.ard-sync-conflict:is([data-resolved="mine"], [data-resolved="theirs"]) .ard-sync-conflict__side { opacity: .7; }
+.ard-sync-conflict[data-resolved="mine"] .ard-sync-conflict__side[data-side="mine"], .ard-sync-conflict[data-resolved="theirs"] .ard-sync-conflict__side[data-side="theirs"] { opacity: 1; box-shadow: inset 0 0 0 2px var(--ink); }
+
 @media (prefers-reduced-motion: reduce) { .ard-sync svg, .ard-sync-panel__icon svg { animation: none !important; } .ard-sync { transition: none; } }
 
 /* ---------- Права и планы (поведение — модуль прав Access). В режиме all ничего из этого на экране нет ---------- */

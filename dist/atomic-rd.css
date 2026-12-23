@@ -1,4 +1,4 @@
-/* Atomic RD 26.5.29.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
+/* Atomic RD 26.5.30.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT */
 /* Atomic RD — общие токены и компоненты. Продуктовые композиции: ui-kit/products/. */
 :root {
   color-scheme: light;
@@ -4286,7 +4286,9 @@ a.ard-acc-section__title:hover { color: var(--subtle); }
 .ard-acc-group__title { font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; }
 .ard-acc-group__sub { font-size: 13px; line-height: 18px; color: var(--subtle); margin-bottom: 6px; }
 .ard-acc-group__sub a { color: var(--c-tel); }
-.ard-acc-list { display: grid; }
+.ard-acc-list { display: grid; margin-block: 0; padding: 0; list-style: none; } /* <ul> вне страниц acc-* — без маркеров (Fima Code 23.12) */
+/* Строка-действие кнопкой («Записать сейчас», «Выключить синхронизацию») — без оформления кнопки браузера (Fima Code 23.12) */
+button.ard-acc-row { width: 100%; margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .ard-acc-row { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; column-gap: 14px; width: 100%; min-height: 62px; padding: 10px 8px; margin: 0; border-radius: var(--ard-r-block); text-align: left; color: inherit; }
 :is(a, button, label).ard-acc-row { cursor: pointer; }
 :is(a, button, label).ard-acc-row:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
@@ -4540,6 +4542,102 @@ html:root .ard-acc-auth [aria-invalid="true"] { --ard-field-border: var(--warn);
 /* Капсулы — круглый угол (решение владельца 22.12.2026, страница «Форма»): у этих элементов скругление не меньше половины высоты,
    сквиркл по умолчанию ломает им концы. :where — специфичность 0, продукт с меньшим радиусом вернёт сквиркл своей строкой. */
 :where(.ard-acc-msg__bubble, .ard-acc-search) { corner-shape: round; }
+
+/* ======================= Устройства и новый вход (поручение 23.12.2026: вывод логики в интерфейс продуктов) =======================
+   Не зависят от каркаса кабинета: нужны токены и .btn. Поведение — startDevices() и startLoginRequests() из atomic-rd.js (www/js/logic-ui.js).
+   .ard-devices — где выполнен вход: строки .ard-device (значок платформы, название, «Это устройство», последний вход и место —
+   ard-device__meta, состояние ключа data-key="confirmed | pending | revoked"); «Выйти» подтверждается на месте кнопки (data-confirm),
+   внизу — «Выйти на всех, кроме этого» с тем же подтверждением. События ard-device-ask, ard-device-cancel, ard-device-signout, ard-device-approve.
+   .ard-login-request — окно «Новый вход» на старом устройстве: кто, где, когда, код или эмодзи для сверки (data-mode="code | emoji | confirm":
+   confirm — подтверждение устройства без кода, только «Это я / Не я»), срок 24 ч, итог на месте кнопок. data-state="pending | allowed |
+   denied | expired" — тот же словарь, что у карточек подтверждения и уведомлений-запросов системы. */
+.ard-devices { --ard-r-here: var(--ard-r-surface); --ard-pad-here: var(--ard-s-2); --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  box-sizing: border-box; display: grid; gap: var(--ard-s-1); min-width: 0; padding: var(--ard-pad-here); border: 1px solid var(--line-soft); border-radius: var(--ard-r-here);
+  background: var(--card); color: var(--ink); font-family: var(--ard-font); font-size: 14px; line-height: 20px; }
+.ard-devices :is(h3, p, ul, dl, dd) { margin: 0; }
+.ard-devices svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ard-devices__head { display: grid; gap: 2px; padding: var(--ard-s-2) var(--ard-s-3) var(--ard-s-1); }
+.ard-devices__title { font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; }
+.ard-devices__sub { color: var(--subtle); font-size: 13px; line-height: 18px; }
+.ard-devices__list { display: grid; gap: 2px; padding: 0; list-style: none; }
+.ard-device { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; column-gap: var(--ard-s-3); min-height: 64px;
+  padding: var(--ard-s-2) var(--ard-s-3); border-radius: var(--ard-r-in); }
+.ard-devices__list > li + li > .ard-device::before, .ard-devices__list > .ard-device + .ard-device::before { content: ""; position: absolute; top: -1px; left: 64px; right: var(--ard-s-3); height: 1px; background: var(--line-soft); }
+.ard-device__icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; corner-shape: round; background: var(--field); color: var(--ink); }
+.ard-device__body { display: grid; gap: 2px; min-width: 0; }
+.ard-device__title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--ard-s-2); min-width: 0; }
+.ard-device__name { min-width: 0; font-size: 15px; line-height: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.ard-device__this { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: var(--ard-r-full); corner-shape: round; background: var(--accent-band); color: var(--ink);
+  font-size: 11px; line-height: 16px; font-weight: 700; white-space: nowrap; }
+.ard-device__meta { color: var(--muted); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
+/* Ключ: точка цвета состояния и слова — подтверждён (ok), ждёт (warn), отозван (muted). Цвет не единственный знак: слова те же в тексте */
+.ard-device__key { display: inline-flex; align-items: center; gap: 6px; color: var(--subtle); font-size: 12px; line-height: 16px; }
+.ard-device__key::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; corner-shape: round; background: var(--ok); }
+.ard-device[data-key="pending"] .ard-device__key { color: var(--ink); font-weight: 600; }
+.ard-device[data-key="pending"] .ard-device__key::before { background: var(--warn); }
+.ard-device[data-key="revoked"] .ard-device__key::before { background: var(--muted); }
+.ard-device__key:focus-visible { outline: none; border-radius: var(--ard-r-xs); box-shadow: var(--ard-focus-ring); }
+.ard-device[data-key="revoked"] :is(.ard-device__name, .ard-device__icon) { color: var(--muted); }
+.ard-device[data-key="revoked"] .ard-device__this { display: none; }
+.ard-device__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ard-s-2); }
+.ard-device[data-key="revoked"] .ard-device__actions, .ard-device[data-confirm] .ard-device__actions { display: none; }
+.ard-device:not([data-key="pending"]) [data-device-approve] { display: none; }
+/* Подтверждение — на месте кнопок: вопрос и «Выйти» / «Отмена»; в строке — второй строкой под названием */
+:is(.ard-device__confirm, .ard-devices__confirm) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ard-s-2); }
+:is(.ard-device__confirm, .ard-devices__confirm)[hidden] { display: none; }
+.ard-device__confirm { grid-column: 2 / -1; margin-top: var(--ard-s-2); }
+.ard-device__ask { flex: 1 1 100%; color: var(--ink); font-size: 13px; line-height: 18px; font-weight: 600; }
+.ard-device:not([data-confirm]) > .ard-device__confirm { display: none; }
+.ard-devices__foot { display: grid; gap: var(--ard-s-2); padding: var(--ard-s-3); border-top: 1px solid var(--line-soft); }
+.ard-devices__foot[data-confirm] > [data-devices-others], .ard-devices__foot[data-done] > [data-devices-others], .ard-devices__foot:not([data-confirm]) > .ard-devices__confirm { display: none; }
+.ard-devices__done { color: var(--muted); font-size: 13px; line-height: 18px; }
+.ard-devices__done:focus-visible { outline: none; border-radius: var(--ard-r-xs); box-shadow: var(--ard-focus-ring); }
+/* Узкая карточка (телефон 320–390): «Выйти» уходит под название */
+.ard-devices__list { container: ard-devices / inline-size; }
+@container ard-devices (max-width: 359.98px) {
+  .ard-device { grid-template-columns: 40px minmax(0, 1fr); }
+  .ard-device__actions { grid-column: 2; justify-content: flex-start; margin-top: var(--ard-s-2); }
+}
+
+.ard-login-request { --ard-r-here: var(--ard-r-surface); --ard-pad-here: 20px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  box-sizing: border-box; display: grid; gap: var(--ard-s-4); width: min(400px, 100%); min-width: 0; padding: var(--ard-pad-here); border: 1px solid var(--line-soft); border-radius: var(--ard-r-here);
+  background: var(--card); color: var(--ink); font-family: var(--ard-font); font-size: 14px; line-height: 20px; box-shadow: 0 12px 40px rgb(0 0 0 / .12); }
+.ard-login-request[hidden] { display: none; }
+.ard-login-request :is(h2, h3, p, dl, dd) { margin: 0; }
+.ard-login-request svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ard-login-request:focus-visible { outline: none; box-shadow: var(--ard-focus-ring), 0 12px 40px rgb(0 0 0 / .12); }
+.ard-login-request__head { display: grid; justify-items: center; gap: var(--ard-s-2); text-align: center; }
+.ard-login-request__icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 4px; border-radius: 50%; corner-shape: round; background: var(--warn-bg); color: var(--warn); }
+.ard-login-request__icon svg { width: 26px; height: 26px; }
+.ard-login-request__title { font-size: 20px; line-height: 26px; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }
+.ard-login-request__text { max-width: 34ch; color: var(--subtle); font-size: 14px; line-height: 20px; text-wrap: pretty; }
+.ard-login-request__facts { display: grid; }
+.ard-login-request__facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+.ard-login-request__facts > div:last-child { border-bottom: 1px solid var(--line-soft); }
+.ard-login-request__facts dt { color: var(--muted); }
+.ard-login-request__facts dd { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+/* Сверка: код крупно цифрами или четыре эмодзи — те же, что на экране нового устройства */
+.ard-login-request__check { display: grid; justify-items: center; gap: var(--ard-s-1); padding: var(--ard-s-3); border-radius: var(--ard-r-in); background: var(--field); text-align: center; }
+.ard-login-request__check-label { color: var(--subtle); font-size: 12px; line-height: 16px; }
+.ard-login-request__code { font-size: 28px; line-height: 36px; font-weight: 800; letter-spacing: .12em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ard-login-request__emoji { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ard-s-3); font-size: 32px; line-height: 40px; }
+.ard-login-request__emoji > span { display: grid; justify-items: center; gap: 2px; }
+.ard-login-request__emoji small { color: var(--subtle); font-size: 11px; line-height: 14px; }
+.ard-login-request__foot { display: grid; gap: var(--ard-s-2); }
+.ard-login-request__due { color: var(--muted); font-size: 12px; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.ard-login-request__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ard-s-2); }
+.ard-login-request__actions > .btn { width: 100%; min-width: 0; }
+.ard-login-request__answer { padding: var(--ard-s-3); border-radius: var(--ard-r-in); background: var(--field); color: var(--ink); text-align: center; font-weight: 600; }
+.ard-login-request__error { color: var(--warn); font-size: 13px; line-height: 18px; text-align: center; }
+.ard-login-request:not([data-error]) .ard-login-request__error { display: none; }
+/* Ответ — на месте кнопок и срока, итог одной строкой. Вид состояний тот же, что у карточек подтверждения: разрешено — ok, отклонено и истекло — приглушено */
+.ard-login-request:not([data-state="allowed"], [data-state="denied"], [data-state="expired"]) .ard-login-request__answer { display: none; }
+.ard-login-request:is([data-state="allowed"], [data-state="denied"], [data-state="expired"]) :is(.ard-login-request__actions, .ard-login-request__due, .ard-login-request__error) { display: none; }
+.ard-login-request[data-state="allowed"] .ard-login-request__icon { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.ard-login-request[data-state="allowed"] .ard-login-request__answer { background: color-mix(in srgb, var(--ok) 14%, var(--card)); }
+.ard-login-request:is([data-state="denied"], [data-state="expired"]) .ard-login-request__icon { background: var(--field); color: var(--muted); }
+.ard-login-request:is([data-state="denied"], [data-state="expired"]) :is(.ard-login-request__title, .ard-login-request__facts dd, .ard-login-request__code, .ard-login-request__emoji) { color: var(--muted); }
+.ard-login-request[data-state="expired"] .ard-login-request__answer { color: var(--subtle); }
 
 /* Atomic RD — CRM: воронка сделок, карточка сделки, клиенты, задачи, сводка продаж.
    Подключается после styles.css, ard.css, ard-more.css и ard-chat.css. Только токены. БЭМ: ard-crm-*.
@@ -7839,6 +7937,49 @@ html[data-app] .ard-svc-msg__body { -webkit-user-select: text; user-select: text
 .ard-trash__left--soon { color: var(--warn); font-weight: 600; }
 .ard-trash--empty { justify-items: center; gap: 6px; padding: 32px 16px; text-align: center; }
 .ard-trash--empty :is(h3, p) { margin: 0; }
+
+/* Строка «N конфликтов» в окне состояния: переход к списку конфликтов (событие ard-sync-conflicts) */
+.ard-sync-panel__conflicts { display: grid; grid-template-columns: 40px minmax(0, 1fr) 18px; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; margin: 0; padding: 12px 14px;
+  border: 0; border-radius: var(--ard-r-in, var(--ard-r-md)); background: var(--warn-bg); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ard-sync-panel__conflicts:hover { background: color-mix(in srgb, var(--warn) 18%, transparent); }
+.ard-sync-panel__conflicts:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-sync-panel__conflicts > span:first-child { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; corner-shape: round; background: var(--card); color: var(--warn); }
+.ard-sync-panel__conflicts svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ard-sync-panel__conflicts b { display: block; font-size: 14px; line-height: 20px; font-weight: 700; }
+.ard-sync-panel__conflicts small { display: block; color: var(--subtle); font-size: 13px; line-height: 18px; }
+.ard-sync-panel__conflicts > svg:last-child { width: 18px; height: 18px; color: var(--muted); }
+
+/* Конфликт синхронизации: две версии записи рядом (моя / с другого устройства: автор, устройство, время), поля с различиями
+   подсвечены (data-diff), «Оставить мою», «Взять другую», «Сохранить обе», отметка «Решено». Поведение — startSyncConflicts():
+   событие ard-sync-resolve { id, choice }, data-resolved="mine | theirs | both". Узко — версии одна под другой */
+.ard-sync-conflict { --ard-r-here: var(--ard-r-surface); --ard-pad-here: 20px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  container: ard-sync-conflict / inline-size; box-sizing: border-box; display: grid; gap: 16px; min-width: 0; padding: var(--ard-pad-here); border: 1px solid var(--line-soft); border-radius: var(--ard-r-here);
+  background: var(--card); color: var(--ink); font-size: 14px; line-height: 20px; }
+.ard-sync-conflict :is(h3, p, dl, dd) { margin: 0; }
+.ard-sync-conflict__head { display: grid; gap: 2px; }
+.ard-sync-conflict__title { font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.ard-sync-conflict__note { color: var(--subtle); font-size: 13px; line-height: 18px; text-wrap: pretty; }
+.ard-sync-conflict__sides { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+@container ard-sync-conflict (min-width: 520px) { .ard-sync-conflict__sides { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ard-sync-conflict__side { --ard-r-here: max(var(--ard-r-xs), calc(var(--ard-r-surface) - 20px)); --ard-pad-here: 12px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  display: grid; align-content: start; gap: 8px; min-width: 0; padding: var(--ard-pad-here); border-radius: var(--ard-r-here); background: var(--field); }
+.ard-sync-conflict__who { display: grid; gap: 2px; }
+.ard-sync-conflict__who b { font-size: 14px; line-height: 20px; font-weight: 700; }
+.ard-sync-conflict__who span { color: var(--subtle); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
+.ard-sync-conflict__fields { display: grid; gap: 2px; }
+.ard-sync-conflict__fields > div { display: grid; gap: 0; padding: 4px 8px; border-radius: var(--ard-r-in); }
+.ard-sync-conflict__fields dt { color: var(--subtle); font-size: 12px; line-height: 16px; }
+.ard-sync-conflict__fields dd { font-weight: 600; overflow-wrap: anywhere; white-space: pre-line; }
+/* Различие — заливка акцентом и полоса слева: цвет не единственный знак, в dd дописано «(отличается)» для чтеца */
+.ard-sync-conflict__fields > [data-diff] { background: var(--accent-band); box-shadow: inset 3px 0 0 var(--ink); }
+.ard-sync-conflict__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ard-sync-conflict__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ard-sync-conflict__done { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; }
+.ard-sync-conflict__done::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; corner-shape: round; background: var(--ok); }
+.ard-sync-conflict__done:focus-visible { outline: none; border-radius: var(--ard-r-xs); box-shadow: var(--ard-focus-ring); }
+.ard-sync-conflict:not([data-resolved]) .ard-sync-conflict__done, .ard-sync-conflict[data-resolved] .ard-sync-conflict__actions { display: none; }
+.ard-sync-conflict:is([data-resolved="mine"], [data-resolved="theirs"]) .ard-sync-conflict__side { opacity: .7; }
+.ard-sync-conflict[data-resolved="mine"] .ard-sync-conflict__side[data-side="mine"], .ard-sync-conflict[data-resolved="theirs"] .ard-sync-conflict__side[data-side="theirs"] { opacity: 1; box-shadow: inset 0 0 0 2px var(--ink); }
 
 @media (prefers-reduced-motion: reduce) { .ard-sync svg, .ard-sync-panel__icon svg { animation: none !important; } .ard-sync { transition: none; } }
 
