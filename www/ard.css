@@ -69,8 +69,12 @@
   --ard-title: 700 18px/24px var(--ard-font);
   --ard-body: 400 14px/20px var(--ard-font);
   --ard-label: 600 12px/16px var(--ard-font);
-  --ard-focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+  /* Кольцо фокуса — WCAG 1.4.11 (≥ 3:1): в светлой теме лайм к белому 1,31:1, поэтому кольцо цвета текста; в тёмной — лайм (13,4:1). Fima Code 23.12 */
+  --ard-focus-c: var(--ink);
+  --ard-focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--ard-focus-c);
 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ard-focus-c: var(--accent); } }
+:root[data-theme="dark"] { --ard-focus-c: var(--accent); }
 
 /* Форма углов: где браузер рисует сквиркл — сквиркл у всех скруглений, без смеси с кругом; где не рисует — --ard-r-plain. */
 @supports (corner-shape: squircle) { :where(*, *::before, *::after) { corner-shape: squircle; } }
@@ -743,7 +747,7 @@ html:root:root:root:root :is(.ard-input-group, .ard-combobox__control, .ard-sear
 
 /* Фокус кнопок: то же кольцо, что --ard-focus-ring (зазор 2, акцент 2), но обводкой. Кольцо тенью у .btn, .icon-btn.glass,
    выбранной вкладки, переключателя и дня диапазона перебивала их собственная тень, и с клавиатуры фокус не был виден. */
-html:root :is(.btn, .icon-btn, .ard-tabs__tab, .ard-toggle, .ard-calendar__day):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+html:root :is(.btn, .icon-btn, .ard-tabs__tab, .ard-toggle, .ard-calendar__day):focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 2px; }
 
 /* Swipe rows keep content legible while revealing the deletion surface. */
 [data-swipe-away] { touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: transform .2s cubic-bezier(.2, .8, .2, 1), opacity .2s; }

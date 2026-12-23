@@ -638,7 +638,7 @@ html:is(.glass-none, [data-glass="none"]) .ard-svc-top:has(+ .ard-svc-screen__sc
 .ard-svc-wtab:is(:hover, :focus-within) .ard-svc-wtab__close { opacity: 1; pointer-events: auto; }
 @media (hover: none) { .ard-svc-wtab__close { opacity: 1; pointer-events: auto; } }
 .ard-svc-wtab__main:focus-visible { box-shadow: none; outline: none; }
-.ard-svc-wtab:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ard-svc-wtab:has(:focus-visible) { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: -2px; }
 .ard-svc-wtab__close:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .ard-svc-wtab__close svg { width: 14px !important; height: 14px !important; }
 .ard-svc-win__toolbar { position: relative; z-index: 4; flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 10px; background: var(--card); border-bottom: 1px solid var(--line-soft); }

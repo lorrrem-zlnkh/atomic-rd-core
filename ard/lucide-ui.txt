@@ -37,3 +37,4 @@ lock-open
 map
 server
 square-menu
+arrow-up-right  # «Открыть чат» значком в узком шаге-поручении

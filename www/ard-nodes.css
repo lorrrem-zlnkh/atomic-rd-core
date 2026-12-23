@@ -75,7 +75,7 @@
 .ard-node__menu { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--ard-r-xs);
   background: none; color: var(--ard-node-label); cursor: pointer; }
 .ard-node__menu:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
-.ard-node__menu:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ard-node__menu:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: -2px; }
 /* Состояние в шапке: значок + подпись (не только цвет) */
 .ard-node__state { display: none; align-items: center; gap: 4px; flex: none; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ard-node__state svg { width: 12px; height: 12px; }
@@ -111,7 +111,7 @@
 .ard-node__prompt { margin: 0; padding: 6px 8px; min-height: 48px; border-radius: var(--ard-r-in); background: var(--field); color: var(--ink);
   font-size: 12px; line-height: 16px; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ard-node-lines, 4); overflow: hidden; }
 textarea.ard-node__prompt { display: block; width: 100%; min-height: 64px; border: 0; resize: vertical; font: inherit; user-select: text; -webkit-user-select: text; }
-textarea.ard-node__prompt:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+textarea.ard-node__prompt:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 0; }
 .ard-node__error { margin: 0; padding: 6px 8px; border-radius: var(--ard-r-in); background: var(--warn-bg); color: var(--ink); font-size: 11px; line-height: 14px; }
 .ard-node__params { display: flex; flex-wrap: wrap; gap: 4px; }
 .ard-node__param { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: var(--ard-r-full); corner-shape: round;

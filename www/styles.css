@@ -116,7 +116,7 @@ body {
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; text-decoration: none; }
 a { color: inherit; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--ard-r-sm); }
+:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 2px; border-radius: var(--ard-r-sm); }
 [hidden] { display: none !important; }
 h1, h2, h3 { margin: 0; text-wrap: balance; }
 p { margin: 0; }
@@ -593,7 +593,7 @@ input[type="checkbox"]::after {
 }
 input[type="checkbox"]:checked { background: var(--ink); border-color: var(--ink); }
 input[type="checkbox"]:checked::after { transform: scale(1); }
-input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="checkbox"]:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 2px; }
 
 /* Рамки плашек контрастнее */
 .chip { border-color: color-mix(in srgb, var(--ink) 30%, transparent); color: var(--ink); }
@@ -767,7 +767,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline
 .kpi[role="button"] { cursor: pointer; transition: transform .1s, background .15s; }
 .kpi[role="button"]:hover { background: color-mix(in srgb, var(--glass-card) 70%, var(--accent-band)); }
 .kpi[role="button"]:active { transform: scale(.98); }
-.kpi[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.kpi[role="button"]:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 2px; }
 
 /* Статистика: при переключении «в месяц / за год» ничего не сдвигается по горизонтали */
 
@@ -1023,7 +1023,7 @@ body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { transl
 button.leg { width: calc(100% + 16px); margin: -6px -8px; padding: 6px 8px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background .15s, transform .1s; }
 button.leg:hover { background: color-mix(in srgb, var(--glass-card) 70%, var(--accent-band)); }
 button.leg:active { transform: scale(.985); }
-button.leg:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+button.leg:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 0; }
 
 html.kb-open .spot-bar { padding-bottom: 10px; }
 .shot-file svg { stroke-linecap: round; stroke-linejoin: round; }

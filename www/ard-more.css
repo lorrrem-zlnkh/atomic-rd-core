@@ -481,7 +481,7 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
 .ard-calendar--outline .ard-calendar__day[aria-selected="true"] { background: none; color: var(--ink); font-weight: 400; box-shadow: inset 0 0 0 2px currentColor; }
 .ard-calendar--outline .ard-calendar__day--today, .ard-calendar--outline .ard-calendar__day--today[aria-selected="true"] { font-weight: 800; }
 .ard-calendar--outline .ard-calendar__day--today:not([aria-selected="true"]) { box-shadow: none; }
-.ard-calendar--outline .ard-calendar__day:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: none; }
+.ard-calendar--outline .ard-calendar__day:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 2px; box-shadow: none; }
 .ard-calendar--outline .ard-calendar__day[aria-selected="true"]:focus-visible { box-shadow: inset 0 0 0 2px currentColor; }
 /* Широкий месяц: «сегодня» — 800, как во всех календарях с обводкой */
 .ard-adaptive-calendar--outline .ard-adaptive-calendar__day[aria-current="date"] .ard-adaptive-calendar__number { font-weight: 800; }
@@ -1348,7 +1348,7 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-kpi-slider__track::-webkit-scrollbar { display: none; }
 .ard-kpi-slider__track > * { flex: 0 0 min(78%, 260px); min-width: 0; scroll-snap-align: start; }
 @media (min-width: 720px) { .ard-kpi-slider__track > * { flex: 1 0 190px; } }
-.ard-kpi-slider__track:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 20px; }
+.ard-kpi-slider__track:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: -2px; border-radius: 20px; }
 .ard-kpi-slider__dots { display: flex; justify-content: center; gap: 6px; }
 .ard-kpi-slider__dots i { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 45%, transparent); transition: width .2s, background .2s; }
 .ard-kpi-slider__dots i.is-on { width: 18px; background: var(--accent); }
@@ -1358,7 +1358,7 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 /* Чеклист платежей: плашка открывает окно со строками-галочками; отмеченная строка — приглушённая и зачёркнутая */
 .ard-checklist-banner { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: var(--r-card); border: 1px solid var(--line-soft); background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .ard-checklist-banner:hover { border-color: var(--line); }
-.ard-checklist-banner:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ard-checklist-banner:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 2px; }
 .ard-checklist-banner__icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-band); color: var(--ink); }
 .ard-checklist-banner__icon svg, .ard-checklist-banner__chevron svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ard-checklist-banner__text { flex: 1; min-width: 0; display: grid; gap: 2px; }
@@ -1447,7 +1447,7 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
   .ard-board__item:hover > .ard-board__grip, .ard-board__grip:focus-visible, .ard-board__item.is-dragging > .ard-board__grip { opacity: 1; }
   .ard-board__grip:hover { color: var(--ink); }
   .ard-board__grip:active { cursor: grabbing; }
-  .ard-board__grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .ard-board__grip:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 2px; }
   .ard-board__reset { display: flex; justify-content: center; grid-column: 1 / -1; }
   .ard-board__item.is-dragging { opacity: .35; }
   .ard-board.is-drag-on .ard-board__col { position: relative; min-height: 120px; }
@@ -1478,7 +1478,7 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-lightbox .icon-btn { position: absolute; z-index: 2; color: #F4F4F1; background: rgb(255 255 255 / .14); border: 0; box-shadow: none; }
 .ard-lightbox .icon-btn > svg { color: #F4F4F1; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ard-lightbox .icon-btn:hover { background: rgb(255 255 255 / .24); }
-.ard-lightbox .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ard-lightbox .icon-btn:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 2px; }
 .ard-lightbox__close { top: calc(env(safe-area-inset-top, 0px) + 12px); right: 16px; }
 .ard-lightbox__prev, .ard-lightbox__next { top: 50%; transform: translateY(-50%); }
 .ard-lightbox__prev { left: 16px; } .ard-lightbox__next { right: 16px; }
@@ -1569,8 +1569,8 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-adaptive-calendar__day[aria-pressed="true"]:focus-visible { outline: none; }
 .ard-adaptive-calendar--outline .ard-adaptive-calendar__day[aria-pressed="true"] { box-shadow: inset 0 0 0 2px currentColor; }
 .ard-adaptive-calendar--outline .ard-adaptive-calendar__day[aria-pressed="true"] .ard-adaptive-calendar__number { font-weight: 400; }
-.ard-adaptive-calendar--outline .ard-adaptive-calendar__day:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: none; }
-.ard-adaptive-calendar__day:not([aria-pressed="true"]):focus-visible, .ard-adaptive-calendar__handle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ard-adaptive-calendar--outline .ard-adaptive-calendar__day:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 2px; box-shadow: none; }
+.ard-adaptive-calendar__day:not([aria-pressed="true"]):focus-visible, .ard-adaptive-calendar__handle:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: -2px; }
 /* События дня. Неделя и компактный месяц — по точке на событие цветом его аватара (--cat); полный месяц — точка и название без подложки, длинное тает к краю
    (Денис 04.12.2026, как в прежнем календаре Suyber). Сколько названий помещается, считает adaptive-calendar.js: обрезанных строк нет, остаток — «+2» */
 .ard-adaptive-calendar__dots { display: flex; justify-content: center; gap: 3px; flex: none; height: 6px; max-width: 33px; margin: 3px 0 0; overflow: hidden; }
@@ -1679,7 +1679,7 @@ html:root .ard-form-field--invalid :is(.ard-form-field__control, .ard-input-grou
 .ard-compare__tag { position: absolute; z-index: 1; top: var(--ard-s-2); left: var(--ard-s-2); padding: 3px 10px; border-radius: var(--ard-r-full); corner-shape: round; background: rgb(0 0 0 / .55); color: #fff; font-size: 12px; line-height: 16px; pointer-events: none; }
 .ard-compare__tag--after { left: auto; right: var(--ard-s-2); }
 .ard-compare__range { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
-.ard-compare:has(.ard-compare__range:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ard-compare:has(.ard-compare__range:focus-visible) { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 2px; }
 
 /* ---------- Карточки выбора: сетка с одиночным выбором (role=radiogroup; поведение — startCompare) ---------- */
 .ard-choice-cards { --ard-choice-min: 150px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--ard-choice-min), 100%), 1fr)); gap: var(--ard-s-2); }

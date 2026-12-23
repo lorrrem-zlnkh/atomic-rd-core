@@ -78,7 +78,7 @@
 .ard-numfield__token-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-family: var(--ard-mono, "JetBrains Mono", ui-monospace, monospace); font-size: 11px; }
 .ard-numfield__unbind { display: grid; place-items: center; flex: none; width: 20px; height: 100%; padding: 0; border: 0; border-radius: var(--ard-r-xs); background: none; color: var(--muted); cursor: pointer; }
 .ard-numfield__unbind:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.ard-numfield__unbind:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; color: var(--ink); }
+.ard-numfield__unbind:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 0; color: var(--ink); }
 .ard-numfield__unbind svg { width: 12px; height: 12px; }
 /* Отключено */
 .ard-numfield:has(.ard-numfield__input:disabled), .ard-numfield[aria-disabled="true"] { opacity: var(--ard-disabled); }
@@ -146,14 +146,14 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
   border-radius: var(--ard-r-xs); background: linear-gradient(var(--swatch), var(--swatch)), var(--ard-cp-check); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent), 0 1px 3px rgb(0 0 0 / .25);
   cursor: grab; touch-action: none; box-sizing: border-box; }
 .ard-gradient-editor__stop[aria-current="true"] { box-shadow: 0 0 0 2px var(--ink), 0 1px 3px rgb(0 0 0 / .25); z-index: 1; }
-.ard-gradient-editor__stop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; z-index: 2; }
+.ard-gradient-editor__stop:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 2px; z-index: 2; }
 .ard-gradient-editor__stop:active { cursor: grabbing; }
 .ard-gradient-editor__stoprow { display: flex; align-items: center; gap: 6px; }
 .ard-gradient-editor__stoprow .ard-numfield { width: 84px; flex: none; }
 .ard-gradient-editor__stoplabel { flex: 1; min-width: 0; color: var(--ard-editor-label); font-size: 11px; }
 .ard-gradient-editor__remove { display: grid; place-items: center; flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--ard-r-xs); background: none; color: var(--ink); cursor: pointer; }
 .ard-gradient-editor__remove:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.ard-gradient-editor__remove:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.ard-gradient-editor__remove:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 0; }
 .ard-gradient-editor__remove:disabled { opacity: var(--ard-disabled); cursor: default; }
 .ard-gradient-editor__preview { flex: none; width: 26px; height: 26px; border-radius: var(--ard-r-xs); background: var(--gf, none), var(--ard-cp-check); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent); }
 .ard-gradient-editor .ard-color-picker { width: 100%; }
@@ -200,7 +200,7 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
 .ard-tree__act { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--ard-r-xs); background: none; color: inherit; cursor: pointer; opacity: 0; }
 .ard-tree__act svg { width: 14px; height: 14px; }
 .ard-tree__act:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
-.ard-tree__act:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; opacity: 1; }
+.ard-tree__act:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: -2px; opacity: 1; }
 .ard-tree__row:hover .ard-tree__act, .ard-tree__item:focus-visible > .ard-tree__row .ard-tree__act, .ard-tree__act[aria-pressed="true"] { opacity: 1; }
 /* Скрытый слой — приглушённый цвет (--muted проходит AA), не прозрачность */
 .ard-tree__item[data-hidden] > .ard-tree__row { color: var(--ard-editor-label); }
@@ -232,13 +232,13 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
   color: var(--ink); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
 .ard-prop-section__toggle svg { width: 12px; height: 12px; color: var(--muted); transition: transform var(--ard-dur-short) var(--ard-ease-standard); }
 .ard-prop-section__toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
-.ard-prop-section__toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ard-prop-section__toggle:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: -2px; }
 .ard-prop-section__title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
 .ard-prop-section__title--static { padding: 0 4px 0 8px; font-weight: 700; }
 .ard-prop-section__actions { display: flex; align-items: center; gap: 0; flex: none; }
 .ard-prop-section__action { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--ard-r-xs); background: none; color: var(--ink); cursor: pointer; }
 .ard-prop-section__action:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.ard-prop-section__action:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ard-prop-section__action:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: -2px; }
 .ard-prop-section__action[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .ard-prop-section__action:disabled { opacity: var(--ard-disabled); cursor: default; }
 .ard-prop-section__body { display: grid; gap: 6px; padding: 0 12px 12px; }
@@ -251,7 +251,7 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
 .ard-prop-fill { display: flex; align-items: center; gap: 6px; height: 26px; }
 .ard-prop-fill__swatch { flex: none; width: 18px; height: 18px; padding: 0; border: 0; border-radius: var(--ard-r-xs); background: linear-gradient(var(--swatch), var(--swatch)),
   repeating-conic-gradient(color-mix(in srgb, var(--ink) 14%, var(--card)) 0 25%, var(--card) 0 50%) 0 0 / 6px 6px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); cursor: pointer; }
-.ard-prop-fill__swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ard-prop-fill__swatch:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 1px; }
 .ard-prop-fill .ard-numfield { flex: 1; }
 
 @media (prefers-reduced-motion: reduce) {
