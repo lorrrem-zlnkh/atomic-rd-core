@@ -1,4 +1,4 @@
-/* Atomic RD 26.5.19.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — в слое @layer ard */
+/* Atomic RD 26.5.20.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — в слое @layer ard */
 @property --vt-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --ard-liquid-filter { syntax: "*"; inherits: false; }
 @layer ard {
@@ -8105,5 +8105,47 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
 @media (prefers-reduced-motion: reduce) {
   .ard-toolbar__tool, .ard-toolbar__more, .ard-toolbar__more svg, .ard-prop-section__toggle svg { transition: none; }
 }
+
+/* ======================= Метки комментариев на холсте (спека Fima ARD-SHARED 23.12.2026) =======================
+   .ard-comment-pin — пузырь с аватаром автора, острый угол — в точку комментария (left/top — кончик); при наведении и фокусе
+   раскрывается началом комментария. data-active — открыта ветка, data-unread — точка «новое», data-resolved — решён,
+   data-dragging — тащат, data-draft — пишут (пустой пузырь цвета акцента). .ard-comment-cluster — метки, слипшиеся при
+   отдалении, одним кругом со счётом; раскладка — clusterPins() из atomic-rd.js. Общие для Fima, Fima Space и ИИ-коннекта. */
+.ard-comment-pins { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
+.ard-comment-pin { --ard-comment-pin: 32px; --ard-r-here: calc(var(--ard-comment-pin) / 2); --ard-pad-here: 4px;
+  position: absolute; display: flex; align-items: flex-start; width: max-content; translate: 0 -100%; padding: var(--ard-pad-here);
+  border: 0; border-radius: var(--ard-r-here) var(--ard-r-here) var(--ard-r-here) 0; background: var(--card); color: var(--ink);
+  box-shadow: 0 2px 8px rgb(0 0 0 / .14), 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
+  cursor: pointer; touch-action: none; user-select: none; text-align: start; font: inherit; pointer-events: auto;
+  transition: box-shadow var(--ard-dur-short) var(--ard-ease-standard); }
+.ard-comment-pin:hover { box-shadow: 0 4px 14px rgb(0 0 0 / .18), 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
+.ard-comment-pin:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-comment-pin[data-active] { box-shadow: 0 0 0 2px var(--ink), 0 4px 14px rgb(0 0 0 / .18); }
+.ard-comment-pin[data-dragging] { cursor: grabbing; box-shadow: 0 6px 18px rgb(0 0 0 / .22), 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
+.ard-comment-pin[data-resolved] { filter: grayscale(1); opacity: .75; }
+.ard-comment-pin[data-draft] { width: var(--ard-comment-pin); height: var(--ard-comment-pin); background: var(--accent); pointer-events: none; }
+.ard-comment-pin[data-draft] > * { display: none; }
+.ard-comment-pin__face { flex: none; width: 24px; height: 24px; font-size: 10px; }
+.ard-comment-pin__face img, img.ard-comment-pin__face { width: 24px; height: 24px; border-radius: var(--ard-r-full); corner-shape: round; object-fit: cover; }
+.ard-comment-pin__dot { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: var(--ard-r-full); corner-shape: round;
+  background: var(--accent); box-shadow: 0 0 0 2px var(--card); pointer-events: none; }
+.ard-comment-pin:not([data-unread]) .ard-comment-pin__dot { display: none; }
+/* Начало комментария раскрывается на месте: сетка 0fr → 1fr, без замера в JS */
+.ard-comment-pin__preview { display: grid; grid-template-columns: 0fr; grid-template-rows: 0fr; opacity: 0;
+  transition: grid-template-columns var(--ard-dur-short) var(--ard-ease-standard), grid-template-rows var(--ard-dur-short) var(--ard-ease-standard), opacity var(--ard-dur-short); }
+.ard-comment-pin:is(:hover, :focus-visible):not([data-active], [data-dragging]) .ard-comment-pin__preview { grid-template-columns: 1fr; grid-template-rows: 1fr; opacity: 1; }
+.ard-comment-pin__clip { min-width: 0; min-height: 0; overflow: hidden; }
+.ard-comment-pin__body { display: flex; flex-direction: column; width: max-content; max-width: 224px; padding: 2px 8px; font-size: 12px; line-height: 16px; }
+.ard-comment-pin__meta { display: flex; gap: 6px; align-items: baseline; }
+.ard-comment-pin__meta b { font-weight: 700; }
+.ard-comment-pin__meta time { color: var(--muted); }
+.ard-comment-pin__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.ard-comment-cluster { position: absolute; display: grid; place-items: center; width: 64px; height: 64px; translate: -50% -50%; padding: 0; border: 0;
+  border-radius: var(--ard-r-full); corner-shape: round; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600;
+  font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px rgb(0 0 0 / .14), 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
+  cursor: pointer; user-select: none; pointer-events: auto; }
+.ard-comment-cluster:hover { box-shadow: 0 4px 14px rgb(0 0 0 / .18), 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
+.ard-comment-cluster:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+@media (prefers-reduced-motion: reduce) { .ard-comment-pin, .ard-comment-pin__preview { transition: none; } }
 
 }

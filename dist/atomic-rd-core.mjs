@@ -1,4 +1,4 @@
-// Atomic RD 26.5.19.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.5.20.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
 export const I = {
   overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
@@ -2844,6 +2844,68 @@ toast.promise = (promise, { loading, success, error, host } = {}) => {
     e => { const v = as(error, e); t.update({ type: "error", ...(typeof v === "string" ? { title: v } : v) }); throw e; });
 };
 
+/* ======================= Метки комментариев на холсте ======================= */
+// Спека Fima (ARD-SHARED 23.12.2026): метка .ard-comment-pin и кластер .ard-comment-cluster — общие для редактора Fima,
+// досок Fima Space и ИИ-коннекта. Разметка — классами, раскладку считает clusterPins(): продукт передаёт экранные точки меток.
+//   <button class="ard-comment-pin" style="left:120px;top:80px" data-unread data-active>
+//     <span class="avatar light-text ard-comment-pin__face" style="--cat:var(--c-work)">АБ</span><span class="ard-comment-pin__dot"></span>
+//     <span class="ard-comment-pin__preview"><span class="ard-comment-pin__clip"><span class="ard-comment-pin__body">
+//       <span class="ard-comment-pin__meta"><b>Анна</b> <time>5 мин</time></span><span class="ard-comment-pin__text">Сдвинуть кнопку</span>
+//     </span></span></span>
+//   </button>
+//   <button class="ard-comment-cluster" style="left:300px;top:200px" aria-label="3 комментария">3</button>
+// left/top метки — её кончик (нижний левый угол пузыря), кластера — его центр.
+
+/** Пузырь метки и расстояние слияния, как в Figma: метки в 30 px стоят порознь, в 26 px сливаются. */
+export const COMMENT_PIN = { size: 32, gap: 28, zoomMargin: 1.25 };
+
+const ardPinCenter = (p, size) => ({ x: p.left + size / 2, y: p.top - size / 2 });
+const ardPinsCenter = (list, size) => {
+  const c = list.map((p) => ardPinCenter(p, size));
+  return { x: c.reduce((s, q) => s + q.x, 0) / c.length, y: c.reduce((s, q) => s + q.y, 0) / c.length };
+};
+
+/**
+ * Разложить метки на одиночные и кластеры. pins: [{ id, left, top, standalone? }] — left/top кончик метки на экране;
+ * standalone — нажатая, перетаскиваемая или открытая метка, она остаётся сама собой.
+ * → { pins: одиночные в исходном порядке, clusters: [{ key: "id id…", pins, left, top }] } (left/top — центр кластера).
+ */
+export function clusterPins(pins, { size = COMMENT_PIN.size, gap = COMMENT_PIN.gap } = {}) {
+  const near = (a, b) => Math.abs(a.x - b.x) < gap && Math.abs(a.y - b.y) < gap;
+  const free = pins.filter((p) => !p.standalone);
+  // Связность: метка ближе gap к любой метке группы входит в неё и склеивает группы, которые соединяет
+  let groups = [];
+  for (const p of free) {
+    const c = ardPinCenter(p, size), hit = groups.filter((g) => g.some((q) => near(ardPinCenter(q, size), c)));
+    groups = groups.filter((g) => !hit.includes(g)); groups.push([...hit.flat(), p]);
+  }
+  // Пузыри встают в центр своих меток и могут лечь друг на друга — сливаем, пока не перестанут
+  for (let merged = true; merged;) {
+    merged = false;
+    for (let i = 0; i < groups.length && !merged; i++) for (let j = i + 1; j < groups.length && !merged; j++) {
+      if (groups[i].length < 2 && groups[j].length < 2) continue;
+      if (near(ardPinsCenter(groups[i], size), ardPinsCenter(groups[j], size))) { groups[i] = [...groups[i], ...groups[j]]; groups.splice(j, 1); merged = true; }
+    }
+  }
+  const crowded = groups.filter((g) => g.length > 1), inCluster = new Set(crowded.flat());
+  return {
+    pins: pins.filter((p) => !inCluster.has(p)),
+    clusters: crowded.map((g) => { const c = ardPinsCenter(g, size); return { key: g.map((p) => p.id).join(" "), pins: g, left: c.x, top: c.y }; }),
+  };
+}
+
+/**
+ * Куда вести вид по щелчку по кластеру, как в Figma: все его метки в кадре, приближение — не больше того, при котором
+ * две ближайшие расходятся. points — точки меток на холсте ({ x, y }). → { bounds: { x, y, width, height }, maxZoom }.
+ */
+export function clusterView(points, { gap = COMMENT_PIN.gap, zoomMargin = COMMENT_PIN.zoomMargin, zoomMax = 256 } = {}) {
+  let nearest = Infinity;
+  for (let i = 0; i < points.length; i++) for (let j = i + 1; j < points.length; j++)
+    nearest = Math.min(nearest, Math.max(Math.abs(points[i].x - points[j].x), Math.abs(points[i].y - points[j].y)));
+  const xs = points.map((p) => p.x), ys = points.map((p) => p.y), x = Math.min(...xs), y = Math.min(...ys);
+  return { bounds: { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }, maxZoom: nearest > 0 ? (gap * zoomMargin) / nearest : zoomMax };
+}
+
 
 /* ---------- Atomic RD: запуск ---------- */
 // Иконки: <span data-icon="имя"></span> → SVG. Интерфейсные — сразу из I; остальные — из лёгкого набора lucide-ui.json
@@ -2883,7 +2945,7 @@ export function setTheme(v) {
 // Метки ard:private-* сборка build.sh заменяет вызовами закрытой части (ИИ-чат); в открытом ядре они остаются комментариями
 export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); startCompare(); startToasters(); startEditor(); startDropZones(); startUploadPanels(); startFilterBars(); startDocTabs(); /* ard:private-init */ }
 // Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
-globalThis.AtomicRD = { setIconSource, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startPropSections, setPropSection, virtualTree, toast, startToasters, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, enhanceSelect, syncSelect, releaseSelect, /* ard:private-exports */ };
+globalThis.AtomicRD = { setIconSource, clusterPins, clusterView, COMMENT_PIN, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startPropSections, setPropSection, virtualTree, toast, startToasters, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, enhanceSelect, syncSelect, releaseSelect, /* ard:private-exports */ };
 // Автозапуск. <html data-ard-manual> — ручной режим: модуль только экспортирует функции, продукт сам вызывает нужные
 // (React, Vue: DOM принадлежит фреймворку — fillIcons, startGlassSelects и доски его переставили бы). То же без атрибута —
 // вход atomic-rd-core.mjs: сборка вырезает строку ниже (спека Fima Space, 01.12.2026)
