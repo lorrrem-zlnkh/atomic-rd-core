@@ -1,4 +1,4 @@
-// Atomic RD 26.5.31.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.5.32.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
 export const I = {
   overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
@@ -2689,46 +2689,6 @@ export function startCompare(root = document) {
   return ardCompare = { refresh: prime, destroy() { root.removeEventListener("input", onInput); root.removeEventListener("click", onClick); root.removeEventListener("keydown", onKey); root.removeEventListener("focusin", onFocus); root.removeEventListener("pointerdown", onFocus, true); ardCompare = undefined; } };
 }
 
-/* ======================= Приложение на компьютере ======================= */
-// «Обновить» (.ard-refresh): кнопка стоит в боковой панели и в шапке окна на Mac, крутятся все сразу, второе нажатие не запускает второе обновление.
-// job() берёт данные с сервера заново и сам говорит, чем кончилось: не вышло — прежние данные остаются на экране.
-export function startRefresh(job, { root = document, minimum = 400 } = {}) {
-  let busy = false;
-  const mark = v => { busy = v; root.querySelectorAll(".ard-refresh").forEach(b => b.setAttribute("aria-busy", String(v))); };
-  const run = async () => {
-    if (busy) return false;
-    mark(true);
-    // меньше полоборота стрелок выглядит как моргание
-    try { await Promise.all([job(), new Promise(r => setTimeout(r, minimum))]); return true; } finally { mark(false); }
-  };
-  const click = e => { if (e.target.closest?.(".ard-refresh")) run().catch(err => console.error(err)); };
-  root.addEventListener("click", click);
-  // меню перерисовали, пока шло обновление, — новая кнопка тоже крутится: sync() после отрисовки
-  return { run, sync: () => mark(busy), destroy: () => root.removeEventListener("click", click) };
-}
-
-// Окно приложения для Mac: страница в WKWebView идёт под прозрачную шапку, кнопки окна лежат поверх неё. Звать только в приложении для Mac, до startPageScrollbar().
-// title и logo — шапка узкого окна; end — HTML справа, обычно «Обновить»; drag и zoom — просьбы оболочке двигать окно и развернуть его.
-// Оболочка на AppKit — ArdMacWindow в пакете Swift: место кнопок окна и полный экран.
-const ARD_MAC_ZONE = 56, ARD_MAC_BUSY = "a, button, input, select, textarea, label, summary, [role=button], [role=scrollbar], [role=slider], [role=tab], [role=switch], [role=menuitem], [contenteditable], .gsel, .seg, [data-no-drag]";
-export function startMacWindow({ title = document.title, logo = "", end = "", drag, zoom } = {}) {
-  const root = document.documentElement, old = document.querySelector("body > .ard-macbar");
-  root.classList.add("platform-mac"); root.dataset.app = "";   // надписи не выделяются: styles.css, html[data-app]
-  if (old) return old;
-  const bar = document.createElement("div"), name = document.createElement("span"), right = document.createElement("span");
-  bar.className = "ard-macbar"; name.className = "ard-macbar__title"; right.className = "ard-macbar__end";
-  if (logo) { const i = new Image(20, 20); i.src = logo; i.alt = ""; name.append(i); }
-  name.append(title); right.innerHTML = end; bar.append(name, right); document.body.append(bar);
-  // Окно двигают за пустое место верхней полосы, двойной щелчок его разворачивает. Поверх страницы открыто окно или шторка — не двигаем
-  document.addEventListener("mousedown", e => {
-    if (e.button !== 0 || e.clientY > ARD_MAC_ZONE || e.target.closest?.(ARD_MAC_BUSY) || document.querySelector(".sheet, .spot, .dialog, dialog[open], .ard-sidesheet")) return;
-    e.detail >= 2 ? zoom?.() : drag?.();
-  });
-  return bar;
-}
-/** Оболочка сообщает о полном экране: кнопок окна там нет, и место под них убирается. */
-export function setMacFullscreen(on) { document.documentElement.classList.toggle("mac-fullscreen", !!on); }
-
 /* ======================= Стопка тостов .ard-toaster ======================= */
 // Поведение стопки — в системе, а не в витрине (спека Fima 23.12.2026: тосты Fima и Fima Space одинаковые, без копий разметки).
 //   toast({ type: "info" | "success" | "warning" | "error" | "loading", title, text, action: { label, onClick }, duration: 5000, persistent,
@@ -3638,11 +3598,19 @@ export function startMontage(root = document) { startTimelines(root); startPlaye
 //   ard-device-cancel { id, all }     — подтверждение закрыли («Отмена», Esc)
 //   ard-device-signout { id, all }    — выход подтверждён (отменяемое); all — на всех, кроме этого
 //   ard-device-approve { id }         — «Подтвердить» у устройства, которое ждёт подтверждения ключа
-//   ard-login-request { id, answer }  — answer: "allow" | "deny" | "expired" (отменяемое)
+//   ard-login-request { id, answer, changed } — answer: "allow" | "deny" | "expired" (отменяемое); changed — ключ устройства изменился
+//   ard-login-ask { id }               — «Разрешить» при data-changed: второй шаг на месте кнопок («Всё равно разрешить» / «Отмена»)
+//   ard-login-cancel { id }            — второй шаг закрыли («Отмена», Esc)
+//   ard-login-wait { id, state }       — экран ожидания на новом устройстве сменил состояние: wait | ok | denied | expired | burned
+//   ard-login-wait-retry { id }        — «Отправить новый запрос» (отменяемое: preventDefault() — продукт сам рисует новый запрос)
+//   ard-login-wait-cancel { id }       — «Отменить запрос» на новом устройстве (отменяемое), дальше — состояние burned
 //   ard-sync-resolve { id, choice }   — choice: "mine" | "theirs" | "both" (отменяемое)
 //   ard-sync-conflicts { count }      — нажата строка «N конфликтов»
 // Состояния окна «Новый вход» — data-state="pending | allowed | denied | expired", тот же словарь, что у карточек подтверждения
 // и уведомлений-запросов системы: ответ встаёт на место кнопок, срок — строкой «Осталось N ч», истёкший запрос — «Срок вышел».
+// Отпечаток словами (data-mode="words", 23.12.2026): .ard-login-request__words — четыре слова, перенос только между словами, чтецу — одной
+// строкой (.ard-login-request__sr; нет — допишется сам). data-changed — ключ того же устройства изменился: красная строка
+// .ard-login-request__changed и второй шаг перед «Разрешить». Обратная сторона — экран ожидания .ard-login-wait на новом устройстве.
 
 const lgxOwned = (el) => !!el?.closest?.("[data-ard-owned]");
 const lgxEn = (el) => /^en/i.test(el?.closest?.("[lang]")?.getAttribute("lang") || document.documentElement.lang || "");
@@ -3760,10 +3728,11 @@ export function openLoginRequest(card) {
 /** Ответ на запрос: allow | deny | expired. Событие ard-login-request (отменяемое), затем итог на месте кнопок и фокус обратно. */
 export function answerLoginRequest(card, answer, { at = new Date(), text } = {}) {
   if (!card || lgxDone(card)) return false;
-  if (!lgxFire(card, "ard-login-request", { id: card.dataset.requestId || "", answer }, true)) return false;
+  if (!lgxFire(card, "ard-login-request", { id: card.dataset.requestId || "", answer, changed: card.hasAttribute("data-changed") }, true)) return false;
   if (lgxOwned(card)) return true;
   const had = card.contains(document.activeElement);
-  card.dataset.state = answer === "allow" ? "allowed" : answer === "deny" ? "denied" : "expired"; card.removeAttribute("data-error");
+  card.dataset.state = answer === "allow" ? "allowed" : answer === "deny" ? "denied" : "expired"; card.removeAttribute("data-error"); card.removeAttribute("data-confirm");
+  const box = card.querySelector(":scope .ard-login-request__confirm"); if (box) box.hidden = true;
   const confirmOnly = card.dataset.mode === "confirm";
   const line = text || (answer === "allow" ? lgxT(card, `${confirmOnly ? "Устройство подтверждено" : "Вход разрешён"} · ${lgxClock(at)}`, `${confirmOnly ? "Device confirmed" : "Sign-in allowed"} · ${lgxClock(at)}`)
     : answer === "deny" ? lgxT(card, `Вход отклонён · ${lgxClock(at)}. Устройство не получит доступ`, `Sign-in declined · ${lgxClock(at)}. The device gets no access`)
@@ -3772,6 +3741,59 @@ export function answerLoginRequest(card, answer, { at = new Date(), text } = {})
   if (had) { const back = lgxFocusBack.get(card); lgxFocusBack.delete(card); (back?.isConnected ? back : card).focus({ preventScroll: true }); }
   return true;
 }
+/* «Ключ изменился» (data-changed): «Разрешить» — вторичная, первое нажатие — вопрос на месте кнопок, как у «Выйти» в .ard-device */
+function lgxChanged(card) {
+  if (!card.hasAttribute("data-changed") || lgxOwned(card)) return;
+  if (!card.querySelector(":scope .ard-login-request__changed")) {
+    const p = document.createElement("p"); p.className = "ard-login-request__changed";
+    p.textContent = lgxT(card, "Ключ этого устройства изменился с прошлого подтверждения", "This device’s key has changed since it was last confirmed");
+    const foot = card.querySelector(":scope .ard-login-request__foot"); foot ? foot.before(p) : card.append(p);
+  }
+  card.querySelectorAll('[data-login-answer="allow"].accent').forEach((b) => { b.classList.replace("accent", "ghost"); b.dataset.wasAccent = ""; });
+}
+function lgxLoginBox(card) {
+  let box = card.querySelector(":scope .ard-login-request__confirm");
+  if (box) return box;
+  box = document.createElement("div"); box.className = "ard-login-request__confirm"; box.setAttribute("role", "group"); box.hidden = true;
+  const q = document.createElement("p"); q.className = "ard-login-request__ask"; q.textContent = lgxT(card, "Ключ изменился. Всё равно разрешить вход?", "The key has changed. Allow the sign-in anyway?");
+  box.setAttribute("aria-label", q.textContent);
+  const no = document.createElement("button"); no.type = "button"; no.className = "btn ghost"; no.dataset.loginCancel = ""; no.textContent = lgxT(card, "Отмена", "Cancel");
+  const yes = document.createElement("button"); yes.type = "button"; yes.className = "btn danger"; yes.dataset.loginConfirm = ""; yes.textContent = lgxT(card, "Всё равно разрешить", "Allow anyway");
+  const row = document.createElement("div"); row.className = "ard-login-request__confirm-actions"; row.append(no, yes);
+  box.append(q, row);
+  const actions = card.querySelector(":scope .ard-login-request__actions"); actions ? actions.after(box) : card.append(box);
+  return box;
+}
+/** Второй шаг перед «Разрешить» у запроса с data-changed: вопрос на месте кнопок, фокус — на «Отмена». */
+export function askLoginRequest(card) {
+  if (!card || lgxDone(card) || card.hasAttribute("data-confirm")) return false;
+  lgxFire(card, "ard-login-ask", { id: card.dataset.requestId || "" });
+  if (lgxOwned(card)) return true;
+  const box = lgxLoginBox(card); card.setAttribute("data-confirm", ""); box.hidden = false;
+  box.querySelector("[data-login-cancel]")?.focus({ preventScroll: true });
+  return true;
+}
+/** Закрыть второй шаг: кнопки снова на месте, фокус — на «Разрешить». */
+export function cancelLoginRequest(card) {
+  if (!card || !card.hasAttribute("data-confirm")) return false;
+  lgxFire(card, "ard-login-cancel", { id: card.dataset.requestId || "" });
+  if (lgxOwned(card)) return true;
+  card.removeAttribute("data-confirm");
+  const box = card.querySelector(":scope .ard-login-request__confirm"); if (box) box.hidden = true;
+  card.querySelector('.ard-login-request__actions [data-login-answer="allow"]')?.focus({ preventScroll: true });
+  return true;
+}
+// Отпечаток словами: чтецу — одной строкой, видимые слова от него скрыты
+function lgxWords(host) {
+  const list = [...(host.matches(".ard-login-request__words") ? [host] : []), ...host.querySelectorAll(".ard-login-request__words")];
+  list.forEach((w) => {
+    if (lgxOwned(w) || w.querySelector(":scope > .ard-login-request__sr")) return;
+    const kids = [...w.children], words = kids.map((c) => c.textContent.trim()).filter(Boolean);
+    kids.forEach((c) => c.setAttribute("aria-hidden", "true"));
+    const sr = document.createElement("span"); sr.className = "ard-login-request__sr"; sr.textContent = words.join(" "); w.prepend(sr);
+  });
+}
+
 /** Ошибка ответа (сеть, сервер): строка под кнопками, кнопки снова доступны. */
 export function failLoginRequest(card, text) {
   if (!card) return;
@@ -3790,10 +3812,12 @@ function lgxTick() {
 }
 function lgxScanRequests(node) {
   if (!(node instanceof Element)) return;
+  lgxWords(node);
   const all = [...(node.matches(".ard-login-request") ? [node] : []), ...node.querySelectorAll(".ard-login-request")];
   all.forEach((card) => {
     if (card.hasAttribute("data-expires-in") && !card.hasAttribute("data-expires")) card.dataset.expires = String(Date.now() + Number(card.dataset.expiresIn) * 1000);
     if (!card.dataset.state) card.dataset.state = "pending";
+    lgxChanged(card);
     if (card.hasAttribute("data-autofocus") && !card.hasAttribute("data-opened")) { card.setAttribute("data-opened", ""); openLoginRequest(card); }
   });
   if (all.length) lgxTick();
@@ -3801,22 +3825,113 @@ function lgxScanRequests(node) {
 let lgxRequests;
 export function startLoginRequests(root = document) {
   if (lgxRequests) return lgxRequests;
+  const allow = (card) => (card.hasAttribute("data-changed") ? askLoginRequest(card) : answerLoginRequest(card, "allow"));
   const onClick = (e) => {
-    const b = e.target instanceof Element && e.target.closest("[data-login-answer]"); if (!b) return;
-    const card = b.closest(".ard-login-request"); if (card) answerLoginRequest(card, b.dataset.loginAnswer === "allow" ? "allow" : "deny");
+    const t = e.target instanceof Element ? e.target : null, card = t?.closest(".ard-login-request"); if (!card) return;
+    if (t.closest("[data-login-cancel]")) { cancelLoginRequest(card); return; }
+    if (t.closest("[data-login-confirm]")) { answerLoginRequest(card, "allow"); return; }
+    const b = t.closest("[data-login-answer]"); if (!b) return;
+    if (b.dataset.loginAnswer === "allow") allow(card); else answerLoginRequest(card, "deny");
   };
   const onKey = (e) => {
     const t = e.target instanceof Element ? e.target : null, card = t?.closest(".ard-login-request");
     if (!card || lgxDone(card) || e.isComposing) return;
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); answerLoginRequest(card, "deny"); return; }
-    if (e.key === "Enter" && !t.closest("button, a[href], input, textarea, select, summary")) { e.preventDefault(); answerLoginRequest(card, "allow"); }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (card.hasAttribute("data-confirm")) cancelLoginRequest(card); else answerLoginRequest(card, "deny"); return; }
+    if (e.key === "Enter" && !t.closest("button, a[href], input, textarea, select, summary") && !card.hasAttribute("data-confirm")) { e.preventDefault(); allow(card); }
   };
   root.addEventListener("click", onClick); root.addEventListener("keydown", onKey);
   lgxScanRequests(root.documentElement || root);
-  const mo = typeof MutationObserver === "function" ? new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach(lgxScanRequests))) : null;
-  mo?.observe(root.documentElement || root, { childList: true, subtree: true });
+  const mo = typeof MutationObserver === "function" ? new MutationObserver((list) => list.forEach((m) => {
+    if (m.type === "attributes") { if (m.target.matches?.(".ard-login-request")) lgxChanged(m.target); return; }
+    m.addedNodes.forEach(lgxScanRequests);
+  })) : null;
+  mo?.observe(root.documentElement || root, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-changed"] });
   const timer = setInterval(lgxTick, 1000);
   return lgxRequests = { tick: lgxTick, destroy() { root.removeEventListener("click", onClick); root.removeEventListener("keydown", onKey); mo?.disconnect(); clearInterval(timer); lgxRequests = undefined; } };
+}
+
+/* ---------- Экран ожидания на новом устройстве .ard-login-wait (обратная сторона «Нового входа», 23.12.2026) ----------
+   data-state="wait | ok | denied | expired | burned": ждём «Разрешить» на другом устройстве (бегущая полоса, отпечаток словами, срок),
+   вход подтверждён, отклонён, срок вышел, запрос отменён. В denied / expired / burned — «Отправить новый запрос». data-offline — нет сети:
+   «Нет сети — запрос уйдёт, когда связь вернётся», полоса стоит. Заголовок и текст состояния — в .ard-login-wait__head (aria-live). */
+const LGX_WAIT = {
+  wait: ["Ждём подтверждения", "Откройте приложение на устройстве, где вы уже вошли, и нажмите «Разрешить».", "Waiting for confirmation", "Open the app on a device where you’re already signed in and tap Allow."],
+  ok: ["Вход подтверждён", "Другое устройство разрешило вход — можно продолжать.", "Sign-in confirmed", "The other device allowed the sign-in — you can go on."],
+  denied: ["Вход отклонён", "На другом устройстве вход отклонили. Если это были вы по ошибке — отправьте новый запрос.", "Sign-in declined", "The sign-in was declined on the other device. If that was a mistake, send a new request."],
+  expired: ["Срок запроса вышел", "Никто не ответил вовремя — запрос больше не действует.", "The request expired", "Nobody answered in time — the request is no longer valid."],
+  burned: ["Запрос отменён", "Этот запрос больше не действует.", "The request was cancelled", "This request is no longer valid."],
+};
+const lgxWaitDone = (card) => /^(denied|expired|burned)$/.test(card.dataset.state || "");
+const lgxWaitFirst = new WeakMap();
+/** Состояние экрана ожидания: wait | ok | denied | expired | burned. Свои слова — { title, text }. Событие ard-login-wait. */
+export function setLoginWait(card, state, { title, text } = {}) {
+  if (!card || !/^(wait|ok|denied|expired|burned)$/.test(state)) return false;
+  const was = card.dataset.state;
+  if (lgxOwned(card)) { if (was !== state) lgxFire(card, "ard-login-wait", { id: card.dataset.requestId || "", state }); return true; }
+  const had = card.contains(document.activeElement);
+  card.dataset.state = state;
+  const words = LGX_WAIT[state], en = lgxEn(card), first = lgxWaitFirst.get(card);
+  const head = card.querySelector(".ard-login-wait__head");
+  if (head) {
+    head.setAttribute("aria-live", "polite");
+    const tt = head.querySelector(".ard-login-wait__title"), tx = head.querySelector(".ard-login-wait__text");
+    if (tt) tt.textContent = title || (state === "wait" && first ? first.title : words[en ? 2 : 0]);
+    if (tx) tx.textContent = text || (state === "wait" && first ? first.text : words[en ? 3 : 1]);
+  }
+  if (was !== state) lgxFire(card, "ard-login-wait", { id: card.dataset.requestId || "", state });
+  // Кнопки под пальцем сменились — фокус на ту, что осталась: «Отправить новый запрос» в итоге, «Отменить запрос» в ожидании, иначе на экран
+  if (had) (card.querySelector(lgxWaitDone(card) ? "[data-login-wait-retry]" : state === "wait" ? "[data-login-wait-cancel]" : ":scope") || card).focus({ preventScroll: true });
+  return true;
+}
+/** Нет сети: строка «Нет сети — запрос уйдёт, когда связь вернётся», полоса останавливается. */
+export function setLoginWaitOffline(card, offline = true) {
+  if (!card || lgxOwned(card)) return false;
+  card.toggleAttribute("data-offline", !!offline);
+  const n = lgxLine(card, "ard-login-wait__offline", lgxT(card, "Нет сети — запрос уйдёт, когда связь вернётся", "No connection — the request will go out once you’re back online"));
+  n.setAttribute("role", "status");
+  const head = card.querySelector(".ard-login-wait__head"); if (head && n.previousElementSibling !== head) head.after(n);
+  return true;
+}
+/** Показать экран: фокус на него, чтец прочтёт заголовок. */
+export function openLoginWait(card) {
+  if (!card) return;
+  card.hidden = false; if (!card.hasAttribute("tabindex")) card.tabIndex = -1;
+  card.focus({ preventScroll: true });
+}
+function lgxScanWaits(node) {
+  if (!(node instanceof Element)) return;
+  const all = [...(node.matches(".ard-login-wait") ? [node] : []), ...node.querySelectorAll(".ard-login-wait")];
+  all.forEach((card) => {
+    if (lgxOwned(card)) return;
+    if (!card.dataset.state) card.dataset.state = "wait";
+    if (!card.hasAttribute("tabindex")) card.tabIndex = -1;
+    card.querySelector(".ard-login-wait__head")?.setAttribute("aria-live", "polite");
+    // Свои слова ожидания из разметки — вернутся после «Отправить новый запрос»
+    if (!lgxWaitFirst.has(card) && card.dataset.state === "wait") lgxWaitFirst.set(card, { title: card.querySelector(".ard-login-wait__title")?.textContent || "", text: card.querySelector(".ard-login-wait__text")?.textContent || "" });
+    if (card.hasAttribute("data-expires-in") && !card.hasAttribute("data-expires")) card.dataset.expires = String(Date.now() + Number(card.dataset.expiresIn) * 1000);
+    if (card.hasAttribute("data-offline") && !card.querySelector(".ard-login-wait__offline")) setLoginWaitOffline(card, true);
+  });
+}
+function lgxWaitTick() {
+  const now = Date.now();
+  document.querySelectorAll('.ard-login-wait[data-state="wait"][data-expires]').forEach((card) => { if (!lgxOwned(card) && +card.dataset.expires <= now) setLoginWait(card, "expired"); });
+}
+let lgxWaits;
+export function startLoginWaits(root = document) {
+  if (lgxWaits) return lgxWaits;
+  const onClick = (e) => {
+    const t = e.target instanceof Element ? e.target : null, card = t?.closest(".ard-login-wait"); if (!card) return;
+    const id = card.dataset.requestId || "";
+    if (t.closest("[data-login-wait-retry]")) { if (lgxFire(card, "ard-login-wait-retry", { id }, true) && !lgxOwned(card)) { if (card.hasAttribute("data-expires-in")) card.dataset.expires = String(Date.now() + Number(card.dataset.expiresIn) * 1000); else delete card.dataset.expires; setLoginWait(card, "wait"); } return; }
+    if (t.closest("[data-login-wait-cancel]")) { if (lgxFire(card, "ard-login-wait-cancel", { id }, true) && !lgxOwned(card)) setLoginWait(card, "burned"); }
+  };
+  const net = () => document.querySelectorAll(".ard-login-wait[data-auto-offline]").forEach((c) => setLoginWaitOffline(c, !navigator.onLine));
+  root.addEventListener("click", onClick); addEventListener("online", net); addEventListener("offline", net);
+  lgxScanWaits(root.documentElement || root); net();
+  const mo = typeof MutationObserver === "function" ? new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach(lgxScanWaits))) : null;
+  mo?.observe(root.documentElement || root, { childList: true, subtree: true });
+  const timer = setInterval(lgxWaitTick, 1000);
+  return lgxWaits = { tick: lgxWaitTick, destroy() { root.removeEventListener("click", onClick); removeEventListener("online", net); removeEventListener("offline", net); mo?.disconnect(); clearInterval(timer); lgxWaits = undefined; } };
 }
 
 /* ---------- Конфликт синхронизации: «Оставить мою», «Взять другую», «Сохранить обе», отметка «решено» ---------- */
@@ -3855,6 +3970,236 @@ export function startSyncConflicts(root = document) {
   mo?.observe(root.documentElement || root, { childList: true, subtree: true });
   return lgxConflicts = { destroy() { root.removeEventListener("click", onClick); mo?.disconnect(); lgxConflicts = undefined; } };
 }
+
+/* ======================= Тип файла → как открыть (просьба Fima Space и Fima, 23.12.2026) ======================= */
+// Одна таблица на все продукты: просмотрщик файлов веба, Mac, гостя и телефона решает по ней, чем показать файл.
+// Поведение перенесено 1 в 1 из viewKind Fima Space (packages/core/src/viewKind.ts) без зависимостей: zip и deflate разобраны здесь.
+//   fileKind({ name, type, size? }) → "fima" | "image" | "svg" | "video" | "audio" | "pdf" | "text" | "office" | "other"
+//     fima   — документ Fima (.fig, .fimaflow, .jam, .deck): миниатюра из thumbnail.png и «Открыть в Fima»
+//     svg    — картинкой <img> (скрипты в нём не исполняются); image — картинкой; video, audio — плеером
+//     pdf    — во фрейме; text — текстом, если не больше TEXT_VIEW_MAX; office — карточка «Скачать» (DOCX, XLSX…); other — «Скачать»
+//   Тип важнее расширения; пустой тип или application/octet-stream (из Finder и от ИИ так часто) — по расширению.
+//   fimaThumb(bytes) → Uint8Array | null — встроенная миниатюра документа Fima (zip: canvas.fig, meta.json, thumbnail.png).
+//     Прежний двоичный формат «fig-kiwi», zip без миниатюры, обрезанный файл и мусор — null (карточка «Открыть в Fima»).
+
+/** Предел текста, который показывается целиком: 2 МБ. Больше — карточка «Скачать». */
+export const TEXT_VIEW_MAX = 2 * 1024 * 1024;
+
+const FK_FIMA_EXT = new Set(["fig", "fimaflow", "jam", "deck"]);
+const FK_FIMA_TYPE = new Set(["application/x-fig", "application/vnd.figma", "application/vnd.figma.fig", "application/vnd.fima.flow+zip"]);
+const FK_IMAGE_EXT = new Set(["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp"]), FK_VIDEO_EXT = new Set(["mp4", "m4v", "mov", "webm", "ogv"]), FK_AUDIO_EXT = new Set(["mp3", "m4a", "wav", "ogg", "oga", "flac", "aac"]);
+const FK_TEXT_EXT = new Set(["txt", "md", "markdown", "csv", "tsv", "json", "log", "yaml", "yml", "xml"]);
+const FK_OFFICE_EXT = new Set(["doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf", "pages", "numbers", "key"]);
+const fkExt = (name) => /\.([a-z0-9]+)$/i.exec(name || "")?.[1]?.toLowerCase() ?? "";
+const fkText = (size) => ((size ?? 0) <= TEXT_VIEW_MAX ? "text" : "other");
+
+// По типу: "" — тип ничего не говорит, решает расширение
+function fkByType(t, size) {
+  if (FK_FIMA_TYPE.has(t)) return "fima";
+  if (t === "image/svg+xml") return "svg";
+  if (/^image\//.test(t)) return "image";
+  if (/pdf/.test(t)) return "pdf";
+  if (/^video\//.test(t)) return "video";
+  if (/^audio\//.test(t)) return "audio";
+  if (/(word|excel|spreadsheet|presentation|powerpoint|opendocument|rtf|msword|ms-excel)/.test(t)) return "office";
+  if (/^text\/|json|csv|markdown|xml|yaml/.test(t)) return fkText(size);
+  return "";
+}
+function fkByExt(e, size) {
+  if (FK_FIMA_EXT.has(e)) return "fima";
+  if (e === "svg") return "svg";
+  if (FK_IMAGE_EXT.has(e)) return "image";
+  if (e === "pdf") return "pdf";
+  if (FK_VIDEO_EXT.has(e)) return "video";
+  if (FK_AUDIO_EXT.has(e)) return "audio";
+  if (FK_OFFICE_EXT.has(e)) return "office";
+  if (FK_TEXT_EXT.has(e)) return fkText(size);
+  return "other";
+}
+
+/** Как открыть файл: по типу, а если тип пустой, общий (octet-stream) или незнакомый — по расширению. */
+export function fileKind({ name = "", type = "", size } = {}) {
+  const t = String(type || "").toLowerCase().split(";")[0].trim(), e = fkExt(String(name));
+  // Документ Fima узнаётся и по расширению при любом типе: zip Fima система часто называет application/zip
+  if (FK_FIMA_EXT.has(e) && !/^(image|video|audio)\//.test(t)) return "fima";
+  return (t && t !== "application/octet-stream" && fkByType(t, size)) || fkByExt(e, size);
+}
+
+/* ---------- миниатюра документа Fima: zip без зависимостей ---------- */
+
+const FK_THUMB = /^(?:.*\/)?thumbnail\.(png|jpe?g|webp)$/i;
+const FK_MAX_OUT = 32 * 1024 * 1024;   // миниатюра больше 32 МБ — не миниатюра: не распаковываем
+
+/** Документ Fima — zip: подпись PK\x03\x04 в начале. */
+export const isZip = (b) => !!b && b.length >= 4 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04;
+
+/** Встроенная миниатюра документа Fima (thumbnail.png из zip) или null. Сначала — по локальным заголовкам с начала файла
+ * (в Fima и Figma миниатюра в начале архива), не нашлось — по центральному каталогу в конце. Сжатие stored и deflate. */
+export function fimaThumb(bytes) {
+  try {
+    const b = bytes instanceof Uint8Array ? bytes : bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : null;
+    if (!b || !isZip(b)) return null;
+    return fkFromHead(b) || fkFromDirectory(b);
+  } catch { return null; }
+}
+const fkDv = (b) => new DataView(b.buffer, b.byteOffset, b.byteLength);
+const fkName = (b, at, n) => new TextDecoder().decode(b.subarray(at, at + n));
+function fkData(b, method, start, size, real) {
+  if (start + size > b.length || real > FK_MAX_OUT) return null;
+  const raw = b.subarray(start, start + size);
+  const out = method === 0 ? raw.slice() : method === 8 ? fkInflate(raw, real) : null;
+  return out && out.length ? out : null;
+}
+// Локальные заголовки подряд с начала: быстро и без конца файла. Дескриптор данных (флаг 8) — размер после данных: тут не пройти
+function fkFromHead(b) {
+  const dv = fkDv(b);
+  for (let at = 0, n = 0; at + 30 <= b.length && n < 64; n++) {
+    if (dv.getUint32(at, true) !== 0x04034b50) return null;
+    const flags = dv.getUint16(at + 6, true), method = dv.getUint16(at + 8, true), size = dv.getUint32(at + 18, true), real = dv.getUint32(at + 22, true);
+    const nameLen = dv.getUint16(at + 26, true), extraLen = dv.getUint16(at + 28, true), start = at + 30 + nameLen + extraLen;
+    if (start > b.length || flags & 0x08) return null;
+    if (FK_THUMB.test(fkName(b, at + 30, nameLen))) return fkData(b, method, start, size, real);
+    at = start + size;
+  }
+  return null;
+}
+// Центральный каталог: конец записи каталога (EOCD) ищется с конца, комментарий архива — до 64 КБ
+function fkFromDirectory(b) {
+  const dv = fkDv(b);
+  let end = -1;
+  for (let at = b.length - 22, stop = Math.max(0, b.length - 22 - 65535); at >= stop; at--) if (dv.getUint32(at, true) === 0x06054b50) { end = at; break; }
+  if (end < 0) return null;
+  const count = dv.getUint16(end + 10, true);
+  let at = dv.getUint32(end + 16, true);
+  for (let i = 0; i < count && at + 46 <= b.length; i++) {
+    if (dv.getUint32(at, true) !== 0x02014b50) return null;
+    const method = dv.getUint16(at + 10, true), size = dv.getUint32(at + 20, true), real = dv.getUint32(at + 24, true);
+    const nameLen = dv.getUint16(at + 28, true), extraLen = dv.getUint16(at + 30, true), commentLen = dv.getUint16(at + 32, true), local = dv.getUint32(at + 42, true);
+    if (FK_THUMB.test(fkName(b, at + 46, nameLen))) {
+      if (local + 30 > b.length || dv.getUint32(local, true) !== 0x04034b50) return null;
+      return fkData(b, method, local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true), size, real);
+    }
+    at += 46 + nameLen + extraLen + commentLen;
+  }
+  return null;
+}
+
+/* ---------- inflate (RFC 1951): синхронно, без зависимостей — DecompressionStream только асинхронный ---------- */
+
+const FK_LBASE = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258];
+const FK_LEXT = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+const FK_DBASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+const FK_DEXT = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+const FK_ORDER = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+function fkHuff(lengths) {
+  const counts = new Uint16Array(16), offs = new Uint16Array(16), symbols = new Uint16Array(lengths.length);
+  for (const l of lengths) counts[l]++;
+  counts[0] = 0;
+  for (let i = 1; i < 16; i++) offs[i] = offs[i - 1] + counts[i - 1];
+  lengths.forEach((l, s) => { if (l) symbols[offs[l]++] = s; });
+  return { counts, symbols };
+}
+let FK_FIXED;
+function fkInflate(src, expect = 0) {
+  let pos = 0, bitBuf = 0, bitCnt = 0, n = 0, out = new Uint8Array(Math.min(FK_MAX_OUT, Math.max(1024, expect || src.length * 4)));
+  const need = (k) => { if (n + k > out.length) { if (n + k > FK_MAX_OUT) throw new Error("big"); const o = new Uint8Array(Math.min(FK_MAX_OUT, Math.max(out.length * 2, n + k))); o.set(out.subarray(0, n)); out = o; } };
+  const bits = (k) => {
+    while (bitCnt < k) { if (pos >= src.length) throw new Error("eof"); bitBuf |= src[pos++] << bitCnt; bitCnt += 8; }
+    const v = bitBuf & ((1 << k) - 1); bitBuf >>>= k; bitCnt -= k; return v;
+  };
+  const sym = (h) => {
+    let code = 0, first = 0, index = 0;
+    for (let len = 1; len < 16; len++) {
+      code |= bits(1);
+      const c = h.counts[len];
+      if (code - c < first) return h.symbols[index + (code - first)];
+      index += c; first += c; first <<= 1; code <<= 1;
+    }
+    throw new Error("code");
+  };
+  for (let last = 0; !last;) {
+    last = bits(1);
+    const type = bits(2);
+    if (type === 0) {
+      bitBuf = 0; bitCnt = 0;
+      if (pos + 4 > src.length) throw new Error("eof");
+      const len = src[pos] | (src[pos + 1] << 8); pos += 4;
+      if (pos + len > src.length) throw new Error("eof");
+      need(len); out.set(src.subarray(pos, pos + len), n); n += len; pos += len;
+      continue;
+    }
+    let lit, dist;
+    if (type === 1) {
+      FK_FIXED ??= { lit: fkHuff(Array.from({ length: 288 }, (_, i) => (i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8))), dist: fkHuff(new Array(30).fill(5)) };
+      ({ lit, dist } = FK_FIXED);
+    } else if (type === 2) {
+      const hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4, cl = new Array(19).fill(0);
+      for (let i = 0; i < hclen; i++) cl[FK_ORDER[i]] = bits(3);
+      const clh = fkHuff(cl), lens = [];
+      while (lens.length < hlit + hdist) {
+        const s = sym(clh);
+        if (s < 16) lens.push(s);
+        else if (s === 16) { if (!lens.length) throw new Error("rep"); const p = lens[lens.length - 1]; for (let r = 3 + bits(2); r--;) lens.push(p); }
+        else for (let r = s === 17 ? 3 + bits(3) : 11 + bits(7); r--;) lens.push(0);
+      }
+      if (lens.length > hlit + hdist) throw new Error("lens");
+      lit = fkHuff(lens.slice(0, hlit)); dist = fkHuff(lens.slice(hlit));
+    } else throw new Error("type");
+    for (;;) {
+      let s = sym(lit);
+      if (s < 256) { need(1); out[n++] = s; continue; }
+      if (s === 256) break;
+      s -= 257; if (s >= 29) throw new Error("len");
+      const len = FK_LBASE[s] + bits(FK_LEXT[s]), d = sym(dist);
+      if (d >= 30) throw new Error("dist");
+      const back = FK_DBASE[d] + bits(FK_DEXT[d]);
+      if (back > n) throw new Error("far");
+      need(len);
+      for (let i = 0; i < len; i++, n++) out[n] = out[n - back];
+    }
+  }
+  return out.slice(0, n);
+}
+
+/* ======================= Приложение на компьютере ======================= */
+// «Обновить» (.ard-refresh): кнопка стоит в боковой панели и в шапке окна на Mac, крутятся все сразу, второе нажатие не запускает второе обновление.
+// job() берёт данные с сервера заново и сам говорит, чем кончилось: не вышло — прежние данные остаются на экране.
+export function startRefresh(job, { root = document, minimum = 400 } = {}) {
+  let busy = false;
+  const mark = v => { busy = v; root.querySelectorAll(".ard-refresh").forEach(b => b.setAttribute("aria-busy", String(v))); };
+  const run = async () => {
+    if (busy) return false;
+    mark(true);
+    // меньше полоборота стрелок выглядит как моргание
+    try { await Promise.all([job(), new Promise(r => setTimeout(r, minimum))]); return true; } finally { mark(false); }
+  };
+  const click = e => { if (e.target.closest?.(".ard-refresh")) run().catch(err => console.error(err)); };
+  root.addEventListener("click", click);
+  // меню перерисовали, пока шло обновление, — новая кнопка тоже крутится: sync() после отрисовки
+  return { run, sync: () => mark(busy), destroy: () => root.removeEventListener("click", click) };
+}
+
+// Окно приложения для Mac: страница в WKWebView идёт под прозрачную шапку, кнопки окна лежат поверх неё. Звать только в приложении для Mac, до startPageScrollbar().
+// title и logo — шапка узкого окна; end — HTML справа, обычно «Обновить»; drag и zoom — просьбы оболочке двигать окно и развернуть его.
+// Оболочка на AppKit — ArdMacWindow в пакете Swift: место кнопок окна и полный экран.
+const ARD_MAC_ZONE = 56, ARD_MAC_BUSY = "a, button, input, select, textarea, label, summary, [role=button], [role=scrollbar], [role=slider], [role=tab], [role=switch], [role=menuitem], [contenteditable], .gsel, .seg, [data-no-drag]";
+export function startMacWindow({ title = document.title, logo = "", end = "", drag, zoom } = {}) {
+  const root = document.documentElement, old = document.querySelector("body > .ard-macbar");
+  root.classList.add("platform-mac"); root.dataset.app = "";   // надписи не выделяются: styles.css, html[data-app]
+  if (old) return old;
+  const bar = document.createElement("div"), name = document.createElement("span"), right = document.createElement("span");
+  bar.className = "ard-macbar"; name.className = "ard-macbar__title"; right.className = "ard-macbar__end";
+  if (logo) { const i = new Image(20, 20); i.src = logo; i.alt = ""; name.append(i); }
+  name.append(title); right.innerHTML = end; bar.append(name, right); document.body.append(bar);
+  // Окно двигают за пустое место верхней полосы, двойной щелчок его разворачивает. Поверх страницы открыто окно или шторка — не двигаем
+  document.addEventListener("mousedown", e => {
+    if (e.button !== 0 || e.clientY > ARD_MAC_ZONE || e.target.closest?.(ARD_MAC_BUSY) || document.querySelector(".sheet, .spot, .dialog, dialog[open], .ard-sidesheet")) return;
+    e.detail >= 2 ? zoom?.() : drag?.();
+  });
+  return bar;
+}
+/** Оболочка сообщает о полном экране: кнопок окна там нет, и место под них убирается. */
+export function setMacFullscreen(on) { document.documentElement.classList.toggle("mac-fullscreen", !!on); }
 
 
 /* ---------- Atomic RD: запуск ---------- */
@@ -3896,9 +4241,9 @@ export function setTheme(v) {
   v === "system" ? delete document.documentElement.dataset.theme : (document.documentElement.dataset.theme = v);
 }
 // Метки ard:private-* сборка build.sh заменяет вызовами закрытой части (ИИ-чат); в открытом ядре они остаются комментариями
-export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); startCompare(); startToasters(); startAutoGrow(); startEditor(); startDropZones(); startUploadPanels(); startFilterBars(); startDocTabs(); startNodes(); startTimelines(); startPlayers(); startSubtitles(); startDevices(); startLoginRequests(); startSyncConflicts(); /* ard:private-init */ }
+export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); startCompare(); startToasters(); startAutoGrow(); startEditor(); startDropZones(); startUploadPanels(); startFilterBars(); startDocTabs(); startNodes(); startTimelines(); startPlayers(); startSubtitles(); startDevices(); startLoginRequests(); startLoginWaits(); startSyncConflicts(); /* ard:private-init */ }
 // Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
-globalThis.AtomicRD = { setIconSource, startDevices, askDeviceSignout, cancelDeviceSignout, signOutDevice, startLoginRequests, openLoginRequest, answerLoginRequest, failLoginRequest, startSyncConflicts, resolveSyncConflict, parseScheme, renderScheme, clusterPins, clusterView, COMMENT_PIN, startAutoGrow, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startPropSections, setPropSection, virtualTree, toast, startToasters, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, enhanceSelect, syncSelect, releaseSelect, nodeEdgePath, nodePortCenter, layoutNodeEdges, nodePortsCompatible, markNodeLinks, clearNodeLinks, startNodePalette, openNodePalette, closeNodePalette, filterNodePalette, startMinimaps, setMinimapView, startNodes, MONTAGE, formatTimecode, parseTimecode, timelineScale, timelineTicks, waveformPath, setTimelineTime, refreshTimeline, startTimelines, setPlayerState, startPlayers, setSubtitlesTime, startSubtitles, startMontage, /* ard:private-exports */ };
+globalThis.AtomicRD = { setIconSource, startDevices, askDeviceSignout, cancelDeviceSignout, signOutDevice, startLoginRequests, openLoginRequest, answerLoginRequest, failLoginRequest, askLoginRequest, cancelLoginRequest, startLoginWaits, openLoginWait, setLoginWait, setLoginWaitOffline, fileKind, fimaThumb, isZip, TEXT_VIEW_MAX, startSyncConflicts, resolveSyncConflict, parseScheme, renderScheme, clusterPins, clusterView, COMMENT_PIN, startAutoGrow, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startPropSections, setPropSection, virtualTree, toast, startToasters, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, enhanceSelect, syncSelect, releaseSelect, nodeEdgePath, nodePortCenter, layoutNodeEdges, nodePortsCompatible, markNodeLinks, clearNodeLinks, startNodePalette, openNodePalette, closeNodePalette, filterNodePalette, startMinimaps, setMinimapView, startNodes, MONTAGE, formatTimecode, parseTimecode, timelineScale, timelineTicks, waveformPath, setTimelineTime, refreshTimeline, startTimelines, setPlayerState, startPlayers, setSubtitlesTime, startSubtitles, startMontage, /* ard:private-exports */ };
 // Автозапуск. <html data-ard-manual> — ручной режим: модуль только экспортирует функции, продукт сам вызывает нужные
 // (React, Vue: DOM принадлежит фреймворку — fillIcons, startGlassSelects и доски его переставили бы). То же без атрибута —
 // вход atomic-rd-core.mjs: сборка вырезает строку ниже (спека Fima Space, 01.12.2026)

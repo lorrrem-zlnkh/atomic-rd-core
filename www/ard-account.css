@@ -634,9 +634,9 @@ html:root .ard-acc-auth [aria-invalid="true"] { --ard-field-border: var(--warn);
 /* ======================= Устройства и новый вход (поручение 23.12.2026: вывод логики в интерфейс продуктов) =======================
    Не зависят от каркаса кабинета: нужны токены и .btn. Поведение — startDevices() и startLoginRequests() из atomic-rd.js (www/js/logic-ui.js).
    .ard-devices — где выполнен вход: строки .ard-device (значок платформы, название, «Это устройство», последний вход и место —
-   ard-device__meta, состояние ключа data-key="confirmed | pending | revoked"); «Выйти» подтверждается на месте кнопки (data-confirm),
+   ard-device__meta, состояние ключа data-key="confirmed | pending | changed | revoked", отпечаток словами — __fp); «Выйти» подтверждается на месте кнопки (data-confirm),
    внизу — «Выйти на всех, кроме этого» с тем же подтверждением. События ard-device-ask, ard-device-cancel, ard-device-signout, ard-device-approve.
-   .ard-login-request — окно «Новый вход» на старом устройстве: кто, где, когда, код или эмодзи для сверки (data-mode="code | emoji | confirm":
+   .ard-login-request — окно «Новый вход» на старом устройстве: кто, где, когда, код или эмодзи для сверки (data-mode="code | emoji | words | confirm"; data-changed — ключ изменился:
    confirm — подтверждение устройства без кода, только «Это я / Не я»), срок 24 ч, итог на месте кнопок. data-state="pending | allowed |
    denied | expired" — тот же словарь, что у карточек подтверждения и уведомлений-запросов системы. */
 .ard-devices { --ard-r-here: var(--ard-r-surface); --ard-pad-here: var(--ard-s-2); --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
@@ -669,7 +669,7 @@ html:root .ard-acc-auth [aria-invalid="true"] { --ard-field-border: var(--warn);
 .ard-device[data-key="revoked"] .ard-device__this { display: none; }
 .ard-device__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ard-s-2); }
 .ard-device[data-key="revoked"] .ard-device__actions, .ard-device[data-confirm] .ard-device__actions { display: none; }
-.ard-device:not([data-key="pending"]) [data-device-approve] { display: none; }
+.ard-device:not([data-key="pending"], [data-key="changed"]) [data-device-approve] { display: none; }
 /* Подтверждение — на месте кнопок: вопрос и «Выйти» / «Отмена»; в строке — второй строкой под названием */
 :is(.ard-device__confirm, .ard-devices__confirm) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ard-s-2); }
 :is(.ard-device__confirm, .ard-devices__confirm)[hidden] { display: none; }
@@ -707,7 +707,21 @@ html:root .ard-acc-auth [aria-invalid="true"] { --ard-field-border: var(--warn);
 /* Сверка: код крупно цифрами или четыре эмодзи — те же, что на экране нового устройства */
 .ard-login-request__check { display: grid; justify-items: center; gap: var(--ard-s-1); padding: var(--ard-s-3); border-radius: var(--ard-r-in); background: var(--field); text-align: center; }
 .ard-login-request__check-label { color: var(--subtle); font-size: 12px; line-height: 16px; }
-.ard-login-request__code { font-size: 28px; line-height: 36px; font-weight: 800; letter-spacing: .12em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Код: перенос только по пробелу между группами, слово или группа цифр посреди не рвётся (Fima Space 23.12.2026: слова в коде рвались на 390) */
+.ard-login-request__code { font-size: 28px; line-height: 36px; font-weight: 800; letter-spacing: .12em; font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: normal; word-break: keep-all; hyphens: none; text-wrap: balance; }
+/* Отпечаток словами (data-mode="words"): четыре слова крупно двумя строками по два, перенос только между словами; размер — от ширины плашки,
+   чтобы два слова по 8 букв встали и на 320. Чтецу — одной строкой в __sr, видимые слова скрыты от него */
+.ard-login-request__check { container-type: inline-size; }
+.ard-login-request__words { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; gap: 0 .5em; margin: 0;
+  font-size: clamp(18px, 8.2cqi, 26px); line-height: 1.3; font-weight: 800; letter-spacing: -.01em; }
+.ard-login-request__words > span:not(.ard-login-request__sr) { white-space: nowrap; }
+.ard-login-request__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.ard-login-request__check-label { display: inline-flex; align-items: center; gap: 4px; }
+/* Подсказка «сверять по желанию, вводить не нужно» — тултипом у подписи */
+.ard-login-request__hint { display: inline-grid; place-items: center; width: 24px; height: 24px; margin: -4px 0; padding: 0; border: 0; border-radius: 50%; corner-shape: round; background: none; color: var(--subtle); cursor: help; }
+.ard-login-request__hint svg { width: 14px; height: 14px; }
+.ard-login-request__hint:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.ard-login-request__hint:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
 .ard-login-request__emoji { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ard-s-3); font-size: 32px; line-height: 40px; }
 .ard-login-request__emoji > span { display: grid; justify-items: center; gap: 2px; }
 .ard-login-request__emoji small { color: var(--subtle); font-size: 11px; line-height: 14px; }
@@ -726,3 +740,60 @@ html:root .ard-acc-auth [aria-invalid="true"] { --ard-field-border: var(--warn);
 .ard-login-request:is([data-state="denied"], [data-state="expired"]) .ard-login-request__icon { background: var(--field); color: var(--muted); }
 .ard-login-request:is([data-state="denied"], [data-state="expired"]) :is(.ard-login-request__title, .ard-login-request__facts dd, .ard-login-request__code, .ard-login-request__emoji) { color: var(--muted); }
 .ard-login-request[data-state="expired"] .ard-login-request__answer { color: var(--subtle); }
+.ard-login-request__words { position: relative; }
+.ard-login-request:is([data-state="denied"], [data-state="expired"]) .ard-login-request__words { color: var(--muted); }
+/* «Ключ изменился» (data-changed): красная строка над кнопками до ответа, «Разрешить» — вторичная (JS меняет accent → ghost),
+   первое нажатие — вопрос на месте кнопок: «Отмена» (фокус) и «Всё равно разрешить» красной, как у «Выйти» в .ard-device */
+.ard-login-request__changed { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: var(--ard-r-in); background: var(--warn-bg); color: var(--warn); font-size: 13px; line-height: 18px; font-weight: 600; }
+.ard-login-request__changed::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; corner-shape: round; background: currentColor; }
+.ard-login-request:not([data-changed]) .ard-login-request__changed { display: none; }
+.ard-login-request__confirm { display: grid; gap: var(--ard-s-2); }
+.ard-login-request__confirm[hidden], .ard-login-request:not([data-confirm]) .ard-login-request__confirm { display: none; }
+.ard-login-request__ask { margin: 0; color: var(--ink); font-size: 14px; line-height: 20px; font-weight: 700; text-align: center; }
+.ard-login-request__confirm-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ard-s-2); }
+.ard-login-request__confirm-actions > .btn { width: 100%; min-width: 0; }
+.ard-login-request[data-confirm] .ard-login-request__actions { display: none; }
+.ard-login-request:is([data-state="allowed"], [data-state="denied"], [data-state="expired"]) :is(.ard-login-request__changed, .ard-login-request__confirm) { display: none; }
+
+/* ======================= Экран ожидания на новом устройстве .ard-login-wait (Fima Space 23.12.2026) =======================
+   Обратная сторона .ard-login-request: «Ждём подтверждения», отпечаток тем же видом (.ard-login-request__check и __words), срок,
+   бегущая полоса .ard-progress--indeterminate, «Отменить запрос». data-state="wait | ok | denied | expired | burned": в denied, expired,
+   burned — «Отправить новый запрос»; data-offline — «Нет сети — запрос уйдёт, когда связь вернётся», полоса стоит. Поведение — startLoginWaits() */
+.ard-login-wait { --ard-r-here: var(--ard-r-surface); --ard-pad-here: 20px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  box-sizing: border-box; display: grid; gap: var(--ard-s-4); width: min(400px, 100%); min-width: 0; padding: var(--ard-pad-here); border: 1px solid var(--line-soft); border-radius: var(--ard-r-here);
+  background: var(--card); color: var(--ink); font-family: var(--ard-font); font-size: 14px; line-height: 20px; }
+.ard-login-wait[hidden] { display: none; }
+.ard-login-wait :is(h2, h3, p) { margin: 0; }
+.ard-login-wait svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ard-login-wait:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-login-wait__head { display: grid; justify-items: center; gap: var(--ard-s-2); text-align: center; }
+.ard-login-wait__icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 4px; border-radius: 50%; corner-shape: round; background: var(--field); color: var(--ink); }
+.ard-login-wait__icon svg { width: 26px; height: 26px; }
+.ard-login-wait__icon > [data-state-icon] { display: none; }
+.ard-login-wait[data-state="wait"] .ard-login-wait__icon > [data-state-icon="wait"], .ard-login-wait[data-state="ok"] .ard-login-wait__icon > [data-state-icon="ok"],
+.ard-login-wait:is([data-state="denied"], [data-state="expired"], [data-state="burned"]) .ard-login-wait__icon > [data-state-icon="stop"] { display: contents; }
+.ard-login-wait[data-state="ok"] .ard-login-wait__icon { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.ard-login-wait:is([data-state="denied"], [data-state="expired"], [data-state="burned"]) .ard-login-wait__icon { background: var(--warn-bg); color: var(--warn); }
+.ard-login-wait__title { font-size: 20px; line-height: 26px; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }
+.ard-login-wait__text { max-width: 34ch; color: var(--subtle); font-size: 14px; line-height: 20px; text-wrap: pretty; }
+.ard-login-wait__progress { display: grid; gap: var(--ard-s-2); }
+.ard-login-wait__due { color: var(--muted); font-size: 12px; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.ard-login-wait__offline { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--ard-r-in); background: var(--field); color: var(--ink); font-size: 13px; line-height: 18px; font-weight: 600; }
+.ard-login-wait__offline::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; corner-shape: round; background: var(--ard-tone-wait); }
+.ard-login-wait:not([data-offline]) .ard-login-wait__offline, .ard-login-wait:not([data-state="wait"]) .ard-login-wait__offline { display: none; }
+.ard-login-wait[data-offline] .ard-progress__bar { animation-play-state: paused; opacity: .4; }
+.ard-login-wait__actions { display: grid; gap: var(--ard-s-2); }
+.ard-login-wait__actions > .btn { width: 100%; min-width: 0; }
+/* Что видно в каком состоянии: в ожидании — полоса, срок, «Отменить запрос»; в итоге — «Отправить новый запрос»; подтверждён — без кнопок */
+.ard-login-wait:not([data-state="wait"]) :is(.ard-login-wait__progress, [data-login-wait-cancel]) { display: none; }
+.ard-login-wait:not([data-state="denied"], [data-state="expired"], [data-state="burned"]) [data-login-wait-retry] { display: none; }
+.ard-login-wait[data-state="ok"] .ard-login-wait__actions { display: none; }
+.ard-login-wait:not([data-state="wait"]) :is(.ard-login-request__words, .ard-login-request__check-label) { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .ard-login-wait .ard-progress__bar { animation-duration: 4s; } }
+
+/* Отпечаток ключа в строке устройства (.ard-device__fp): отдельной строкой, не через «·», перенос только между словами — на 360 не режется.
+   data-key="changed" — тот же deviceId с другим ключом: «Ключ изменился», точка и слова --warn */
+.ard-device__fp { margin: 0; color: var(--muted); font-size: 12px; line-height: 16px; overflow-wrap: normal; word-break: normal; hyphens: none; }
+.ard-device__fp > b { color: var(--subtle); font-weight: 600; }
+.ard-device[data-key="changed"] .ard-device__key { color: var(--warn); font-weight: 600; }
+.ard-device[data-key="changed"] .ard-device__key::before { background: var(--warn); }

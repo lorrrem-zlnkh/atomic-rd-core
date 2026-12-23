@@ -7,11 +7,19 @@
 //   ard-device-cancel { id, all }     — подтверждение закрыли («Отмена», Esc)
 //   ard-device-signout { id, all }    — выход подтверждён (отменяемое); all — на всех, кроме этого
 //   ard-device-approve { id }         — «Подтвердить» у устройства, которое ждёт подтверждения ключа
-//   ard-login-request { id, answer }  — answer: "allow" | "deny" | "expired" (отменяемое)
+//   ard-login-request { id, answer, changed } — answer: "allow" | "deny" | "expired" (отменяемое); changed — ключ устройства изменился
+//   ard-login-ask { id }               — «Разрешить» при data-changed: второй шаг на месте кнопок («Всё равно разрешить» / «Отмена»)
+//   ard-login-cancel { id }            — второй шаг закрыли («Отмена», Esc)
+//   ard-login-wait { id, state }       — экран ожидания на новом устройстве сменил состояние: wait | ok | denied | expired | burned
+//   ard-login-wait-retry { id }        — «Отправить новый запрос» (отменяемое: preventDefault() — продукт сам рисует новый запрос)
+//   ard-login-wait-cancel { id }       — «Отменить запрос» на новом устройстве (отменяемое), дальше — состояние burned
 //   ard-sync-resolve { id, choice }   — choice: "mine" | "theirs" | "both" (отменяемое)
 //   ard-sync-conflicts { count }      — нажата строка «N конфликтов»
 // Состояния окна «Новый вход» — data-state="pending | allowed | denied | expired", тот же словарь, что у карточек подтверждения
 // и уведомлений-запросов системы: ответ встаёт на место кнопок, срок — строкой «Осталось N ч», истёкший запрос — «Срок вышел».
+// Отпечаток словами (data-mode="words", 23.12.2026): .ard-login-request__words — четыре слова, перенос только между словами, чтецу — одной
+// строкой (.ard-login-request__sr; нет — допишется сам). data-changed — ключ того же устройства изменился: красная строка
+// .ard-login-request__changed и второй шаг перед «Разрешить». Обратная сторона — экран ожидания .ard-login-wait на новом устройстве.
 
 const lgxOwned = (el) => !!el?.closest?.("[data-ard-owned]");
 const lgxEn = (el) => /^en/i.test(el?.closest?.("[lang]")?.getAttribute("lang") || document.documentElement.lang || "");
@@ -129,10 +137,11 @@ export function openLoginRequest(card) {
 /** Ответ на запрос: allow | deny | expired. Событие ard-login-request (отменяемое), затем итог на месте кнопок и фокус обратно. */
 export function answerLoginRequest(card, answer, { at = new Date(), text } = {}) {
   if (!card || lgxDone(card)) return false;
-  if (!lgxFire(card, "ard-login-request", { id: card.dataset.requestId || "", answer }, true)) return false;
+  if (!lgxFire(card, "ard-login-request", { id: card.dataset.requestId || "", answer, changed: card.hasAttribute("data-changed") }, true)) return false;
   if (lgxOwned(card)) return true;
   const had = card.contains(document.activeElement);
-  card.dataset.state = answer === "allow" ? "allowed" : answer === "deny" ? "denied" : "expired"; card.removeAttribute("data-error");
+  card.dataset.state = answer === "allow" ? "allowed" : answer === "deny" ? "denied" : "expired"; card.removeAttribute("data-error"); card.removeAttribute("data-confirm");
+  const box = card.querySelector(":scope .ard-login-request__confirm"); if (box) box.hidden = true;
   const confirmOnly = card.dataset.mode === "confirm";
   const line = text || (answer === "allow" ? lgxT(card, `${confirmOnly ? "Устройство подтверждено" : "Вход разрешён"} · ${lgxClock(at)}`, `${confirmOnly ? "Device confirmed" : "Sign-in allowed"} · ${lgxClock(at)}`)
     : answer === "deny" ? lgxT(card, `Вход отклонён · ${lgxClock(at)}. Устройство не получит доступ`, `Sign-in declined · ${lgxClock(at)}. The device gets no access`)
@@ -141,6 +150,59 @@ export function answerLoginRequest(card, answer, { at = new Date(), text } = {})
   if (had) { const back = lgxFocusBack.get(card); lgxFocusBack.delete(card); (back?.isConnected ? back : card).focus({ preventScroll: true }); }
   return true;
 }
+/* «Ключ изменился» (data-changed): «Разрешить» — вторичная, первое нажатие — вопрос на месте кнопок, как у «Выйти» в .ard-device */
+function lgxChanged(card) {
+  if (!card.hasAttribute("data-changed") || lgxOwned(card)) return;
+  if (!card.querySelector(":scope .ard-login-request__changed")) {
+    const p = document.createElement("p"); p.className = "ard-login-request__changed";
+    p.textContent = lgxT(card, "Ключ этого устройства изменился с прошлого подтверждения", "This device’s key has changed since it was last confirmed");
+    const foot = card.querySelector(":scope .ard-login-request__foot"); foot ? foot.before(p) : card.append(p);
+  }
+  card.querySelectorAll('[data-login-answer="allow"].accent').forEach((b) => { b.classList.replace("accent", "ghost"); b.dataset.wasAccent = ""; });
+}
+function lgxLoginBox(card) {
+  let box = card.querySelector(":scope .ard-login-request__confirm");
+  if (box) return box;
+  box = document.createElement("div"); box.className = "ard-login-request__confirm"; box.setAttribute("role", "group"); box.hidden = true;
+  const q = document.createElement("p"); q.className = "ard-login-request__ask"; q.textContent = lgxT(card, "Ключ изменился. Всё равно разрешить вход?", "The key has changed. Allow the sign-in anyway?");
+  box.setAttribute("aria-label", q.textContent);
+  const no = document.createElement("button"); no.type = "button"; no.className = "btn ghost"; no.dataset.loginCancel = ""; no.textContent = lgxT(card, "Отмена", "Cancel");
+  const yes = document.createElement("button"); yes.type = "button"; yes.className = "btn danger"; yes.dataset.loginConfirm = ""; yes.textContent = lgxT(card, "Всё равно разрешить", "Allow anyway");
+  const row = document.createElement("div"); row.className = "ard-login-request__confirm-actions"; row.append(no, yes);
+  box.append(q, row);
+  const actions = card.querySelector(":scope .ard-login-request__actions"); actions ? actions.after(box) : card.append(box);
+  return box;
+}
+/** Второй шаг перед «Разрешить» у запроса с data-changed: вопрос на месте кнопок, фокус — на «Отмена». */
+export function askLoginRequest(card) {
+  if (!card || lgxDone(card) || card.hasAttribute("data-confirm")) return false;
+  lgxFire(card, "ard-login-ask", { id: card.dataset.requestId || "" });
+  if (lgxOwned(card)) return true;
+  const box = lgxLoginBox(card); card.setAttribute("data-confirm", ""); box.hidden = false;
+  box.querySelector("[data-login-cancel]")?.focus({ preventScroll: true });
+  return true;
+}
+/** Закрыть второй шаг: кнопки снова на месте, фокус — на «Разрешить». */
+export function cancelLoginRequest(card) {
+  if (!card || !card.hasAttribute("data-confirm")) return false;
+  lgxFire(card, "ard-login-cancel", { id: card.dataset.requestId || "" });
+  if (lgxOwned(card)) return true;
+  card.removeAttribute("data-confirm");
+  const box = card.querySelector(":scope .ard-login-request__confirm"); if (box) box.hidden = true;
+  card.querySelector('.ard-login-request__actions [data-login-answer="allow"]')?.focus({ preventScroll: true });
+  return true;
+}
+// Отпечаток словами: чтецу — одной строкой, видимые слова от него скрыты
+function lgxWords(host) {
+  const list = [...(host.matches(".ard-login-request__words") ? [host] : []), ...host.querySelectorAll(".ard-login-request__words")];
+  list.forEach((w) => {
+    if (lgxOwned(w) || w.querySelector(":scope > .ard-login-request__sr")) return;
+    const kids = [...w.children], words = kids.map((c) => c.textContent.trim()).filter(Boolean);
+    kids.forEach((c) => c.setAttribute("aria-hidden", "true"));
+    const sr = document.createElement("span"); sr.className = "ard-login-request__sr"; sr.textContent = words.join(" "); w.prepend(sr);
+  });
+}
+
 /** Ошибка ответа (сеть, сервер): строка под кнопками, кнопки снова доступны. */
 export function failLoginRequest(card, text) {
   if (!card) return;
@@ -159,10 +221,12 @@ function lgxTick() {
 }
 function lgxScanRequests(node) {
   if (!(node instanceof Element)) return;
+  lgxWords(node);
   const all = [...(node.matches(".ard-login-request") ? [node] : []), ...node.querySelectorAll(".ard-login-request")];
   all.forEach((card) => {
     if (card.hasAttribute("data-expires-in") && !card.hasAttribute("data-expires")) card.dataset.expires = String(Date.now() + Number(card.dataset.expiresIn) * 1000);
     if (!card.dataset.state) card.dataset.state = "pending";
+    lgxChanged(card);
     if (card.hasAttribute("data-autofocus") && !card.hasAttribute("data-opened")) { card.setAttribute("data-opened", ""); openLoginRequest(card); }
   });
   if (all.length) lgxTick();
@@ -170,22 +234,113 @@ function lgxScanRequests(node) {
 let lgxRequests;
 export function startLoginRequests(root = document) {
   if (lgxRequests) return lgxRequests;
+  const allow = (card) => (card.hasAttribute("data-changed") ? askLoginRequest(card) : answerLoginRequest(card, "allow"));
   const onClick = (e) => {
-    const b = e.target instanceof Element && e.target.closest("[data-login-answer]"); if (!b) return;
-    const card = b.closest(".ard-login-request"); if (card) answerLoginRequest(card, b.dataset.loginAnswer === "allow" ? "allow" : "deny");
+    const t = e.target instanceof Element ? e.target : null, card = t?.closest(".ard-login-request"); if (!card) return;
+    if (t.closest("[data-login-cancel]")) { cancelLoginRequest(card); return; }
+    if (t.closest("[data-login-confirm]")) { answerLoginRequest(card, "allow"); return; }
+    const b = t.closest("[data-login-answer]"); if (!b) return;
+    if (b.dataset.loginAnswer === "allow") allow(card); else answerLoginRequest(card, "deny");
   };
   const onKey = (e) => {
     const t = e.target instanceof Element ? e.target : null, card = t?.closest(".ard-login-request");
     if (!card || lgxDone(card) || e.isComposing) return;
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); answerLoginRequest(card, "deny"); return; }
-    if (e.key === "Enter" && !t.closest("button, a[href], input, textarea, select, summary")) { e.preventDefault(); answerLoginRequest(card, "allow"); }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (card.hasAttribute("data-confirm")) cancelLoginRequest(card); else answerLoginRequest(card, "deny"); return; }
+    if (e.key === "Enter" && !t.closest("button, a[href], input, textarea, select, summary") && !card.hasAttribute("data-confirm")) { e.preventDefault(); allow(card); }
   };
   root.addEventListener("click", onClick); root.addEventListener("keydown", onKey);
   lgxScanRequests(root.documentElement || root);
-  const mo = typeof MutationObserver === "function" ? new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach(lgxScanRequests))) : null;
-  mo?.observe(root.documentElement || root, { childList: true, subtree: true });
+  const mo = typeof MutationObserver === "function" ? new MutationObserver((list) => list.forEach((m) => {
+    if (m.type === "attributes") { if (m.target.matches?.(".ard-login-request")) lgxChanged(m.target); return; }
+    m.addedNodes.forEach(lgxScanRequests);
+  })) : null;
+  mo?.observe(root.documentElement || root, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-changed"] });
   const timer = setInterval(lgxTick, 1000);
   return lgxRequests = { tick: lgxTick, destroy() { root.removeEventListener("click", onClick); root.removeEventListener("keydown", onKey); mo?.disconnect(); clearInterval(timer); lgxRequests = undefined; } };
+}
+
+/* ---------- Экран ожидания на новом устройстве .ard-login-wait (обратная сторона «Нового входа», 23.12.2026) ----------
+   data-state="wait | ok | denied | expired | burned": ждём «Разрешить» на другом устройстве (бегущая полоса, отпечаток словами, срок),
+   вход подтверждён, отклонён, срок вышел, запрос отменён. В denied / expired / burned — «Отправить новый запрос». data-offline — нет сети:
+   «Нет сети — запрос уйдёт, когда связь вернётся», полоса стоит. Заголовок и текст состояния — в .ard-login-wait__head (aria-live). */
+const LGX_WAIT = {
+  wait: ["Ждём подтверждения", "Откройте приложение на устройстве, где вы уже вошли, и нажмите «Разрешить».", "Waiting for confirmation", "Open the app on a device where you’re already signed in and tap Allow."],
+  ok: ["Вход подтверждён", "Другое устройство разрешило вход — можно продолжать.", "Sign-in confirmed", "The other device allowed the sign-in — you can go on."],
+  denied: ["Вход отклонён", "На другом устройстве вход отклонили. Если это были вы по ошибке — отправьте новый запрос.", "Sign-in declined", "The sign-in was declined on the other device. If that was a mistake, send a new request."],
+  expired: ["Срок запроса вышел", "Никто не ответил вовремя — запрос больше не действует.", "The request expired", "Nobody answered in time — the request is no longer valid."],
+  burned: ["Запрос отменён", "Этот запрос больше не действует.", "The request was cancelled", "This request is no longer valid."],
+};
+const lgxWaitDone = (card) => /^(denied|expired|burned)$/.test(card.dataset.state || "");
+const lgxWaitFirst = new WeakMap();
+/** Состояние экрана ожидания: wait | ok | denied | expired | burned. Свои слова — { title, text }. Событие ard-login-wait. */
+export function setLoginWait(card, state, { title, text } = {}) {
+  if (!card || !/^(wait|ok|denied|expired|burned)$/.test(state)) return false;
+  const was = card.dataset.state;
+  if (lgxOwned(card)) { if (was !== state) lgxFire(card, "ard-login-wait", { id: card.dataset.requestId || "", state }); return true; }
+  const had = card.contains(document.activeElement);
+  card.dataset.state = state;
+  const words = LGX_WAIT[state], en = lgxEn(card), first = lgxWaitFirst.get(card);
+  const head = card.querySelector(".ard-login-wait__head");
+  if (head) {
+    head.setAttribute("aria-live", "polite");
+    const tt = head.querySelector(".ard-login-wait__title"), tx = head.querySelector(".ard-login-wait__text");
+    if (tt) tt.textContent = title || (state === "wait" && first ? first.title : words[en ? 2 : 0]);
+    if (tx) tx.textContent = text || (state === "wait" && first ? first.text : words[en ? 3 : 1]);
+  }
+  if (was !== state) lgxFire(card, "ard-login-wait", { id: card.dataset.requestId || "", state });
+  // Кнопки под пальцем сменились — фокус на ту, что осталась: «Отправить новый запрос» в итоге, «Отменить запрос» в ожидании, иначе на экран
+  if (had) (card.querySelector(lgxWaitDone(card) ? "[data-login-wait-retry]" : state === "wait" ? "[data-login-wait-cancel]" : ":scope") || card).focus({ preventScroll: true });
+  return true;
+}
+/** Нет сети: строка «Нет сети — запрос уйдёт, когда связь вернётся», полоса останавливается. */
+export function setLoginWaitOffline(card, offline = true) {
+  if (!card || lgxOwned(card)) return false;
+  card.toggleAttribute("data-offline", !!offline);
+  const n = lgxLine(card, "ard-login-wait__offline", lgxT(card, "Нет сети — запрос уйдёт, когда связь вернётся", "No connection — the request will go out once you’re back online"));
+  n.setAttribute("role", "status");
+  const head = card.querySelector(".ard-login-wait__head"); if (head && n.previousElementSibling !== head) head.after(n);
+  return true;
+}
+/** Показать экран: фокус на него, чтец прочтёт заголовок. */
+export function openLoginWait(card) {
+  if (!card) return;
+  card.hidden = false; if (!card.hasAttribute("tabindex")) card.tabIndex = -1;
+  card.focus({ preventScroll: true });
+}
+function lgxScanWaits(node) {
+  if (!(node instanceof Element)) return;
+  const all = [...(node.matches(".ard-login-wait") ? [node] : []), ...node.querySelectorAll(".ard-login-wait")];
+  all.forEach((card) => {
+    if (lgxOwned(card)) return;
+    if (!card.dataset.state) card.dataset.state = "wait";
+    if (!card.hasAttribute("tabindex")) card.tabIndex = -1;
+    card.querySelector(".ard-login-wait__head")?.setAttribute("aria-live", "polite");
+    // Свои слова ожидания из разметки — вернутся после «Отправить новый запрос»
+    if (!lgxWaitFirst.has(card) && card.dataset.state === "wait") lgxWaitFirst.set(card, { title: card.querySelector(".ard-login-wait__title")?.textContent || "", text: card.querySelector(".ard-login-wait__text")?.textContent || "" });
+    if (card.hasAttribute("data-expires-in") && !card.hasAttribute("data-expires")) card.dataset.expires = String(Date.now() + Number(card.dataset.expiresIn) * 1000);
+    if (card.hasAttribute("data-offline") && !card.querySelector(".ard-login-wait__offline")) setLoginWaitOffline(card, true);
+  });
+}
+function lgxWaitTick() {
+  const now = Date.now();
+  document.querySelectorAll('.ard-login-wait[data-state="wait"][data-expires]').forEach((card) => { if (!lgxOwned(card) && +card.dataset.expires <= now) setLoginWait(card, "expired"); });
+}
+let lgxWaits;
+export function startLoginWaits(root = document) {
+  if (lgxWaits) return lgxWaits;
+  const onClick = (e) => {
+    const t = e.target instanceof Element ? e.target : null, card = t?.closest(".ard-login-wait"); if (!card) return;
+    const id = card.dataset.requestId || "";
+    if (t.closest("[data-login-wait-retry]")) { if (lgxFire(card, "ard-login-wait-retry", { id }, true) && !lgxOwned(card)) { if (card.hasAttribute("data-expires-in")) card.dataset.expires = String(Date.now() + Number(card.dataset.expiresIn) * 1000); else delete card.dataset.expires; setLoginWait(card, "wait"); } return; }
+    if (t.closest("[data-login-wait-cancel]")) { if (lgxFire(card, "ard-login-wait-cancel", { id }, true) && !lgxOwned(card)) setLoginWait(card, "burned"); }
+  };
+  const net = () => document.querySelectorAll(".ard-login-wait[data-auto-offline]").forEach((c) => setLoginWaitOffline(c, !navigator.onLine));
+  root.addEventListener("click", onClick); addEventListener("online", net); addEventListener("offline", net);
+  lgxScanWaits(root.documentElement || root); net();
+  const mo = typeof MutationObserver === "function" ? new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach(lgxScanWaits))) : null;
+  mo?.observe(root.documentElement || root, { childList: true, subtree: true });
+  const timer = setInterval(lgxWaitTick, 1000);
+  return lgxWaits = { tick: lgxWaitTick, destroy() { root.removeEventListener("click", onClick); removeEventListener("online", net); removeEventListener("offline", net); mo?.disconnect(); clearInterval(timer); lgxWaits = undefined; } };
 }
 
 /* ---------- Конфликт синхронизации: «Оставить мою», «Взять другую», «Сохранить обе», отметка «решено» ---------- */
