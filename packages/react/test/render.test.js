@@ -84,5 +84,5 @@ test("виджеты", () => {
 });
 test("ручной режим: обёртки модуля без автозапуска", async () => {
   const m = await import("../src/index.js");
-  for (const n of ["loadAtomicRD", "showToast", "hideToast", "lockScroll", "unlockScroll", "setTheme"]) assert.equal(typeof m[n], "function", n);
+  for (const n of ["loadAtomicRD", "toast", "toastPromise", "showToast", "hideToast", "lockScroll", "unlockScroll", "setTheme"]) assert.equal(typeof m[n], "function", n);
 });

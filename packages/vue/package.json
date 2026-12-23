@@ -1,0 +1,15 @@
+{
+  "name": "@lorrrem-zlnkh/atomic-rd-vue",
+  "version": "26.5.14.0",
+  "description": "Atomic RD для Vue 3: компоненты-обёртки над веб-классами дизайн-системы",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": { ".": "./src/index.js" },
+  "files": ["src"],
+  "sideEffects": false,
+  "peerDependencies": { "vue": ">=3.3" },
+  "scripts": { "test": "node --test test/*.test.js" },
+  "repository": { "type": "git", "url": "https://github.com/lorrrem-zlnkh/atomic-rd-core.git", "directory": "packages/vue" },
+  "publishConfig": { "registry": "https://npm.pkg.github.com" },
+  "license": "MIT"
+}

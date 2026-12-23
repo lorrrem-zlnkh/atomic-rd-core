@@ -1,0 +1,134 @@
+// Atomic RD для Vue 3 — тонкие обёртки над веб-классами системы (спека Fima 23.12.2026: редактор, Fima Space и ИИ-коннект
+// на одних компонентах, без копий разметки). Пара пакета @lorrrem-zlnkh/atomic-rd-react: те же классы и атрибуты, что на витрине.
+// Стили — dist/atomic-rd.css (или atomic-rd.layer.css в слое @layer ard). Поведение — dist/atomic-rd-core.mjs: модуль без
+// автозапуска, DOM, которым владеет Vue, он не трогает. Без сборки: render-функции h().
+import { h, defineComponent, onMounted, onBeforeUnmount, ref, watch, nextTick } from "vue";
+
+const cx = (...a) => a.filter(Boolean).join(" ");
+const CDN = "https://ard.lorrrem.ru/dist/atomic-rd-core.mjs";
+let mod = null, modSrc = "";
+
+/** Модуль системы (один на страницу). src — свой адрес, например закреплённая версия dist/vГГ.С.Н.И/atomic-rd-core.mjs. */
+export function loadAtomicRD(src = CDN) {
+  if (!mod || modSrc !== src) { modSrc = src; mod = import(/* @vite-ignore */ src); }
+  return mod;
+}
+const call = (name) => (...args) => loadAtomicRD(modSrc || CDN).then(m => m[name](...args));
+/** Стопка тостов .ard-toaster: toast({ type, title, text, action: { label, onClick }, duration, persistent }) → { update, close }. */
+export const toast = call("toast");
+/** Тост загрузки, который сменится итогом: toastPromise(promise, { loading, success, error }). */
+export const toastPromise = (promise, opts) => loadAtomicRD(modSrc || CDN).then(m => m.toast.promise(promise, opts));
+export const showToast = call("showToast");
+export const hideToast = call("hideToast");
+export const lockScroll = call("lockScroll");
+export const unlockScroll = call("unlockScroll");
+/** Тема: "light" | "dark" | "system". */
+export const setTheme = call("setTheme");
+
+/** Заполняет иконки внутри el (ref на элемент) после монтирования и после каждого обновления watchSource. */
+export function useAtomicRD(el, { src = CDN, watchSource } = {}) {
+  const fill = () => loadAtomicRD(src).then(m => { if (el.value && m.fillIcons) m.fillIcons(el.value); }).catch(() => {});
+  onMounted(fill);
+  if (watchSource) watch(watchSource, () => nextTick(fill));
+}
+
+/** Иконка Lucide: <span data-icon>, SVG подставляет fillIcons. */
+export const Icon = defineComponent({
+  name: "ArdIcon", props: { name: { type: String, required: true } },
+  setup(p) {
+    const el = ref(null);
+    // Детей у обёртки Vue не ведёт: внутренний span ставим сами, fillIcons меняет его на SVG — сверке спорить не с чем
+    const draw = () => { if (!el.value) return; el.value.innerHTML = `<span data-icon="${p.name.replace(/[^a-z0-9-]/g, "")}"></span>`; loadAtomicRD(modSrc || CDN).then(m => m.fillIcons?.(el.value)).catch(() => {}); };
+    onMounted(draw); watch(() => p.name, draw);
+    return () => h("span", { ref: el, class: "ard-icon-slot", style: "display:contents", "aria-hidden": "true" });
+  },
+});
+
+/** Стопка тостов: <Toaster /> — место для toast(); вызовы toast() без host попадут в body. */
+export const Toaster = defineComponent({
+  name: "ArdToaster", props: { label: { type: String, default: "Уведомления" } },
+  setup(p, { expose }) {
+    const el = ref(null);
+    onMounted(() => loadAtomicRD(modSrc || CDN).then(m => m.startToasters?.(el.value?.parentElement || document)));
+    const push = (opts) => loadAtomicRD(modSrc || CDN).then(m => m.toast({ ...opts, host: el.value }));
+    expose({ toast: push });
+    // Содержимое списка ведёт toast() системы — Vue детей не рисует, поэтому сверка не спорит с ним
+    return () => h("ol", { ref: el, class: "ard-toaster", "aria-label": p.label });
+  },
+});
+
+/** Одиночный тост .toast (простой, без стопки). */
+export const Toast = defineComponent({
+  name: "ArdToast", props: { actionLabel: String }, emits: ["action"],
+  setup(p, { slots, emit }) {
+    return () => h("div", { class: "toast", role: "status" }, [slots.default?.(),
+      p.actionLabel ? h("button", { type: "button", class: "toast-action", onClick: () => emit("action") }, p.actionLabel) : null]);
+  },
+});
+
+export const Snackbar = defineComponent({
+  name: "ArdSnackbar", props: { actionLabel: String, closable: Boolean, closeLabel: { type: String, default: "Закрыть" } }, emits: ["action", "close"],
+  setup(p, { slots, emit }) {
+    return () => h("div", { class: "ard-snackbar", role: "status" }, [h("span", { class: "ard-snackbar__text" }, slots.default?.()),
+      p.actionLabel || p.closable ? h("div", { class: "ard-snackbar__actions" }, [
+        p.actionLabel ? h("button", { type: "button", class: "ard-snackbar__action", onClick: () => emit("action") }, p.actionLabel) : null,
+        p.closable ? h("button", { type: "button", class: "ard-snackbar__close", "aria-label": p.closeLabel, onClick: () => emit("close") }, [h(Icon, { name: "x" })]) : null]) : null]);
+  },
+});
+
+/** Аватар: image — фото, иначе инициалы на цвете категории cat (--c-<cat>). */
+export const Avatar = defineComponent({
+  name: "ArdAvatar", props: { initials: String, image: String, cat: { type: String, default: "other" }, size: [Number, String] },
+  setup(p) {
+    const sz = () => (p.size ? { width: typeof p.size === "number" ? `${p.size}px` : p.size, height: typeof p.size === "number" ? `${p.size}px` : p.size } : {});
+    return () => p.image ? h("img", { class: "avatar", src: p.image, alt: p.initials || "", style: sz() })
+      : h("span", { class: "avatar light-text", style: { "--cat": `var(--c-${p.cat})`, ...sz() } }, p.initials);
+  },
+});
+
+export const Informer = defineComponent({
+  name: "ArdInformer", props: { title: String, text: String, image: String, actionLabel: String, glass: Boolean }, emits: ["action"],
+  setup(p, { emit }) {
+    return () => h("div", { class: cx("ard-informer", p.glass && "ard-informer--glass") }, [
+      p.image ? h("span", { class: "ard-avatar--character", style: { "--s": "52px" }, role: "img", "aria-hidden": "true" }, [h("img", { src: p.image, alt: "" })]) : null,
+      h("p", { class: "ard-informer__text" }, [h("b", null, p.title), p.text ? h("small", null, p.text) : null]),
+      p.actionLabel ? h("button", { type: "button", class: "btn sm ard-informer__action", onClick: () => emit("action") }, p.actionLabel) : null]);
+  },
+});
+
+/** Подсказка: оборачивает элемент атрибутами data-tip (подпись рисует startTooltips() системы). cursor — у курсора. */
+export const Tooltip = defineComponent({
+  name: "ArdTooltip", props: { text: { type: String, required: true }, cursor: Boolean, as: { type: String, default: "span" } },
+  setup(p, { slots }) {
+    return () => h(p.as, { "data-tip": p.text, ...(p.cursor ? { "data-tip-cursor": "" } : {}) }, slots.default?.());
+  },
+});
+
+/** Окно подтверждения (alertdialog): v-model:open, события confirm и cancel. Esc и подложка — отмена. */
+export const ConfirmDialog = defineComponent({
+  name: "ArdConfirmDialog",
+  props: { open: Boolean, title: String, text: String, confirmLabel: { type: String, default: "Удалить" }, cancelLabel: { type: String, default: "Отмена" }, destructive: { type: Boolean, default: true } },
+  emits: ["confirm", "cancel", "update:open"],
+  setup(p, { emit }) {
+    const box = ref(null);
+    const cancel = () => { emit("cancel"); emit("update:open", false); };
+    const confirm = () => { emit("confirm"); emit("update:open", false); };
+    const onKey = (e) => { if (p.open && e.key === "Escape") cancel(); };
+    onMounted(() => document.addEventListener("keydown", onKey));
+    onBeforeUnmount(() => document.removeEventListener("keydown", onKey));
+    watch(() => p.open, (o) => { call(o ? "lockScroll" : "unlockScroll")().catch(() => {}); if (o) nextTick(() => box.value?.querySelector(".btn:last-child")?.focus()); });
+    return () => p.open ? h("div", { class: "dialog-root" }, [h("div", { class: "dialog-scrim", onClick: cancel }),
+      h("div", { ref: box, class: "dialog glass", role: "alertdialog", "aria-modal": "true", "aria-label": p.title }, [
+        h("h2", null, p.title), p.text ? h("p", null, p.text) : null,
+        h("div", { class: "dialog-actions" }, [h("button", { type: "button", class: "btn ghost", onClick: cancel }, p.cancelLabel),
+          h("button", { type: "button", class: cx("btn", p.destructive && "danger"), onClick: confirm }, p.confirmLabel)])])]) : null;
+  },
+});
+
+export const Button = defineComponent({
+  name: "ArdButton", props: { variant: { type: String, default: "primary" }, size: { type: String, default: "md" }, block: Boolean, icon: String, type: { type: String, default: "button" } },
+  setup(p, { slots }) {
+    return () => h("button", { type: p.type, class: p.variant === "text" ? "link-btn" : cx("btn", p.variant !== "primary" && p.variant, p.size === "sm" && "sm", p.block && "block") },
+      [p.icon ? h(Icon, { name: p.icon }) : null, slots.default?.()]);
+  },
+});

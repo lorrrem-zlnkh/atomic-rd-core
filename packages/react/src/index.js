@@ -26,6 +26,10 @@ export function useAtomicRD(ref, src = CDN) {
 
 const call = (name) => (...args) => loadAtomicRD(modSrc || CDN).then(m => m[name](...args));
 /** Тост системы: showToast(text, { action, persistent, loading, duration, id }). Возвращает промис тоста. */
+/** Стопка тостов .ard-toaster: toast({ type: "info" | "success" | "error" | "loading", title, text, action: { label, onClick }, duration, persistent, host }) → { update, close }. */
+export const toast = call("toast");
+/** Тост загрузки, который сменится итогом: toastPromise(promise, { loading, success, error }). */
+export const toastPromise = (promise, opts) => loadAtomicRD(modSrc || CDN).then(m => m.toast.promise(promise, opts));
 export const showToast = call("showToast");
 export const hideToast = call("hideToast");
 /** Запрет прокрутки страницы под окном (счётчик: каждому lockScroll — свой unlockScroll). */

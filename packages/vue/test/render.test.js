@@ -1,0 +1,34 @@
+// Разметка обёрток Vue совпадает с разметкой витрины и пакета React. Vue берётся из NODE_PATH (в пакете нет node_modules).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import path from "node:path";
+const req = createRequire(path.join(process.env.NODE_PATH || process.cwd(), "x.js"));
+const { createSSRApp, h } = req("vue");
+const { renderToString } = req("@vue/server-renderer");
+const ard = await import("../src/index.js");
+const r = (c, props, slot) => renderToString(createSSRApp({ render: () => h(c, props, slot ? { default: () => slot } : undefined) }));
+const clean = (s) => s.replace(/<!--\[-->|<!--\]-->|<!---->/g, "");
+
+test("кнопка", async () => {
+  assert.equal(clean(await r(ard.Button, null, "Сохранить")), '<button type="button" class="btn">Сохранить</button>');
+  assert.equal(clean(await r(ard.Button, { variant: "ghost", size: "sm" }, "Отмена")), '<button type="button" class="btn ghost sm">Отмена</button>');
+});
+test("снекбар", async () => {
+  assert.match(clean(await r(ard.Snackbar, { actionLabel: "Вернуть", closable: true }, "Удалено")), /^<div class="ard-snackbar" role="status"><span class="ard-snackbar__text">Удалено<\/span><div class="ard-snackbar__actions"><button type="button" class="ard-snackbar__action">Вернуть<\/button><button type="button" class="ard-snackbar__close" aria-label="Закрыть">/);
+});
+test("аватар", async () => {
+  assert.equal(clean(await r(ard.Avatar, { initials: "АБ", cat: "work" })), '<span class="avatar light-text" style="--cat:var(--c-work);">АБ</span>');
+});
+test("информер", async () => {
+  assert.equal(clean(await r(ard.Informer, { title: "Новое", text: "Три задачи", actionLabel: "Открыть", glass: true })), '<div class="ard-informer ard-informer--glass"><p class="ard-informer__text"><b>Новое</b><small>Три задачи</small></p><button type="button" class="btn sm ard-informer__action">Открыть</button></div>');
+});
+test("подсказка, стопка тостов, окно", async () => {
+  assert.equal(clean(await r(ard.Tooltip, { text: "Назад", cursor: true }, "x")), '<span data-tip="Назад" data-tip-cursor>x</span>');
+  assert.equal(clean(await r(ard.Toaster)), '<ol class="ard-toaster" aria-label="Уведомления"></ol>');
+  assert.equal(clean(await r(ard.ConfirmDialog, { open: false })), "");
+  assert.match(clean(await r(ard.ConfirmDialog, { open: true, title: "Удалить слой?", text: "Отменить нельзя" })), /role="alertdialog".*<h2>Удалить слой\?<\/h2><p>Отменить нельзя<\/p>.*class="btn ghost">Отмена<.*class="btn danger">Удалить</);
+});
+test("функции системы", () => {
+  for (const n of ["loadAtomicRD", "toast", "toastPromise", "showToast", "hideToast", "lockScroll", "unlockScroll", "setTheme", "useAtomicRD"]) assert.equal(typeof ard[n], "function", n);
+});

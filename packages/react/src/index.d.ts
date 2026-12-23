@@ -3,6 +3,10 @@ import type { ReactNode, ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttribut
 export function useAtomicRD(ref: RefObject<HTMLElement>, src?: string): void;
 /** Модуль atomic-rd-core.mjs (без автозапуска). */
 export function loadAtomicRD(src?: string): Promise<Record<string, any>>;
+export type ArdToastOptions = { type?: "info" | "success" | "error" | "loading"; title?: string; text?: string; icon?: string; action?: { label: string; onClick?: () => void }; duration?: number; persistent?: boolean; host?: HTMLElement; onClose?: () => void };
+export type ArdToastHandle = { update(o: ArdToastOptions): ArdToastHandle; close(): void; element: HTMLLIElement };
+export function toast(o: ArdToastOptions): Promise<ArdToastHandle>;
+export function toastPromise<T>(p: Promise<T>, o: { loading?: string | ArdToastOptions; success?: string | ArdToastOptions | ((r: T) => string | ArdToastOptions); error?: string | ArdToastOptions | ((e: unknown) => string | ArdToastOptions) }): Promise<T>;
 export function showToast(text: string, opts?: { id?: string; action?: { label: string; onClick?: () => void } | null; persistent?: boolean; loading?: boolean; duration?: number; root?: HTMLElement }): Promise<any>;
 export function hideToast(id?: string): Promise<void>;
 export function lockScroll(): Promise<void>;

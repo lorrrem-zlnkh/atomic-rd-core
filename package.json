@@ -1,6 +1,6 @@
 {
   "name": "atomic-rd-core",
-  "version": "26.5.1300",
+  "version": "26.5.1400",
   "description": "Atomic RD — открытое ядро дизайн-системы Lorrrem: токены, стили, компоненты, эффекты и обёртки React",
   "type": "module",
   "main": "./dist/atomic-rd.js",
@@ -8,10 +8,13 @@
     ".": "./dist/atomic-rd.js",
     "./atomic-rd.css": "./dist/atomic-rd.css",
     "./atomic-rd.js": "./dist/atomic-rd.js",
+    "./atomic-rd.layer.css": "./dist/atomic-rd.layer.css",
+    "./core": "./dist/atomic-rd-core.mjs",
     "./react": {
       "types": "./packages/react/src/index.d.ts",
       "default": "./packages/react/src/index.js"
     },
+    "./vue": "./packages/vue/src/index.js",
     "./tokens.json": "./tokens/tokens.json",
     "./dist/*": "./dist/*"
   },
@@ -19,15 +22,20 @@
     "dist",
     "tokens/tokens.json",
     "packages/react/src",
+    "packages/vue/src",
     "LICENSE",
     "README.md",
     "VERSION"
   ],
   "peerDependencies": {
-    "react": ">=18"
+    "react": ">=18",
+    "vue": ">=3.3"
   },
   "peerDependenciesMeta": {
     "react": {
+      "optional": true
+    },
+    "vue": {
       "optional": true
     }
   },
