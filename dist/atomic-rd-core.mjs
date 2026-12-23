@@ -1,0 +1,1846 @@
+// Atomic RD 26.5.14.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
+export const I = {
+  overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
+  list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h.01" /><path d="M3 12h.01" /><path d="M3 19h.01" /><path d="M8 5h13" /><path d="M8 12h13" /><path d="M8 19h13" /></svg>',
+  calendar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /></svg>',
+  stats: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" /></svg>',
+  settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H3" /><path d="M12 19H3" /><path d="M14 3v4" /><path d="M16 17v4" /><path d="M21 12h-9" /><path d="M21 19h-5" /><path d="M21 5h-7" /><path d="M8 10v4" /><path d="M8 12H3" /></svg>',
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-plus"><path d="M5 12h14" /><path d="M12 5v14" /></svg>',
+  close: '<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-x"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>',
+  left: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>',
+  right: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>',
+  ext: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>',
+  image: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg>',
+  search: '<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-search"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>',
+  spark: '<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-sparkles"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /><path d="M20 2v4" /><path d="M22 4h-4" /><circle cx="4" cy="20" r="2" /></svg>',
+  monitor: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2" /><line x1="8" x2="16" y1="21" y2="21" /><line x1="12" x2="12" y1="17" y2="21" /></svg>',
+  sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>',
+  moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></svg>',
+  eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></svg>',
+  user: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>',
+  edit: '<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-pencil"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></svg>',
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-pause"><rect x="14" y="3" width="5" height="18" rx="1" /><rect x="5" y="3" width="5" height="18" rx="1" /></svg>',
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>',
+  trash: '<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-trash-2"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>',
+  shield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg>',
+};
+
+// Atomic RD — уровень стекла (glass level): сколько стеклянных поверхностей размывают фон.
+//   full — всё стекло (явное переопределение);
+//   nav  — только навигация (нижняя панель на телефоне, левая панель на компьютере);
+//   none — непрозрачные поверхности без размытия (дефолт на Android).
+// Авто: Android — none, остальные платформы — full. Ручное переопределение в любую
+// сторону — data-glass="full|nav|none" на <html> или AtomicRD.setGlassLevel(уровень).
+// Класс на <html>: glass-nav / glass-none (full — без класса). Правила — в styles.css, «Уровни стекла».
+const GLASS_LEVELS = ["full", "nav", "none"];
+export function autoGlassLevel() {
+  return /Android/i.test(navigator.userAgent) ? "none" : "full";
+}
+export function glassLevel() {
+  const html = document.documentElement;
+  return html.classList.contains("glass-none") ? "none" : html.classList.contains("glass-nav") ? "nav" : "full";
+}
+export function setGlassLevel(level) {
+  const auto = level == null || level === "auto";
+  const v = auto ? autoGlassLevel() : level;
+  if (!GLASS_LEVELS.includes(v)) return;
+  const html = document.documentElement;
+  html.classList.toggle("glass-nav", v === "nav");
+  html.classList.toggle("glass-none", v === "none");
+  auto ? delete html.dataset.glass : (html.dataset.glass = v);
+}
+export function startGlass() {
+  const html = document.documentElement;
+  // Ручное переопределение продукта (атрибут или класс на <html>) важнее авто
+  if (html.dataset.glass) return setGlassLevel(html.dataset.glass);
+  if (html.classList.contains("glass-nav") || html.classList.contains("glass-none")) return;
+  setGlassLevel("auto");
+}
+
+// Atomic RD — стиль стекла системы и изгиб поверхностей (02–03.12.2026).
+// Стиль один на всю систему: меню, окна, навигация, панели, таблицы, плавающие кнопки, класс .ard-liquid и 3D-модели.
+// Параметры и значения — как у Glisse (glisse.kelvinzhang.com, MIT), код свой.
+//
+// Стиль живёт в токенах --ard-liquid-* (ard-glass.css), из них считаются --glass, --glass-card, --glass-strong и размытие.
+// Готовый стиль без скрипта — <html data-glass-style="smoke|clear|lens">. Со скриптом — setGlassStyle("smoke") или setGlassStyle({ … }).
+// startLiquidGlass() гнёт фон у края: у .ard-liquid и у плавающих поверхностей системы. Гнёт только Chromium;
+// в Safari и Firefox остаются размытие, тон и кромка.
+
+/** Готовые стили. glass: "auto" — тон по теме: белый в светлой, графитовый в тёмной. */
+export const LIQUID_PRESETS = {
+  regular: { depth: 0.6, bend: 2, dispersion: 0.6, zoom: 1, blur: 16, saturation: 1.5, glass: "auto", glassOpacity: 0.6, rimShine: 0.3, transparency: null },
+  smoke: { depth: 0.6, bend: 2, dispersion: 0.6, zoom: 1, blur: 12, saturation: 1.5, glass: "#282828", glassOpacity: 0.62, rimShine: 0.13, transparency: null },
+  clear: { depth: 0.6, bend: 2, dispersion: 0.6, zoom: 1, blur: 0.5, saturation: 1.5, glass: "auto", glassOpacity: 0.14, rimShine: 0.3, transparency: null },
+  lens: { depth: 0.55, bend: 1.7, dispersion: 1.4, zoom: 1.29, blur: 0, saturation: 1, glass: "auto", glassOpacity: 0.03, rimShine: 0.8, transparency: null },
+};
+/** Готовый стиль по имени. До 26.3.20.0 «Дымчатое» называлось menu — старое имя понимаем. */
+export const liquidPreset = name => LIQUID_PRESETS[name === "menu" ? "smoke" : name];
+const LIQUID_TOKENS = { depth: "depth", bend: "bend", dispersion: "dispersion", zoom: "zoom", blur: "blur", saturation: "saturation", glass: "tint", glassOpacity: "tint-opacity", rimShine: "rim" };
+const liquidLight = hex => { const n = parseInt(String(hex).slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > 0.55; };
+
+/** Плотности стиля: op — поверхности в потоке и .ard-liquid, panel — меню и окна. transparency (0…1) — прозрачность меню и окон,
+ *  остальное стекло меняется в той же доле; null — как в стиле: меню и окна плотнее, чтобы их текст не смешался со страницей. */
+export function liquidDensity({ glassOpacity: op, transparency }) {
+  const own = 0.56 + op * 0.5;
+  if (transparency == null) return { op, panel: Math.min(own, 1) };
+  const panel = Math.min(Math.max(1 - transparency, 0), 1);
+  return { op: panel <= own ? op * panel / own : op + (1 - op) * (panel - own) / Math.max(1 - own, 1e-6), panel };
+}
+/** Цвет стекла «по теме» числом — для WebGL, где токен --ard-liquid-base не прочитать. */
+export const liquidBase = () => { const t = document.documentElement.dataset.theme; return (t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches) ? "#262623" : "#ffffff"; };
+/** Цвет текста на .ard-liquid поверх фото: на плотном стекле — по тону, на прозрачном — белый. */
+export function liquidInk(o) {
+  const { glass } = o;
+  if (liquidDensity(o).op < 0.35) return "#ffffff";
+  return glass === "auto" ? "var(--ard-liquid-base-ink)" : liquidLight(glass) ? "#141414" : "#ffffff";
+}
+/** Тон плотного стекла: "dark" или "light", если он задан цветом; null — стекло следует теме. Ставится в data-glass-tone на <html>. */
+export function glassTone(o) {
+  if (o.glass === "auto") return null;
+  // Сквозь редкое стекло видна страница: с какой-то плотности текст темы читается лучше, чем текст под тон
+  const { op, panel } = liquidDensity(o), light = liquidLight(o.glass);
+  return op < 0.35 || panel < (light ? 0.46 : 0.62) ? null : light ? "light" : "dark";
+}
+/** Настройки → токены стиля. */
+export function liquidVars(o) {
+  const out = {}, auto = o.glass === "auto", { op, panel } = liquidDensity(o), pct = v => `${+(v * 100).toFixed(1)}%`;
+  for (const [k, name] of Object.entries(LIQUID_TOKENS)) if (o[k] != null) out[`--ard-liquid-${name}`] = k === "blur" ? `${o[k]}px` : k === "glassOpacity" ? pct(op) : k === "glass" && auto ? "var(--ard-liquid-base)" : String(o[k]);
+  out["--ard-liquid-panel"] = o.transparency == null ? "calc(56% + var(--ard-liquid-tint-opacity) * .5)" : pct(panel);
+  // редкий цветной тон для окон и навигации разбавляется цветом темы, иначе текст темы ляжет на чужой цвет
+  const mix = Math.min(Math.max(0.4 + (op - 0.2) * 4, 0.4), 1);
+  out["--ard-liquid-solid"] = auto ? "var(--ard-liquid-base)" : mix < 1 ? `color-mix(in srgb, ${o.glass} ${pct(mix)}, var(--ard-liquid-base))` : o.glass;
+  const ink = out["--ard-liquid-ink"] = liquidInk(o);
+  // белый текст на прозрачном стекле держит мягкая тень: фон под ним бывает любым
+  out["--ard-liquid-text-shadow"] = ink === "#ffffff" && op < 0.45 ? "0 0 1px rgba(0,0,0,.35), 0 1px 10px rgba(0,0,0,.6)" : "none";
+  return out;
+}
+/** Стиль стекла всей системы: имя готового стиля, свои настройки поверх «Молочного» или null — вернуть как в CSS. */
+export function setGlassStyle(style) {
+  const html = document.documentElement, o = typeof style === "string" ? liquidPreset(style) : style && { ...LIQUID_PRESETS.regular, ...style };
+  if (style && !o) return;
+  delete html.dataset.glassStyle;
+  for (const k of Object.keys(liquidVars(LIQUID_PRESETS.regular))) html.style.removeProperty(k);
+  const tone = o && glassTone(o);
+  tone ? (html.dataset.glassTone = tone) : delete html.dataset.glassTone;
+  if (o) Object.entries(liquidVars(o)).forEach(([k, v]) => html.style.setProperty(k, v));
+}
+
+/* ---------- изгиб поверхностей ----------
+   Имена с приставкой liquid: в dist/atomic-rd.js все скрипты лежат в одном модуле. */
+
+const liquidChromium = () => {
+  const b = navigator.userAgentData?.brands;
+  return b ? b.some(x => x.brand === "Chromium") : /Chrome\/\d/.test(navigator.userAgent) && !/CriOS|FxiOS/.test(navigator.userAgent);
+};
+const LIQUID_NS = "http://www.w3.org/2000/svg";
+const liquidNode = (name, attrs, ...kids) => { const n = document.createElementNS(LIQUID_NS, name); for (const k in attrs) n.setAttribute(k, attrs[k]); n.append(...kids); return n; };
+let liquidHost = null, liquidUid = 0;
+const liquidKnown = new Map();   // поверхность → { key, filter, near, own }: own — .ard-liquid, иначе плавающая поверхность системы
+// Под этими поверхностями ходит страница, и изгиб на них виден. Стекло в потоке лежит на ровном фоне: гнуть там нечего, а фильтр стоит денег
+const LIQUID_FLOAT = ".glass, .ard-section-nav, .ard-navbar, .ard-bottombar, .ard-rail, .ard-appbar--glass, .ard-appbar--scrolled, .ard-menu, .ard-popover, .gsel-menu, .sheet, .dialog, .ard-sidesheet, .ard-hovercard__card, .ard-rich-tooltip, .ard-command, .ard-combobox__listbox, .ard-searchbar__view, .ard-navmenu__panel, .ard-toaster__toast, .ard-fab, .ard-navdrawer, .ard-fin-tabbar, .ard-acc-tabbar, .ard-media-tabbar, .ard-svc-tabbar";
+const liquidFloats = el => { const p = getComputedStyle(el).position; return p === "fixed" || p === "absolute" || p === "sticky" || !!el.closest(".ard-backdrop, .ard-bottombar-row, [data-glass-scene]"); };
+const liquidFlat = () => { const h = document.documentElement, l = h.dataset.glass; return h.classList.contains("glass-none") || h.classList.contains("glass-nav") || l === "none" || l === "nav"; };
+
+/** Карта сдвига для скруглённого прямоугольника: красный — по горизонтали, зелёный — по вертикали, серый — на месте.
+ *  Карта гладкая, поэтому считается не крупнее 12 тысяч точек и растягивается на поверхность. Сила изгиба в неё не входит
+ *  (при увеличении 1): изгиб меняет только масштаб сдвига, и карта берётся готовая. */
+const liquidMaps = new Map();
+function bendMap(w, h, r, { depth, bend, zoom }) {
+  const plain = zoom === 1, power = plain ? 1 : bend, key = [w, h, r, depth, zoom, power].join("|");
+  let map = liquidMaps.get(key);
+  if (!map) {
+    const k = Math.min(1, Math.sqrt(12000 / (w * h))), W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k));
+    const hw = w / 2, hh = h / 2, bevel = Math.max(1, Math.min(hw, hh) * Math.min(Math.max(depth, 0), 1));
+    const turn = Math.min(Math.max(r, bevel), hw, hh), grow = 1 / Math.max(zoom, 0.25) - 1;
+    const vx = new Float32Array(W * H), vy = new Float32Array(W * H);
+    let max = 0.001;
+    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
+      const px = (x + 0.5) * w / W - hw, py = (y + 0.5) * h / H - hh, ax = Math.abs(px), ay = Math.abs(py);
+      const qx = ax - hw + r, qy = ay - hh + r;
+      const inner = r - Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - Math.min(Math.max(qx, qy), 0);   // px до края
+      let dx = px * grow, dy = py * grow;
+      if (inner < bevel) {
+        const t = Math.max(inner, 0) / bevel, pull = power / 2 * bevel * (1 - Math.sqrt((2 - t) * t));
+        const tx = ax - hw + turn, ty = ay - hh + turn;                                                // наружу, с плавным поворотом в углах
+        let nx = 0, ny = 0;
+        if (tx > 0 && ty > 0) { const l = Math.hypot(tx, ty); nx = tx / l; ny = ty / l; } else if (tx > ty) nx = 1; else ny = 1;
+        dx -= Math.sign(px) * nx * pull; dy -= Math.sign(py) * ny * pull;
+      }
+      vx[i] = dx; vy[i] = dy; max = Math.max(max, Math.abs(dx), Math.abs(dy));
+    }
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d"), img = g.createImageData(W, H), d = img.data;
+    for (let i = 0; i < vx.length; i++) {
+      d[i * 4] = Math.round(127.5 + vx[i] / max * 127); d[i * 4 + 1] = Math.round(127.5 + vy[i] / max * 127); d[i * 4 + 2] = 128; d[i * 4 + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    map = { url: c.toDataURL(), scale: max * 2 };
+    liquidMaps.set(key, map);
+    if (liquidMaps.size > 60) liquidMaps.delete(liquidMaps.keys().next().value);
+  }
+  return plain ? { url: map.url, scale: map.scale * bend } : map;
+}
+
+function bendFilter(w, h, map, dispersion) {
+  const id = `ard-liquid-${++liquidUid}`, box = { x: 0, y: 0, width: w, height: h };
+  const move = (k, result) => liquidNode("feDisplacementMap", { in: "SourceGraphic", in2: "map", scale: (map.scale * k).toFixed(2), xChannelSelector: "R", yChannelSelector: "G", result });
+  const steps = [liquidNode("feImage", { href: map.url, preserveAspectRatio: "none", ...box, result: "map" })];
+  if (dispersion < 0.01) steps.push(move(1, "bent"));
+  else {
+    // радуга: пять отсчётов от красного (гнётся сильнее) к синему, цвета перекрываются — без неоновых контуров
+    const k = dispersion * 0.1, spectrum = [[1, 0.4, 0, 0], [0.5, 0.4, 0.25, 0], [0, 0.2, 0.5, 0.2], [-0.5, 0, 0.25, 0.4], [-1, 0, 0, 0.4]];
+    spectrum.forEach(([t, r, g, b], i) => {
+      steps.push(move(Math.max(1 + k * t, 0), `m${i}`), liquidNode("feColorMatrix", { in: `m${i}`, type: "matrix", result: `c${i}`, values: `${r} 0 0 0 0  0 ${g} 0 0 0  0 0 ${b} 0 0  0 0 0 1 0` }));
+      if (i) steps.push(liquidNode("feComposite", { in: i > 1 ? `s${i - 1}` : "c0", in2: `c${i}`, operator: "arithmetic", k1: 0, k2: 1, k3: 1, k4: 0, result: `s${i}` }));
+    });
+  }
+  const filter = liquidNode("filter", { id, ...box, filterUnits: "userSpaceOnUse", primitiveUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB" }, ...steps);
+  return filter;
+}
+
+/** Замер поверхности: размер, скругление и токены. Отдельно от записи, чтобы раскладка считалась один раз на всех. */
+function liquidRead(el, own) {
+  const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight);
+  if (w < 4 || h < 4) return null;
+  const cs = getComputedStyle(el), v = (name, d) => { const n = parseFloat(cs.getPropertyValue(`--ard-liquid-${name}`)); return Number.isFinite(n) ? n : d; };
+  const o = { depth: v("depth", 0.6), bend: v("bend", 2), dispersion: v("dispersion", 0.6), zoom: v("zoom", 1) };
+  if (!own) { if (w < 32 || h < 32 || w * h > 900000) return null; o.zoom = 1; }   // системе хватает изгиба у края, увеличение под меню только мешает читать
+  const rad = cs.borderTopLeftRadius, r = Math.min(rad.endsWith("%") ? parseFloat(rad) / 100 * Math.min(w, h) : parseFloat(rad) || 0, w / 2, h / 2);
+  return { w, h, r, o, key: [w, h, r, ...Object.values(o)].join("|") };
+}
+function liquidStrip(el, was) {
+  if (was.own) el.style.removeProperty("--ard-liquid-filter"); else if (was.filter) el.style.backdropFilter = "";
+  was.filter?.remove(); was.filter = null; was.key = "";
+}
+function liquidDress(el, { w, h, r, o, key }) {
+  const was = liquidKnown.get(el);
+  if (!o.bend && o.zoom === 1) { liquidStrip(el, was); was.key = key; return; }
+  const filter = bendFilter(w, h, bendMap(w, h, r, o), o.dispersion);
+  liquidHost.append(filter);
+  if (was.own) el.style.setProperty("--ard-liquid-filter", `url(#${filter.id})`);
+  else el.style.backdropFilter = `url(#${filter.id}) var(--glass-blur-strong)`;
+  was.filter?.remove();
+  Object.assign(was, { key, filter });
+}
+
+let liquidSizes = null, liquidSeen = null, liquidQueued = false, liquidFound = true, liquidGrow = 0;
+/** Пересчитать изгиб: после смены токенов, которую скрипт не видит сам (не на <html>). */
+export function refreshLiquidGlass() {
+  if (!liquidHost || liquidQueued) return;
+  liquidQueued = true;
+  requestAnimationFrame(() => {
+    liquidQueued = false;
+    for (const [el, was] of liquidKnown) if (!el.isConnected) { was.filter?.remove(); liquidSizes.unobserve(el); liquidSeen.unobserve(el); liquidKnown.delete(el); }
+    const add = (el, own) => { if (!liquidKnown.has(el)) { liquidKnown.set(el, { key: "", near: false, own }); liquidSizes.observe(el); liquidSeen.observe(el); } };
+    for (const el of document.getElementsByClassName("ard-liquid")) add(el, true);
+    if (liquidFound) { liquidFound = false; document.querySelectorAll(LIQUID_FLOAT).forEach(el => { if (!el.classList.contains("ard-liquid")) add(el, false); }); }
+    // поверхности далеко за экраном ждут: их пересчитает IntersectionObserver, когда они подъедут
+    const work = [], flat = liquidFlat();
+    for (const [el, was] of liquidKnown) {
+      if (!was.near) continue;
+      if (!was.own && (flat || !liquidFloats(el))) { if (was.filter) liquidStrip(el, was); continue; }
+      const now = liquidRead(el, was.own); if (now && now.key !== was.key) work.push([el, now]);
+    }
+    work.forEach(([el, now]) => liquidDress(el, now));
+  });
+}
+/** Включить изгиб у всех .ard-liquid, в том числе добавленных позже. */
+export function startLiquidGlass() {
+  if (liquidHost || !liquidChromium()) return;
+  liquidHost = liquidNode("svg", { width: 0, height: 0, "aria-hidden": "true", style: "position:absolute;width:0;height:0;pointer-events:none" });
+  document.body.append(liquidHost);
+  // меню и окна растут при открытии: карту считаем, когда размер устоялся. У .ard-liquid — сразу
+  liquidSizes = new ResizeObserver(list => {
+    if (list.some(e => liquidKnown.get(e.target)?.own)) return refreshLiquidGlass();
+    clearTimeout(liquidGrow); liquidGrow = setTimeout(refreshLiquidGlass, 70);
+  });
+  liquidSeen = new IntersectionObserver(list => {
+    list.forEach(e => { const k = liquidKnown.get(e.target); if (k) k.near = e.isIntersecting; });
+    if (list.some(e => e.isIntersecting)) refreshLiquidGlass();
+  }, { rootMargin: "300px" });
+  new MutationObserver(refreshLiquidGlass).observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class", "data-theme", "data-glass", "data-glass-style"] });
+  const any = `.ard-liquid, ${LIQUID_FLOAT}`, touches = n => n.nodeType === 1 && (n.matches(any) || !!n.querySelector(any));
+  new MutationObserver(ms => {
+    if (ms.some(m => [...m.addedNodes].some(touches))) { liquidFound = true; refreshLiquidGlass(); }
+    else if (ms.some(m => [...m.removedNodes].some(touches))) refreshLiquidGlass();
+  }).observe(document.body, { childList: true, subtree: true });
+  refreshLiquidGlass();
+}
+
+// Выпадающие списки в стекле вместо системного меню.
+// Настоящий <select> остаётся в форме и получает value и событие change, поэтому остальной код его не замечает.
+const done = new WeakSet();
+let open = null; // { sel, btn, menu }
+
+function label(sel) { return sel.selectedOptions[0]?.textContent || ""; }
+
+function enhance(sel) {
+  if (done.has(sel) || sel.multiple || sel.hasAttribute("data-ard-native")) return; // data-ard-native — системный список, без стеклянной кнопки
+  done.add(sel);
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "gsel";
+  btn.setAttribute("aria-haspopup", "listbox");
+  btn.setAttribute("aria-expanded", "false");
+  const name = sel.getAttribute("aria-label") || (sel.id && document.querySelector(`label[for="${sel.id}"]`)?.textContent.trim());
+  if (name) btn.setAttribute("aria-label", name);
+  btn.innerHTML = `<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+  btn.firstChild.textContent = label(sel);
+  sel.classList.add("gsel-native");
+  sel.tabIndex = -1;
+  sel.setAttribute("aria-hidden", "true");
+  sel.after(btn);
+  // Safari не ставит фокус на нажатую кнопку, а по нему страница находит место, где работают
+  btn.addEventListener("click", () => { btn.focus({ preventScroll: true }); open?.sel === sel ? close() : show(sel, btn); });
+  btn.addEventListener("keydown", e => {
+    if (["ArrowDown", "ArrowUp"].includes(e.key) && !open) { e.preventDefault(); show(sel, btn); }
+  });
+  // Если label указывает на select — клик по подписи открывает меню
+  if (sel.id) document.querySelector(`label[for="${sel.id}"]`)?.addEventListener("click", e => { e.preventDefault(); btn.focus(); });
+}
+
+function show(sel, btn) {
+  close();
+  const menu = document.createElement("div");
+  menu.className = "gsel-menu";
+  menu.setAttribute("role", "listbox");
+  [...sel.options].forEach((o, i) => {
+    const it = document.createElement("div");
+    it.className = "gsel-opt";
+    it.setAttribute("role", "option");
+    it.setAttribute("aria-selected", String(o.selected));
+    it.dataset.i = i;
+    it.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span></span>`;
+    it.lastChild.textContent = o.textContent;
+    if (o.disabled) it.setAttribute("aria-disabled", "true");
+    menu.append(it);
+  });
+  document.body.append(menu);
+  place(menu, btn);
+  open = { sel, btn, menu, active: sel.selectedIndex };
+  btn.setAttribute("aria-expanded", "true");
+  highlight(open.active);
+  menu.addEventListener("pointerdown", e => e.preventDefault());
+  menu.addEventListener("click", e => {
+    const it = e.target.closest(".gsel-opt");
+    if (it && it.getAttribute("aria-disabled") !== "true") pick(+it.dataset.i);
+  });
+  requestAnimationFrame(() => menu.classList.add("on"));
+}
+
+function place(menu, btn) {
+  const r = btn.getBoundingClientRect(), vh = window.innerHeight, vw = document.documentElement.clientWidth;
+  menu.style.minWidth = `${Math.min(Math.max(r.width, 200), vw - 16)}px`;
+  menu.style.maxWidth = `${vw - 16}px`;
+  // Ширина — настоящая: длинные варианты делают список шире кнопки, и у правого края он уходил за экран
+  menu.style.left = `${Math.max(8, Math.min(r.left, vw - menu.offsetWidth - 8))}px`;
+  const h = Math.min(menu.scrollHeight, 320);
+  const below = vh - r.bottom - 8, above = r.top - 8;
+  if (below >= h || below >= above) { menu.style.top = `${r.bottom + 6}px`; menu.style.maxHeight = `${Math.min(320, below - 6)}px`; }
+  else { menu.style.top = `${Math.max(8, r.top - 6 - h)}px`; menu.style.maxHeight = `${Math.min(320, above - 6)}px`; menu.classList.add("up"); }
+}
+
+function highlight(i) {
+  if (!open) return;
+  open.active = i;
+  open.menu.querySelectorAll(".gsel-opt").forEach(o => o.classList.toggle("active", +o.dataset.i === i));
+  open.menu.querySelector(".gsel-opt.active")?.scrollIntoView({ block: "nearest" });
+}
+
+function pick(i) {
+  const { sel, btn } = open;
+  close();
+  btn.focus();
+  if (sel.selectedIndex === i) return;
+  sel.selectedIndex = i;
+  btn.firstChild.textContent = label(sel);
+  sel.dispatchEvent(new Event("input", { bubbles: true }));
+  sel.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+function close() {
+  if (!open) return;
+  open.btn.setAttribute("aria-expanded", "false");
+  open.menu.remove();
+  open = null;
+}
+
+// Значение могли поменять из кода (sel.value = …) — подпись сверяется после каждого действия
+function refresh() {
+  document.querySelectorAll("select.gsel-native").forEach(sel => {
+    const b = sel.nextElementSibling;
+    if (b?.classList.contains("gsel") && b.firstChild.textContent !== label(sel)) b.firstChild.textContent = label(sel);
+  });
+}
+
+export function startGlassSelects() {
+  const scan = root => root.querySelectorAll?.("select").forEach(enhance);
+  scan(document);
+  new MutationObserver(ms => {
+    for (const m of ms) m.addedNodes.forEach(n => { if (n.nodeType === 1) { n.tagName === "SELECT" ? enhance(n) : scan(n); } });
+    if (open && !open.btn.isConnected) close();
+  }).observe(document.body, { childList: true, subtree: true });
+  ["click", "input", "change", "keyup"].forEach(t => document.addEventListener(t, () => queueMicrotask(refresh), true));
+  document.addEventListener("pointerdown", e => { if (open && !open.menu.contains(e.target) && !open.btn.contains(e.target)) close(); }, true);
+  // Размер окна поменяли (поворот, клавиатура, край окна) — список остаётся открытым у своей кнопки; закрывается, только если кнопка ушла с экрана.
+  // Прокрутка, которую вызвал сам новый размер, список не закрывает
+  let sized = 0;
+  window.addEventListener("resize", () => {
+    if (!open) return;
+    sized = performance.now();
+    requestAnimationFrame(() => requestAnimationFrame(() => {   // второй кадр: страница сначала возвращается на прежнее место (keepScrollPlace)
+      if (!open) return;
+      const r = open.btn.getBoundingClientRect();
+      if (!r.width || r.bottom < 0 || r.top > window.innerHeight) return close();
+      open.menu.classList.remove("up"); place(open.menu, open.btn);
+    }));
+  });
+  window.addEventListener("scroll", e => { if (open && !open.menu.contains(e.target) && performance.now() - sized > 300) close(); }, true);
+  document.addEventListener("keydown", e => {
+    if (!open) return;
+    const n = open.sel.options.length;
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); const b = open.btn; close(); b.focus(); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); highlight(Math.min(n - 1, open.active + 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); highlight(Math.max(0, open.active - 1)); }
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(open.active); }
+    else if (e.key === "Tab") close();
+  }, true);
+}
+
+/* ---------- Затухание длинного значения в поле-выпадающем (11.12.2026) ----------
+   Текст не умещается — data-clip (маска в ard.css гасит хвост перед стрелкой) и полный текст в data-tip кнопки.
+   Свой data-tip кнопки не трогается: помечаем, что подпись поставили мы (data-clip-tip). Поле поиска не трогаем — там крестик очистки. */
+let ardClipFade;
+export function startClipFade(root = document, selector = ".gsel > span, .ard-prop__value > span, [data-fade-clip] > span") {
+  if (ardClipFade) return ardClipFade;
+  const check = (el) => {
+    if (!el.isConnected || el.closest(".search")) return;
+    const over = el.scrollWidth > el.clientWidth + 1, host = el.closest("button, [role='button'], .ard-prop__value") || el.parentElement;
+    el.toggleAttribute("data-clip", over);
+    if (!host) return;
+    if (over && (!host.dataset.tip || host.hasAttribute("data-clip-tip"))) { host.dataset.tip = el.textContent.trim(); host.setAttribute("data-clip-tip", ""); }
+    else if (!over && host.hasAttribute("data-clip-tip")) { delete host.dataset.tip; host.removeAttribute("data-clip-tip"); }
+  };
+  const sizes = new ResizeObserver((list) => list.forEach((e) => check(e.target))), seen = new WeakSet();
+  const texts = new MutationObserver((ms) => ms.forEach((m) => { const el = m.target.nodeType === 1 ? m.target : m.target.parentElement; const t = el?.closest?.(selector.split(",").map((x) => x.trim()).join(",")); if (t) check(t); }));
+  const add = (el) => { if (seen.has(el)) return; seen.add(el); sizes.observe(el); texts.observe(el, { characterData: true, childList: true, subtree: true }); check(el); };
+  const scan = (n) => { if (n.nodeType !== 1) return; if (n.matches(selector)) add(n); n.querySelectorAll(selector).forEach(add); };
+  scan(root.body || root);
+  const mo = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(scan)));
+  mo.observe(root.body || root, { childList: true, subtree: true });
+  return ardClipFade = { destroy() { mo.disconnect(); sizes.disconnect(); texts.disconnect(); ardClipFade = undefined; } };
+}
+
+// Atomic RD — «контент не обрывается»: всё, что не влезло или уходит под край, растворяется.
+// Однострочный текст, который длиннее места, получает класс .is-clipped (маска к правому краю);
+// слайдеры и табы — --fl/--fr (растворяется только та сторона, где ещё есть что листать);
+// вертикальные области .ard-fade-y — --ft/--fb. Слои размытия .ard-fade-top/.ard-fade-bottom
+// заполняются четырьмя слоями прогрессивного блюра, пустые .ard-sparks — шестью звёздочками. Пересчёт — после изменений DOM, размеров и прокрутки.
+
+// Однострочный текст компонентов: правила, где раньше стояло многоточие (text-overflow: clip в CSS)
+const TEXT = [
+  ".ard-fade-text", ".row .t", ".row .s", ".ard-shots__file small", ".ard-checklist__title", ".ard-checklist__sub", ".gsel span", ".leg > span:not(.bar):not(.v)", ".shot-file small", ".day .names span", ".ic span",
+  ".ard-appbar__title", ".ard-list-item__headline", ".ard-navdrawer__label", ".ard-searchbar__text", ".ard-combobox__input", ".ard-combobox__text", ".ard-tree__label",
+  ".ard-acc-balance__cap", ".ard-acc-conv__top b", ".ard-acc-menu__item b", ".ard-acc-person .ard-acc-tile__cap", ".ard-acc-row__sub", ".ard-acc-row__title", ".ard-acc-thread__who b",
+  ".ard-call-fav__name span", ".ard-call-recent__name", ".ard-chat-row__name", ".ard-keypad__number", ".ard-gcall-bar__name", ".ard-gcall-person__name", ".ard-gcall-tile__name",
+  ".ard-crm-deal__company", ".ard-crm-deal__step", ".ard-crm-funnel__name", ".ard-crm-leaders__who b", ".ard-crm-minideal__name",
+  ".ard-crm-person__name", ".ard-crm-person__role", ".ard-crm-stage__title", ".ard-crm-sub", ".ard-crm-task__deal", ".ard-crm-task__title", ".ard-crm-views__item span:first-of-type",
+  ".ard-fin-billlist__name", ".ard-fin-budget__name", ".ard-fin-cmdk > span:not(.ard-kbd)", ".ard-fin-top__hello b", ".ard-fin-top__title",
+  ":is(.ard-fin-op__text, .ard-fin-item__text, .ard-fin-person__text) :is(b, small)",
+  ".ard-media-channel__text b", ".ard-media-mini__text b", ".ard-media-mini__text span", ".ard-media-player__chapter", ".ard-media-post__head b", ".ard-media-shorts__channel b",
+  ".ard-media-shorts__sound span", ".ard-media-story__name", ".ard-media-user__name b", ".ard-media-user__quote",
+  ".ard-site-agent__result-text b", ".ard-site-agent__title", ".ds-site-frame__url", ".ds-lay__head b", ".ds-tpl figcaption b",
+  ".ard-svc-addr__text b", ".ard-svc-artifact__title", ".ard-svc-conv", ".ard-svc-dlitem__text b", ".ard-svc-file__text b", ".ard-svc-hist a > span:not(.ard-svc-favicon)",
+  ".ard-svc-omni__url", ".ard-svc-opt__text small", ".ard-svc-route__text b", ".ard-svc-share__title b", ".ard-svc-tabcard__title", ".ard-svc-top__title", ".ard-svc-wtab__title",
+].join(", ");
+
+// Горизонтальные ленты: overflow-x: auto у сегментов, чипов, каруселей, полок, табов
+const STRIPS = [
+  ".ard-fade-x", ".seg", ".popular", ".ard-pills", ".ard-chip-set--scroll", ".ard-carousel__viewport", ".ard-datatable__scroll", ".ard-acc-checklist__track", ".ard-kpi-slider__track", ".ard-shots",
+  ".ard-crm-board", ".ard-crm-steps", ".ard-fin-offers", ".ard-fin-templates", ".ard-gcall-strip",
+  ".ard-media-actions", ".ard-media-stories",
+  ".ard-site-carousel__track", ".ard-site-feats__track", ".ard-site-tiles__track",
+  ".ard-svc-composer__files", ".ard-svc-msg__files", ".ard-svc-sectabs", ".ard-svc-share__apps", ".ard-svc-share__people", ".ard-svc-tariffs", ".ard-svc-code pre", ".ds-pre",
+].join(", ");
+
+// Ordinary horizontal content (code, tables, boards, attachments) stays unmasked.
+// Keep fades only for slider/carousel tracks and tab/filter strips.
+const SLIDERS_AND_TABS = [
+  '.seg', '.ard-pills', '.ard-chip-set--scroll', '[role="tablist"]', '.ard-tabs__list',
+  '.ard-carousel__viewport', '.ard-acc-checklist__track', '.ard-kpi-slider__track', '.ard-shots',
+  '.ard-crm-steps', '.ard-fin-offers', '.ard-fin-templates', '.ard-gcall-strip',
+  '.ard-site-carousel__track', '.ard-site-feats__track', '.ard-site-tiles__track',
+  '.ard-svc-sectabs', '.ard-media-actions', '.ard-media-stories',
+].join(', ');
+
+// Стеклянные шапки экранов: волосок снизу появляется, когда под шапку что-то ушло
+const HEADS = ".ard-fin-top, .ard-svc-top, .ard-media-top, .ard-crm-stage__head";
+const AREAS = ".ard-fade-y, .sheet-body, .ard-ws-pick__scroll";
+const BUTTON = "button, .btn, .icon-btn, [role=button]";
+const areaObservers = new WeakMap();
+const LAYERS = ".ard-edge-fade--top, .ard-edge-fade--bottom, .ard-fade-top, .ard-fade-bottom";
+// Звёздочки вокруг персонажа (сцена, окна с картинкой): шесть четырёхлучевых звёзд
+const SPARKS = ".ard-sparks";
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c.6 7.4 4.6 11.4 12 12-7.4.6-11.4 4.6-12 12-.6-7.4-4.6-11.4-12-12C7.4 11.4 11.4 7.4 12 0z"/></svg>';
+const EDGE = "36px";
+
+function edges(el, max) {
+  el.style.setProperty("--fl", el.scrollLeft > 1 ? EDGE : "0px");
+  el.style.setProperty("--fr", el.scrollLeft < max - 1 ? EDGE : "0px");
+  // Лента со своим фоном (.seg, пилюля сегментов): маска ленты растворяла и фон. Гаснут только пункты — каждый получает свой
+  // сдвиг в видимой части ленты (--ard-fx-x) и ширину ленты (--ard-fx-w), маска — на пункте (долг из аналитики, 22.12.2026)
+  if (el.classList.contains("is-x-fade-items") || own(el)) {
+    el.classList.add("is-x-fade-items");
+    el.style.setProperty("--ard-fx-w", `${el.clientWidth}px`);
+    for (const c of el.children) c.style.setProperty("--ard-fx-x", `${c.offsetLeft - el.scrollLeft - el.clientLeft}px`);
+  }
+}
+// Свой фон: непрозрачная заливка или картинка у самой ленты
+function own(el) {
+  const cs = getComputedStyle(el), m = cs.backgroundColor.match(/[\d.]+/g);
+  return cs.backgroundImage !== "none" || (m && (m.length < 4 || +m[3] > 0));
+}
+const watched = new WeakSet();
+// Точки слайдера итоговых карточек: по точке на карточку, выбрана та, что у левого края (у правого — последняя)
+function dots(el, max) {
+  const box = el.closest(".ard-kpi-slider"), row = box?.querySelector(".ard-kpi-slider__dots");
+  if (!row) return;
+  const n = el.children.length;
+  if (row.children.length !== n) { row.setAttribute("aria-hidden", "true"); row.innerHTML = "<i></i>".repeat(n); }
+  // Ширина ленты появляется, когда её блок показали: пересчёт по размеру, а не только по DOM
+  if (!watched.has(el) && "ResizeObserver" in window) { watched.add(el); new ResizeObserver(() => strip(el)).observe(el); }
+  box.classList.toggle("is-static", max <= 4);
+  const step = (el.firstElementChild?.offsetWidth || 1) + 12;
+  const on = max - el.scrollLeft <= 4 ? n - 1 : Math.min(n - 1, Math.round(el.scrollLeft / step));
+  [...row.children].forEach((d, i) => d.classList.toggle("is-on", i === on));
+}
+function strip(el) {
+  const max = el.scrollWidth - el.clientWidth;
+  if (el.matches(".ard-kpi-slider__track")) dots(el, max);
+  if (max <= 1) { el.classList.toggle("is-x-fade", false); return; }
+  const fade = el.matches(SLIDERS_AND_TABS) && !el.hasAttribute("data-no-fade") && !el.closest("[data-svc-taxi]");
+  el.classList.toggle("is-x-fade", fade);
+  // Выбранный пункт ленты один раз докручивается в видимую зону — scrollLeft ленты, не scrollIntoView (тот двигает страницу)
+  const on = !el.dataset.ardShown && el.querySelector(':scope > [aria-pressed="true"], :scope > [aria-selected="true"], :scope > [aria-current]');
+  if (on) {
+    el.dataset.ardShown = "1";
+    const l = on.offsetLeft - el.offsetLeft, r = l + on.offsetWidth;
+    if (r > el.scrollLeft + el.clientWidth) el.scrollLeft = r - el.clientWidth + 36;
+    else if (l < el.scrollLeft) el.scrollLeft = Math.max(0, l - 36);
+  }
+  if (fade) edges(el, max);
+  else {
+    el.style.setProperty("--fl", "0px");
+    el.style.setProperty("--fr", "0px");
+  }
+}
+function area(el) {
+  const sheet = el.matches('.sheet-body');
+  const pinned = sheet && el.parentElement?.querySelector(':scope > .sheet-bar, :scope > .detail-bar');
+  const allowed = !el.matches(BUTTON) && (!sheet || Boolean(pinned));
+  if (!areaObservers.has(el) && 'ResizeObserver' in window) {
+    const observer = new ResizeObserver(() => area(el));
+    observer.observe(el);
+    areaObservers.set(el, observer);
+  }
+  const max = el.scrollHeight - el.clientHeight;
+  if (sheet) el.classList.toggle('is-y-fade', allowed && max > 1);
+  el.style.setProperty("--ft", allowed && el.scrollTop > 1 ? "var(--ard-fade-top)" : "0px");
+  el.style.setProperty("--fb", allowed && el.scrollTop < max - 1 ? (sheet ? "var(--fade-b, var(--ard-fade-bottom))" : "var(--ard-fade-bottom)") : "0px");
+}
+function sparks(el) {
+  if (el.children.length) return;
+  el.setAttribute("aria-hidden", "true");
+  el.innerHTML = STAR.repeat(6);
+}
+function layers(el) {
+  if (el.children.length) return;
+  el.setAttribute("aria-hidden", "true");
+  el.innerHTML = "<i></i><i></i><i></i><i></i>";
+}
+
+// Сначала все замеры, потом все записи: вперемешку каждый замер заставляет браузер заново считать раскладку
+function clip(list) {
+  const state = [...list].map(el => [el, !el.matches(BUTTON) && !el.closest(".btn, .icon-btn") && el.scrollWidth > el.clientWidth + 1]);
+  state.forEach(([el, on]) => { if (el.classList.contains("is-clipped") !== on) el.classList.toggle("is-clipped", on); });
+}
+export function updateFades(root = document) {
+  clip(root.querySelectorAll(TEXT));
+  root.querySelectorAll(STRIPS).forEach(strip);
+  root.querySelectorAll(AREAS).forEach(area);
+  root.querySelectorAll(LAYERS).forEach(layers);
+  root.querySelectorAll(SPARKS).forEach(sparks);
+}
+// Сам элемент и всё, внутри чего он лежит: от его размера зависят обрезка текста и края лент вокруг
+const ANY = [TEXT, STRIPS, AREAS].join(", ");
+function around(node) {
+  for (let el = node.closest(ANY); el; el = el.parentElement?.closest(ANY)) {
+    if (el.matches(TEXT)) clip([el]);
+    if (el.matches(STRIPS)) strip(el);
+    if (el.matches(AREAS)) area(el);
+  }
+  if (node.matches(LAYERS)) layers(node);
+  if (node.matches(SPARKS)) sparks(node);
+}
+
+/* Изменение на странице пересчитывает в ближайшем кадре только затронутый кусок. Весь документ проверяется один раз,
+   когда изменения стихли (и не реже раза в пять секунд, если не стихают), по частям в свободное время: соседи могли сдвинуться. Раньше полный перебор шёл
+   на каждое изменение — на большой странице это десятки миллисекунд на каждый шаг ползунка. */
+const touched = new Set(), inside = new Set();   // touched — пересчитать сам элемент и предков, inside — ещё и содержимое
+let queued = false, settle = 0, since = 0;
+// В фоновой вкладке requestAnimationFrame не вызывается — там пересчёт по таймеру
+const soon = run => document.hidden ? setTimeout(run, 50) : requestAnimationFrame(run);
+function flush() {
+  queued = false;
+  // скрытое не меряем: у него нет размеров, а когда его покажут, придёт новое изменение
+  const shown = el => el.isConnected && !el.closest("[hidden]"), deep = [...inside].filter(shown), self = [...touched].filter(shown);
+  inside.clear(); touched.clear();
+  if (deep.length > 60) return updateFades();
+  const roots = deep.filter(el => { for (let p = el.parentElement; p; p = p.parentElement) if (deep.includes(p)) return false; return true; });
+  roots.forEach(updateFades);
+  new Set([...roots, ...self]).forEach(around);
+}
+const PASSES = [() => clip(document.querySelectorAll(TEXT)), () => document.querySelectorAll(STRIPS).forEach(strip), () => document.querySelectorAll(AREAS).forEach(area),
+  () => { document.querySelectorAll(LAYERS).forEach(layers); document.querySelectorAll(SPARKS).forEach(sparks); }];
+const idle = run => "requestIdleCallback" in window ? requestIdleCallback(run, { timeout: 500 }) : setTimeout(run, 16);
+function pass(i) { if (!i) since = 0; PASSES[i](); if (i + 1 < PASSES.length) idle(() => pass(i + 1)); }
+function later() {
+  const now = performance.now();
+  since ||= now;
+  clearTimeout(settle);
+  settle = setTimeout(() => idle(() => pass(0)), Math.max(0, Math.min(200, since + 5000 - now)));
+}
+const queue = () => { inside.add(document.body); if (!queued) { queued = true; soon(flush); } };
+function changed(records) {
+  for (const r of records) {
+    const el = r.target;
+    if (r.type === "attributes") inside.add(el);
+    else {
+      touched.add(el);
+      r.addedNodes.forEach(n => { if (n.nodeType === 1) inside.add(n); });
+    }
+  }
+  if (!queued) { queued = true; soon(flush); }
+  later();
+}
+
+export function startFades() {
+  // Слабое устройство — без размытия, только прозрачность
+  const nav = navigator;
+  if ((nav.hardwareConcurrency && nav.hardwareConcurrency <= 2) || (nav.deviceMemory && nav.deviceMemory <= 2)) document.documentElement.classList.add("ard-lite");
+  updateFades();
+  new MutationObserver(changed).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "open", "aria-pressed", "aria-selected", "aria-expanded"] });
+  addEventListener("resize", queue, { passive: true });
+  document.addEventListener("load", e => { if (e.target instanceof Element) { touched.add(e.target); if (!queued) { queued = true; soon(flush); } later(); } }, true);
+  document.addEventListener("visibilitychange", queue);
+  document.addEventListener("scroll", e => {
+    const t = e.target;
+    if (!(t instanceof Element)) return;
+    if (t.matches(STRIPS)) strip(t);
+    if (t.matches(AREAS)) area(t);
+    const head = t.previousElementSibling;
+    if (head?.matches(HEADS)) head.toggleAttribute("data-scrolled", t.scrollTop > 1);
+  }, { capture: true, passive: true });
+}
+
+// Atomic RD — окна и уведомления: клавиатура на телефоне, блокировка прокрутки под окном, тосты без дублей.
+
+/* ---------- клавиатура: видимая часть экрана — в CSS ---------- */
+// iOS не уменьшает окно под клавиатуру: верх и высота видимой области идут в --ard-vvt / --ard-vvh,
+// класс html.kb-open — пока клавиатура открыта. По ним шторка и поиск встают над клавиатурой (styles.css)
+export function startViewport() {
+  const vv = window.visualViewport, root = document.documentElement;
+  if (!vv) return;
+  const fit = () => {
+    root.style.setProperty("--ard-vvt", `${Math.round(vv.offsetTop)}px`);
+    root.style.setProperty("--ard-vvh", `${Math.round(vv.height)}px`);
+    root.classList.toggle("kb-open", innerHeight - vv.height > 80);
+  };
+  vv.addEventListener("resize", fit);
+  vv.addEventListener("scroll", fit);
+  fit();
+}
+
+/* ---------- ширина окна поменялась — читают то же место ---------- */
+// При сужении страница становится длиннее, и прежняя прокрутка показывает другое место: в статье уезжало на целый экран.
+// Запоминается место, где работают (поле с фокусом, открытый список), а без него — блок под верхним краем и доля внутри; после новой ширины он возвращается туда же. Одна высота (полоса адреса) ничего не двигает, пока место видно.
+// root — где искать блок, top — высота закреплённой шапки. Зовёт страница с длинным текстом, сама система не включает
+export function keepScrollPlace({ root = "main", top = () => 0 } = {}) {
+  let mark = null, width = innerWidth, sized = 0, raf = 0;
+  const pick = () => {
+    raf = 0;
+    if (performance.now() - sized < 300) return;
+    const host = document.querySelector(root); mark = null;
+    if (!host) return;
+    const at = document.activeElement, box = at && at !== host && host.contains(at) ? at.getBoundingClientRect() : null;
+    if (box?.height && box.top >= top() && box.bottom <= innerHeight) { mark = { el: at, y: box.top, part: 0, focus: true }; return; }
+    if (scrollY < 8) return;
+    for (let y = top() + 16; y < innerHeight * .7; y += 24) {
+      let el = document.elementFromPoint(innerWidth / 2, y);
+      if (!el || el === host || !host.contains(el)) continue;
+      while (el.parentElement !== host && getComputedStyle(el).display === "inline") el = el.parentElement;
+      const r = el.getBoundingClientRect();
+      if (r.height && r.height < innerHeight * 1.5) { mark = { el, y, part: (y - r.top) / r.height }; return; }
+    }
+  };
+  const queue = () => { raf ||= requestAnimationFrame(pick); };
+  addEventListener("scroll", queue, { passive: true });
+  document.addEventListener("focusin", queue); document.addEventListener("focusout", queue);
+  addEventListener("resize", () => {
+    if (innerWidth === width) {   // стало ниже: поле или список, с которыми работают, не уходят за нижний край
+      requestAnimationFrame(() => { const r = mark?.focus && mark.el.isConnected && mark.el.getBoundingClientRect(); if (r && r.bottom > innerHeight - 8) scrollBy({ top: r.bottom - innerHeight + 16, behavior: "instant" }); });
+      return;
+    }
+    width = innerWidth; sized = performance.now();
+    if (!mark?.el.isConnected || document.body.style.position === "fixed") return;
+    requestAnimationFrame(() => { const r = mark?.el.getBoundingClientRect(); if (r?.height) scrollBy({ top: r.top + r.height * mark.part - mark.y, behavior: "instant" }); });
+  });
+}
+
+/* ---------- прокрутка под окном стоит на месте ---------- */
+// На iPhone overflow: hidden у body не держит прокрутку — body фиксируется со сдвигом на текущую прокрутку.
+// Обычная (не плавающая) полоса прокрутки на компьютере при этом исчезает, и фон прыгал вширь: место под неё остаётся
+let lockedY = null;
+export function lockScroll() {
+  if (lockedY !== null) return;
+  lockedY = window.scrollY;
+  const gap = Math.max(0, innerWidth - document.documentElement.clientWidth);
+  Object.assign(document.body.style, { position: "fixed", top: `-${lockedY}px`, left: "0", right: `${gap}px`, width: "auto", overflow: "hidden" });
+}
+export function unlockScroll() {
+  if (lockedY === null) return;
+  Object.assign(document.body.style, { position: "", top: "", left: "", right: "", width: "", overflow: "" });
+  window.scrollTo(0, lockedY);
+  lockedY = null;
+}
+
+/* ---------- тосты: об одном событии — одно уведомление ---------- */
+// showToast(text, { id, action: { label, onClick }, persistent, loading, duration }) → элемент .toast.
+// Тост с тем же id заменяет прежний; обычный тост с id, у которого уже висит постоянный информер, не показывается.
+// Постоянный (persistent) не гаснет сам — его убирает hideToast(id); обычные в это время встают над ним
+const SPIN = '<svg class="ard-swifts" viewBox="0 0 640 640" aria-hidden="true"><path d="M436.978 274.587C437.075 274.676 437.471 275.073 437.519 275.175C461.94 328.552 470.918 393.699 454.399 450.681C449.484 467.63 438.459 473.243 424.894 482.846C429.521 486.052 434.09 489.408 437.562 493.939C439.046 495.824 440.2 498.871 442.021 500.446C444.359 502.468 447.265 504.321 449.777 506.155C439.802 508.005 437.08 510.131 428.168 514.35C418.215 519.062 405.252 518.534 394.355 518.475C389.943 529.09 390.29 541.502 381.046 550.293C374.437 556.58 366.374 561.99 358.212 565.999C323.137 583.221 275.405 596.428 236.413 597.1C263.776 585.018 307.154 558.693 328.093 534.046C331.937 529.521 333.478 505.034 332.256 498.621C327.653 495.24 317.072 489.421 311.769 486.324C300.918 479.99 288.701 473.127 277.266 467.965C267.865 463.721 256.7 459.846 246.9 456.293C236.028 452.334 225.174 448.318 214.342 444.249C209.835 442.358 204.093 440.412 199.432 438.621C188.273 434.343 177.149 429.974 166.062 425.512C160.084 423.084 151.678 419.612 146 416.652C150.242 417.502 155.407 419.264 159.587 420.611C166.463 422.83 173.326 425.093 180.173 427.402C204.481 435.455 228.896 443.393 253.801 449.408C257.845 450.383 261.837 451.164 265.938 451.846C259.227 445.571 248.257 437.281 240.824 431.256C225.331 418.693 209.989 405.943 194.802 393.009C184.582 384.265 171.681 373.24 162.733 363.509C170.209 368.287 183.079 378.843 190.402 384.49C204.449 395.393 218.712 406.015 233.185 416.35C249.99 428.343 269.552 442.121 290.137 449.968C308.86 457.105 345.162 459.777 365.115 456.699C372.494 455.558 392.015 437.871 398.19 432.681C406.4 425.784 411.797 413.062 415.928 403.24C430.4 369.965 435.837 333.368 436.943 297.319C437.178 289.705 436.787 282.168 436.978 274.587Z"/><path d="M388.728 43.0449C388.386 43.8194 376.589 51.0038 374.672 52.2383C354.428 65.2605 334.624 80.6273 318.309 98.3848C316.252 100.622 312.393 104.76 311.571 107.385C307.906 119.088 307.898 134.929 313.331 145.971C321.115 149.889 328.831 153.936 336.478 158.109C346.618 163.756 357.334 170.441 368.259 174.167C380.549 178.357 393.528 181.957 406.016 185.641C424.875 191.172 443.628 197.052 462.269 203.279C470.287 205.989 486.841 211.515 494.062 215.528C483.778 213.106 472.459 209.629 462.315 206.686C451.141 203.427 439.903 200.38 428.609 197.549C413.484 193.64 395.34 189.322 379.824 187.891C388.077 194.332 404.937 204.006 414.144 209.483C430.731 219.274 447.159 229.326 463.431 239.634C470.452 244.098 482.674 251.742 488.621 257.077C485.587 255.616 482.471 253.9 479.509 252.273C446.834 234.331 414.734 215.575 380.621 200.423C348.924 185.505 311.032 183.201 276.954 189.301C272.551 190.089 250.957 212.981 247.94 217.758C224.662 254.629 213.802 305.61 212.994 347.752C212.311 346.227 211.719 344.637 211.151 343.043C194.427 296.014 191.547 243.89 201.976 195.145C206.045 176.122 213.725 173.001 227.153 161.133C222.036 156.664 214.451 150.312 208.23 147.745C206.285 146.943 202.868 146.201 200.724 145.714C203.918 144.102 207.856 142.529 210.813 140.731C213.074 139.357 215.326 136.827 217.893 135.461C226.605 130.822 238.672 132.255 248.281 132.22C249.534 132.215 249.801 132.235 250.452 131.534C251.098 127.152 246.891 119.213 246.61 113.735C246.335 108.354 247.422 104.26 250.964 100.132C255.884 94.398 264.1 88.7177 270.61 84.7715C297.88 68.2406 328.909 56.6123 359.712 48.6191C368.227 46.4092 379.387 43.8938 388.103 43L388.728 43.0449Z"/></svg>';
+const timers = new WeakMap();
+export function showToast(text, { id = "", action = null, persistent = false, loading = false, duration = action ? 5000 : 2600, root = document.body } = {}) {
+  const sel = id ? `.toast[data-toast="${CSS.escape(id)}"]` : null;
+  const same = sel ? [...root.querySelectorAll(sel)] : [];
+  if (!persistent && same.some(t => t.classList.contains("is-persistent") && !t.hidden)) return null;
+  let t = same.find(x => x.classList.contains("is-persistent") === persistent) || (!persistent && root.querySelector(".toast:not(.is-persistent):not([data-toast])"));
+  if (!t) {
+    t = document.createElement("div");
+    t.className = "toast";
+    t.setAttribute("role", "status"); t.setAttribute("aria-live", "polite");
+    root.append(t);
+  }
+  t.classList.toggle("is-persistent", persistent);
+  if (id) t.dataset.toast = id; else delete t.dataset.toast;
+  const msg = document.createElement("span");
+  msg.className = loading ? "toast-msg toast-loading" : "toast-msg";
+  msg.innerHTML = loading ? SPIN : "";
+  msg.append(text);
+  const kids = [msg];
+  if (action) {
+    const b = document.createElement("button");
+    b.className = "toast-action"; b.type = "button"; b.textContent = action.label;
+    b.onclick = () => { if (!persistent) t.hidden = true; action.onClick?.(); };
+    kids.push(b);
+  }
+  t.replaceChildren(...kids);
+  t.hidden = false;
+  clearTimeout(timers.get(t));
+  if (!persistent) timers.set(t, setTimeout(() => (t.hidden = true), duration));
+  // Постоянный информер пришёл — обычный тост того же события убирается
+  if (persistent && id) same.filter(x => x !== t).forEach(x => (x.hidden = true));
+  return t;
+}
+export function hideToast(id) {
+  document.querySelectorAll(`.toast[data-toast="${CSS.escape(id)}"]`).forEach(t => (t.hidden = true));
+}
+
+/* Every asynchronous image reserves its authored geometry while decoding. */
+export function startAvatarLoading(root = document) {
+  const seen = new WeakSet();
+  const fallback = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><rect width="160" height="160" rx="16" fill="#e8eee9"/><g fill="none" stroke="#68756e" stroke-width="4"><rect x="48" y="48" width="64" height="64" rx="8"/><path d="m48 96 20-20 16 16 12-12 16 16"/><circle cx="94" cy="66" r="5"/></g></svg>');
+  const finish = img => { img.classList.remove('ard-media-loading'); img.removeAttribute('aria-busy'); };
+  const fail = img => {
+    finish(img);
+    if (img.src === fallback) return;
+    img.dataset.mediaFailed = 'true';
+    if (!img.alt) img.alt = document.documentElement.lang === 'en' ? 'Image unavailable' : 'Изображение недоступно';
+    img.removeAttribute('srcset'); img.src = fallback;
+  };
+  const watch = img => {
+    if (!seen.has(img)) {
+      seen.add(img); img.addEventListener('load', () => finish(img)); img.addEventListener('error', () => fail(img));
+    }
+    if (img.complete && img.naturalWidth) { finish(img); return; }
+    if (img.complete && img.getAttribute('src')) { fail(img); return; }
+    img.classList.add('ard-media-loading'); img.setAttribute('aria-busy', 'true');
+  };
+  root.querySelectorAll('img').forEach(watch);
+  const observer = new MutationObserver(records => records.forEach(r => {
+    if (r.type === 'attributes') { if (r.target.matches('img')) watch(r.target); }
+    else r.addedNodes.forEach(n => {
+      if (n.nodeType !== 1) return;
+      if (n.matches('img')) watch(n);
+      n.querySelectorAll('img').forEach(watch);
+    });
+  }));
+  observer.observe(root, {subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'srcset']});
+  return () => observer.disconnect();
+}
+
+/* Карточка, которую убирают смахиванием в любую сторону: data-swipe-away. Крестика на ней нет (Денис 04.12.2026: «Крестик убрать, удаление смахиванием»).
+   Дальше трети ширины или резкий взмах — карточка уезжает и приходит событие ard:swipe-away; страница прячет её и предлагает вернуть.
+   С клавиатуры — Delete, когда фокус на карточке. Вертикальная прокрутка страницы не перехватывается (touch-action: pan-y) */
+export function startSwipeAway() {
+  if (document.documentElement.dataset.ardAwayReady) return;
+  document.documentElement.dataset.ardAwayReady = 'true';
+  let drag = null, block = null;
+  const away = (el, dir) => {
+    const end = () => { el.classList.remove('ard-swipe-away--leaving'); el.style.removeProperty('transform'); el.style.removeProperty('opacity'); el.dispatchEvent(new CustomEvent('ard:swipe-away', { bubbles: true })); };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return end();
+    el.classList.add('ard-swipe-away--leaving'); el.style.transform = `translateX(${dir * 110}%)`; el.style.opacity = '0';
+    setTimeout(end, 220);
+  };
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest?.('[data-swipe-away]');
+    if (el && e.button === 0 && !e.target.closest('input,select,textarea')) drag = { el, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, at: e.timeStamp, moved: false };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved) {
+      if (Math.abs(dy) > 6 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+      if (Math.abs(dx) < 6) return;
+      drag.moved = true; drag.el.setPointerCapture(e.pointerId); drag.el.classList.add('ard-swipe-away--dragging');
+    }
+    drag.dx = dx; drag.el.style.transform = `translateX(${dx}px)`; drag.el.style.opacity = String(Math.max(.3, 1 - Math.abs(dx) / drag.el.offsetWidth));
+  });
+  const finish = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag, w = d.el.offsetWidth; drag = null;
+    if (!d.moved) return;
+    d.el.classList.remove('ard-swipe-away--dragging');
+    block = d.el; setTimeout(() => { block = null; }, 0);   // нажатие после перетаскивания карточку не открывает
+    const fast = Math.abs(d.dx) > 40 && Math.abs(d.dx) / Math.max(1, e.timeStamp - d.at) > .6;
+    if (e.type === 'pointerup' && (Math.abs(d.dx) > w / 3 || fast)) away(d.el, Math.sign(d.dx));
+    else { d.el.style.removeProperty('transform'); d.el.style.removeProperty('opacity'); }
+  };
+  document.addEventListener('pointerup', finish); document.addEventListener('pointercancel', finish);
+  document.addEventListener('click', e => { if (block?.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  document.addEventListener('keydown', e => {
+    const el = (e.key === 'Delete' || e.key === 'Backspace') && !e.target.closest?.('input,select,textarea,[contenteditable]') && e.target.closest?.('[data-swipe-away]');
+    if (el) { e.preventDefault(); away(el, -1); }
+  });
+}
+// Delegated handlers also cover catalogue fragments mounted after startup.
+export function startSwipeDelete() {
+  if (document.documentElement.dataset.ardSwipeReady) return;
+  document.documentElement.dataset.ardSwipeReady = 'true';
+  let drag = null, suppress = null;
+  const setOpen = (el, open) => {
+    el.classList.toggle('ard-swipe--open', open);
+    el.querySelector('.ard-swipe__row')?.setAttribute('aria-expanded', String(open));
+  };
+  document.addEventListener('pointerdown', e => {
+    const row = e.target.closest('.ard-swipe__row');
+    if (!row || e.button !== 0 || e.target.closest('button,a,input,select,textarea')) return;
+    drag = {row, el: row.closest('.ard-swipe'), id:e.pointerId, x:e.clientX, y:e.clientY, moved:false};
+    drag.base = drag.el.classList.contains('ard-swipe--open') ? -88 : 0;
+    row.setPointerCapture(e.pointerId);
+  });
+  document.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+    if (!drag.moved && Math.abs(dy)>Math.abs(dx) && Math.abs(dy)>6) { drag.row.releasePointerCapture(e.pointerId); drag=null; return; }
+    if (!drag.moved && Math.abs(dx)<6) return;
+    drag.moved=true; e.preventDefault();
+    drag.el.classList.add('ard-swipe--dragging');
+    drag.offset=Math.max(-88,Math.min(0,drag.base+dx));
+    drag.row.style.transform=`translateX(${drag.offset}px)`;
+  }, {passive:false});
+  const finish = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d=drag; drag=null;
+    if(d.moved) { setOpen(d.el,e.type==='pointercancel' ? d.base<0 : d.offset < -44); suppress=d.el; setTimeout(()=>{if(suppress===d.el)suppress=null},0); }
+    d.el.classList.remove('ard-swipe--dragging'); d.row.style.removeProperty('transform');
+    if(d.row.hasPointerCapture(e.pointerId))d.row.releasePointerCapture(e.pointerId);
+  };
+  document.addEventListener('pointerup',finish); document.addEventListener('pointercancel',finish);
+  document.addEventListener('click', e => {
+    const el=e.target.closest('.ard-swipe'); if(!el)return;
+    if(suppress===el){e.preventDefault();e.stopImmediatePropagation();return;}
+    if(e.target.closest('.ard-swipe__under')) {
+      const en=document.documentElement.lang==='en', name=el.querySelector('.t')?.textContent || '';
+      if(window.confirm(en ? `Delete “${name}”?` : `Удалить «${name}»?`)) {
+        if(el.dispatchEvent(new CustomEvent('ard:swipe-delete',{bubbles:true,cancelable:true})))el.remove();
+      }
+    } else if (!e.target.closest('button,a,input,select,textarea')) setOpen(el,!el.classList.contains('ard-swipe--open'));
+  });
+  document.addEventListener('keydown',e=>{
+    const row=e.target.closest('.ard-swipe__row');if(!row)return;
+    if(['Enter',' ','ArrowLeft','ArrowRight','Escape'].includes(e.key)){e.preventDefault();const el=row.closest('.ard-swipe');setOpen(el,e.key==='ArrowLeft'||(['Enter',' '].includes(e.key)&&!el.classList.contains('ard-swipe--open')));}
+  });
+}
+
+// Atomic RD — доска блоков .ard-board: на компьютере блоки перетаскиваются за ручку .ard-board__grip
+// (мышью или стрелками: ↑↓ — выше и ниже в колонке, ←→ — в конец соседней колонки).
+// Раскладку хранит продукт: после каждого переноса доска шлёт событие ard-board-change
+// с detail.layout = { имя колонки: [id блоков] }. Кнопка в .ard-board__reset возвращает исходный порядок и шлёт ard-board-reset.
+
+const BOARD_GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5h12M6 14.5h12"/></svg>';
+const boardStart = new WeakMap();
+let boardDrag = null;
+
+function boardLayout(b) {
+  const out = {};
+  b.querySelectorAll(":scope > .ard-board__col").forEach(c => { out[c.dataset.col] = [...c.querySelectorAll(":scope > .ard-board__item")].map(w => w.dataset.id); });
+  return out;
+}
+function boardPrepare(b) {
+  if (!boardStart.has(b)) boardStart.set(b, boardLayout(b));
+  b.querySelectorAll(".ard-board__grip").forEach(g => {
+    if (!g.children.length) g.innerHTML = BOARD_GRIP;
+    g.setAttribute("draggable", "true");
+  });
+}
+function boardMove(b, id, col, beforeId) {
+  const w = b.querySelector(`.ard-board__item[data-id="${id}"]`), c = b.querySelector(`.ard-board__col[data-col="${col}"]`);
+  if (!w || !c) return;
+  const before = beforeId && c.querySelector(`:scope > .ard-board__item[data-id="${beforeId}"]`);
+  c.insertBefore(w, before || null);
+  b.dispatchEvent(new CustomEvent("ard-board-change", { bubbles: true, detail: { layout: boardLayout(b) } }));
+}
+// Куда встанет блок: колонка под курсором и блок, перед которым линия вставки
+function boardTarget(b, x, y) {
+  const cols = [...b.querySelectorAll(":scope > .ard-board__col")];
+  const c = cols.find(k => { const r = k.getBoundingClientRect(); return x >= r.left - 12 && x <= r.right + 12; }) || cols[0];
+  if (!c) return null;
+  const items = [...c.querySelectorAll(":scope > .ard-board__item")].filter(w => w.dataset.id !== boardDrag.id);
+  const r = c.getBoundingClientRect();
+  let before = null, top = r.top;
+  for (const w of items) {
+    const wr = w.getBoundingClientRect();
+    if (y < wr.top + wr.height / 2) { before = w; top = wr.top - 12; break; }
+    top = wr.bottom + 12;
+  }
+  return { col: c.dataset.col, beforeId: before?.dataset.id || null, left: r.left, width: r.width, top };
+}
+function boardLine() {
+  let l = document.querySelector(".ard-board__line");
+  if (!l) { l = document.createElement("div"); l.className = "ard-board__line"; document.body.append(l); }
+  return l;
+}
+function boardEnd() {
+  document.querySelector(".ard-board__line")?.remove();
+  document.querySelectorAll(".ard-board .is-dragging").forEach(w => w.classList.remove("is-dragging"));
+  document.querySelectorAll(".ard-board.is-drag-on").forEach(b => b.classList.remove("is-drag-on"));
+  document.querySelectorAll(".ard-board__col.is-empty").forEach(c => c.classList.remove("is-empty"));
+  boardDrag = null;
+}
+
+export function startBoards() {
+  document.querySelectorAll(".ard-board").forEach(boardPrepare);
+  new MutationObserver(() => document.querySelectorAll(".ard-board").forEach(boardPrepare)).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("dragstart", e => {
+    const g = e.target.closest?.(".ard-board__grip");
+    if (!g) return;
+    const w = g.closest(".ard-board__item"), b = g.closest(".ard-board");
+    boardDrag = { id: w.dataset.id, board: b, target: null };
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", w.dataset.id);
+    const r = w.getBoundingClientRect();
+    e.dataTransfer.setDragImage(w, Math.min(e.clientX - r.left, r.width), Math.min(e.clientY - r.top, r.height));
+    // Классы — после того, как браузер снял «снимок» блока
+    setTimeout(() => {
+      w.classList.add("is-dragging"); b.classList.add("is-drag-on");
+      b.querySelectorAll(":scope > .ard-board__col").forEach(c => c.classList.toggle("is-empty", ![...c.children].some(x => x.classList.contains("ard-board__item") && x !== w)));
+    });
+  });
+  document.addEventListener("dragover", e => {
+    if (!boardDrag || !boardDrag.board.contains(e.target)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    const t = boardTarget(boardDrag.board, e.clientX, e.clientY);
+    boardDrag.target = t;
+    if (t) boardLine().style.cssText = `left:${t.left}px;width:${t.width}px;top:${t.top - 1}px`;
+  });
+  document.addEventListener("drop", e => {
+    if (!boardDrag || !boardDrag.board.contains(e.target)) return;
+    e.preventDefault();
+    const { board, id, target } = boardDrag;
+    boardEnd();
+    if (target) boardMove(board, id, target.col, target.beforeId);
+  });
+  document.addEventListener("dragend", boardEnd);
+  document.addEventListener("keydown", e => {
+    const g = e.target.closest?.(".ard-board__grip");
+    if (!g || !e.key.startsWith("Arrow")) return;
+    const w = g.closest(".ard-board__item"), c = w.parentElement, b = g.closest(".ard-board"), id = w.dataset.id;
+    const cols = [...b.querySelectorAll(":scope > .ard-board__col")], ci = cols.indexOf(c);
+    const here = [...c.querySelectorAll(":scope > .ard-board__item")].map(x => x.dataset.id), i = here.indexOf(id);
+    e.preventDefault();
+    if (e.key === "ArrowUp" && i > 0) boardMove(b, id, c.dataset.col, here[i - 1]);
+    else if (e.key === "ArrowDown" && i < here.length - 1) boardMove(b, id, c.dataset.col, here[i + 2] || null);
+    else if (e.key === "ArrowLeft" && ci > 0) boardMove(b, id, cols[ci - 1].dataset.col, null);
+    else if (e.key === "ArrowRight" && ci < cols.length - 1) boardMove(b, id, cols[ci + 1].dataset.col, null);
+    else return;
+    g.focus();
+  });
+  document.addEventListener("click", e => {
+    const r = e.target.closest?.(".ard-board__reset button");
+    if (!r) return;
+    const b = r.closest(".ard-board") || r.closest(".ard-board-wrap")?.querySelector(".ard-board");
+    const start = b && boardStart.get(b);
+    if (!start) return;
+    Object.entries(start).forEach(([col, ids]) => ids.forEach(id => boardMove(b, id, col, null)));
+    b.dispatchEvent(new CustomEvent("ard-board-reset", { bubbles: true }));
+  });
+}
+
+// Atomic RD — лайтбокс: кадр во весь экран поверх страницы (L-68, по лендингу ZDP).
+// Разметка: картинка или ссылка с data-ard-lightbox. Значение — имя набора: кадры с одним именем
+// листаются вместе, в порядке появления на странице. Большой кадр — data-ard-lightbox-src или href,
+// иначе src самой картинки; подпись — data-ard-lightbox-caption или alt.
+// Открыт: стрелки и счётчик «3 / 10», ←/→ и свайп листают, Esc и нажатие мимо кадра закрывают,
+// страница под ним стоит (и на iPhone: touchmove гасится на самой накладке), фокус возвращается на кадр.
+
+const LB_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+const LB_PREV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+const LB_NEXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+const lbRu = () => !/^en/.test(document.documentElement.lang || "");
+let lb = null;
+
+function lbItems(name) {
+  return [...document.querySelectorAll("[data-ard-lightbox]")].filter(el => (el.dataset.ardLightbox || "") === name);
+}
+function lbSrc(el) {
+  const img = el.tagName === "IMG" ? el : el.querySelector("img");
+  return el.dataset.ardLightboxSrc || el.getAttribute("href") || img?.currentSrc || img?.src || "";
+}
+function lbCaption(el) {
+  const img = el.tagName === "IMG" ? el : el.querySelector("img");
+  return el.dataset.ardLightboxCaption || img?.alt || "";
+}
+function lbLock() {
+  const y = window.scrollY, gap = Math.max(0, innerWidth - document.documentElement.clientWidth);
+  Object.assign(document.body.style, { position: "fixed", top: `-${y}px`, left: "0", right: `${gap}px`, width: "auto", overflow: "hidden" });
+  return y;
+}
+function lbUnlock(y) {
+  Object.assign(document.body.style, { position: "", top: "", left: "", right: "", width: "", overflow: "" });
+  window.scrollTo(0, y);
+}
+function lbShow(i) {
+  const n = lb.items.length;
+  lb.i = (i + n) % n;
+  const el = lb.items[lb.i], cap = lbCaption(el);
+  lb.img.src = lbSrc(el);
+  lb.img.alt = cap;
+  lb.cap.textContent = cap;
+  lb.cap.hidden = !cap;
+  lb.count.textContent = `${lb.i + 1} / ${n}`;
+  lb.root.classList.toggle("is-single", n < 2);
+}
+export function openLightbox(el) {
+  if (lb) closeLightbox();
+  const name = el.dataset.ardLightbox || "", items = name ? lbItems(name) : [el];
+  const root = document.createElement("div");
+  root.className = "ard-lightbox";
+  root.setAttribute("role", "dialog");
+  root.setAttribute("aria-modal", "true");
+  root.setAttribute("aria-label", lbRu() ? "Просмотр кадра" : "Image viewer");
+  root.innerHTML = `<div class="scrim ard-lightbox__scrim" data-ard-lightbox-close></div>
+    <figure class="ard-lightbox__stage"><img class="ard-lightbox__img" alt=""><figcaption class="ard-lightbox__caption"></figcaption></figure>
+    <span class="ard-lightbox__count" aria-live="polite"></span>
+    <button class="icon-btn glass ard-lightbox__close" type="button" aria-label="${lbRu() ? "Закрыть" : "Close"}" data-ard-lightbox-close>${LB_X}</button>
+    <button class="icon-btn glass ard-lightbox__prev" type="button" aria-label="${lbRu() ? "Предыдущий кадр" : "Previous image"}">${LB_PREV}</button>
+    <button class="icon-btn glass ard-lightbox__next" type="button" aria-label="${lbRu() ? "Следующий кадр" : "Next image"}">${LB_NEXT}</button>`;
+  document.body.append(root);
+  lb = { root, items, i: 0, opener: el, y: lbLock(), img: root.querySelector("img"), cap: root.querySelector("figcaption"), count: root.querySelector(".ard-lightbox__count"), x0: null };
+  // iPhone: фиксированное body не мешает фону ехать за свайпом по накладке — гасим сам жест
+  root.addEventListener("touchmove", e => e.preventDefault(), { passive: false });
+  lbShow(Math.max(0, items.indexOf(el)));
+  root.querySelector(".ard-lightbox__close").focus();
+}
+export function closeLightbox() {
+  if (!lb) return;
+  const { root, opener, y } = lb;
+  lb = null;
+  root.remove();
+  lbUnlock(y);
+  opener?.focus?.({ preventScroll: true });
+}
+
+export function startLightbox() {
+  document.addEventListener("click", e => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t) return;
+    if (lb && lb.root.contains(t)) {
+      if (Date.now() - (lb.swiped || 0) < 400) return;  // свайп — не нажатие мимо кадра
+      if (t.closest(".ard-lightbox__prev")) lbShow(lb.i - 1);
+      else if (t.closest(".ard-lightbox__next")) lbShow(lb.i + 1);
+      else if (t.closest("[data-ard-lightbox-close]") || t === lb.root || t.classList.contains("ard-lightbox__stage")) closeLightbox();
+      return;
+    }
+    const el = t.closest("[data-ard-lightbox]");
+    if (!el) return;
+    e.preventDefault();
+    openLightbox(el);
+  });
+  document.addEventListener("keydown", e => {
+    if (!lb) {
+      // Кадр с клавиатуры: Enter или пробел на элементе с data-ard-lightbox
+      const el = e.target instanceof Element && e.target.closest("[data-ard-lightbox]");
+      if (el && (e.key === "Enter" || e.key === " ") && el.tagName !== "A") { e.preventDefault(); openLightbox(el); }
+      return;
+    }
+    if (e.key === "Escape") { e.preventDefault(); closeLightbox(); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); lbShow(lb.i - 1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); lbShow(lb.i + 1); }
+    else if (e.key === "Tab") {
+      // Фокус не уходит со страницы-накладки
+      const f = [...lb.root.querySelectorAll("button")].filter(b => b.offsetParent);
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+  // Свайп по кадру: больше 48 по горизонтали — следующий или предыдущий
+  document.addEventListener("pointerdown", e => { if (lb && lb.root.contains(e.target)) lb.x0 = e.clientX; });
+  document.addEventListener("pointerup", e => {
+    if (!lb || lb.x0 == null) return;
+    const dx = e.clientX - lb.x0;
+    lb.x0 = null;
+    if (Math.abs(dx) > 48 && lb.items.length > 1) { lb.swiped = Date.now(); lbShow(lb.i + (dx < 0 ? 1 : -1)); }
+  });
+}
+
+// Atomic RD — кнопка «скопировать ссылку» .ard-share-btn: копирует адрес страницы с якорем записи —
+// data-ard-share="#id" или id ближайшего родителя с id. Пока ссылка в буфере — .is-copied и «Скопировано» в подсказке (1,6 с).
+export function startShare() {
+  document.addEventListener("click", async e => {
+    const b = e.target instanceof Element && e.target.closest(".ard-share-btn");
+    if (!b) return;
+    const own = b.dataset.ardShare, holder = b.closest("[id]");
+    const hash = own || (holder ? "#" + holder.id : "");
+    const url = location.href.split("#")[0] + hash;
+    try { await navigator.clipboard.writeText(url); } catch { return; }
+    const was = b.getAttribute("title") || "";
+    b.classList.add("is-copied");
+    b.setAttribute("title", /^en/.test(document.documentElement.lang) ? "Copied" : "Скопировано");
+    setTimeout(() => { b.classList.remove("is-copied"); b.setAttribute("title", was); }, 1600);
+  });
+}
+
+
+// Adaptive mobile calendar. Public initializer is safe to call again after rendering.
+const acISO = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const acDate = s => { const a = (s || '').split('-').map(Number); return a.length === 3 && a.every(Number.isFinite) ? new Date(a[0], a[1]-1, a[2]) : new Date(); };
+const acAdd = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+const acMonth = (d, n) => new Date(d.getFullYear(), d.getMonth()+n, Math.min(d.getDate(), new Date(d.getFullYear(), d.getMonth()+n+1, 0).getDate()));
+/** К сегодняшнему дню: зовут по повторному нажатию на вкладку «Календарь» (двойной тап по ней). */
+export function calendarToday(scope = document) {
+  scope.querySelectorAll('.ard-adaptive-calendar[data-ac-ready]').forEach(root => root.querySelector('[data-ac-today]')?.click());
+}
+/* Названия событий: показываем столько строк по 16 px, сколько целиком входит в ячейку; не вошли — последняя строка «+2» */
+function acFit(box) {
+  const names = [...box.querySelectorAll(':scope > span:not(.is-more)')], more = box.querySelector(':scope > .is-more'), total = Number(box.dataset.total);
+  const rows = Math.max(1, Math.floor(box.clientHeight / 16)), show = total <= rows ? total : Math.max(1, rows - 1);
+  names.forEach((n, i) => { n.hidden = i >= show; });
+  more.hidden = show >= total || rows < 2; more.textContent = `+${total - Math.min(show, names.length)}`;
+  names.forEach(n => n.classList.toggle('is-cut', !n.hidden && n.scrollWidth > n.clientWidth));
+}
+export function startAdaptiveCalendars(scope = document) {
+  scope.querySelectorAll('.ard-adaptive-calendar:not([data-ac-ready])').forEach(root => {
+    root.dataset.acReady = 'true';
+    const en = (root.lang || document.documentElement.lang) === 'en';
+    const locale = en ? 'en-GB' : 'ru-RU';
+    const L = (ru,enText) => en ? enText : ru;
+    let selected = acDate(root.dataset.selected || root.dataset.today), today = acDate(root.dataset.today);
+    // Период помним отдельно от выбранного дня: продукт перерисовал экран и вернул data-period — человек остаётся там, куда долистал
+    let visible = /^\d{4}-\d{2}-\d{2}$/.test(root.dataset.period || '') ? acDate(root.dataset.period) : new Date(selected);
+    let mode = ['week','compact','full'].includes(root.dataset.view) ? root.dataset.view : 'compact';
+    const events = [...root.querySelectorAll('[data-calendar-event]')].map(el => ({date:el.dataset.date, title:el.dataset.title || el.textContent, time:el.dataset.time || L('Весь день','All day'), color:el.style.getPropertyValue('--cat'), outline:el.hasAttribute('data-outline')}));
+    const fits = 'ResizeObserver' in window ? new ResizeObserver(list => list.forEach(e => acFit(e.target))) : null;
+    // Событие цветом своего аватара: --cat из разметки, без него — акцент
+    const mark = (tag, e, text) => { const n = document.createElement(tag); if (e.color) n.style.setProperty('--cat', e.color); n.classList.toggle('is-outline', e.outline); if (text) n.textContent = e.title; return n; };
+    root.innerHTML = `<div class="ard-adaptive-calendar__panel"><header class="ard-adaptive-calendar__head"><h3 aria-live="polite"></h3><button type="button" data-ac-prev aria-label="${L('Назад','Previous')}">‹</button><button type="button" data-ac-today>${L('Сегодня','Today')}</button><button type="button" data-ac-next aria-label="${L('Вперёд','Next')}">›</button></header><div class="ard-adaptive-calendar__weekdays" aria-hidden="true">${(en?['Mo','Tu','We','Th','Fr','Sa','Su']:['Пн','Вт','Ср','Чт','Пт','Сб','Вс']).map(w=>`<span>${w}</span>`).join('')}</div><div class="ard-adaptive-calendar__viewport"><div class="ard-adaptive-calendar__grid" role="group" aria-label="${L('Дни календаря','Calendar days')}"></div></div><div class="ard-adaptive-calendar__handle" role="slider" tabindex="0" aria-label="${L('Высота календаря','Calendar height')}" aria-valuemin="0" aria-valuemax="2" aria-orientation="vertical"><span></span></div></div><section class="ard-adaptive-calendar__agenda" aria-live="polite"></section>`;
+    const panel=root.querySelector('.ard-adaptive-calendar__panel'), grid=root.querySelector('.ard-adaptive-calendar__grid'), handle=root.querySelector('.ard-adaptive-calendar__handle'), agenda=root.querySelector('.ard-adaptive-calendar__agenda');
+    let dragging = null, swipe = null, suppressClick = false, gridKey = '';
+    const viewport = grid.parentElement;
+    const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motion = {duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)'};
+    let animations = [];
+    function snapshot() {
+      const transform = getComputedStyle(grid).transform;
+      animations.forEach(a => a.cancel()); animations = [];
+      viewport.querySelectorAll('.ard-adaptive-calendar__ghost').forEach(n => n.remove());
+      if (reduced()) return null;
+      const copy = grid.cloneNode(true); copy.classList.add('ard-adaptive-calendar__ghost');
+      copy.setAttribute('aria-hidden','true'); copy.inert = true;
+      copy.style.height = `${grid.getBoundingClientRect().height}px`; copy.style.transform = transform;
+      viewport.append(copy); return copy;
+    }
+    function slide(copy, from, to, incoming) {
+      if (!copy) return;
+      const out = copy.animate([{transform:from, opacity:1},{transform:to,opacity:0}],motion);
+      const enter = grid.animate([{transform:incoming,opacity:0},{transform:'translate(0,0)',opacity:1}],motion);
+      animations=[out,enter];out.finished.then(()=>copy.remove()).catch(()=>copy.remove());
+    }
+    /* Высота панели — от настоящих частей: шапка (продукт может её скрыть), дни недели, ручка и строки. Неделя 47, компактный месяц — шесть строк --ac-cell */
+    const sizes = () => {
+      const h = root.clientHeight || 700, cell = parseFloat(getComputedStyle(root).getPropertyValue('--ac-cell')) || 47;
+      const top = viewport.offsetTop - (viewport.offsetParent === panel ? 0 : panel.offsetTop), base = handle.offsetHeight ? top + handle.offsetHeight : 124;
+      return [Math.min(base + 47, h), Math.min(base + cell * 6, h), h];
+    };
+    const dateText = d => d.toLocaleDateString(locale,{day:'numeric',month:'long',year:'numeric'});
+    function list(target) {
+      target.replaceChildren(); const title=document.createElement('h4'); title.textContent=dateText(selected); target.append(title);
+      const items=events.filter(e=>e.date===acISO(selected));
+      if(!items.length) {const p=document.createElement('p');p.className='ard-adaptive-calendar__empty';p.textContent=L('Событий не запланировано','No events planned');target.append(p);}
+      items.forEach(e=>{const card=document.createElement('article');card.className='ard-adaptive-calendar__event';const name=document.createElement('b'),time=document.createElement('span');name.textContent=e.title;time.textContent=e.time;card.append(name,time);target.append(card);});
+    }
+    function render(focus = false) {
+      root.dataset.view=mode;root.dataset.selected=acISO(selected);root.dataset.period=acISO(visible);
+      const index=['week','compact','full'].indexOf(mode);
+      panel.style.height=`${sizes()[index]}px`;
+      handle.setAttribute('aria-valuenow',index);
+      handle.setAttribute('aria-valuetext',[L('Неделя','Week'),L('Компактный месяц','Compact month'),L('Полный месяц','Full month')][index]);
+      root.querySelector('h3').textContent=visible.toLocaleDateString(locale,{month:'long',year:'numeric'});
+      agenda.inert=mode==='full';agenda.setAttribute('aria-hidden',mode==='full');
+      const first=mode==='week'?visible:new Date(visible.getFullYear(),visible.getMonth(),1);
+      const start=acAdd(first,-((first.getDay()+6)%7));
+      const nextKey = `${acISO(start)}:${mode==='week'}:${acISO(selected)}`;
+      if (gridKey !== nextKey) {
+      gridKey = nextKey;fits?.disconnect();
+      grid.style.setProperty('--ac-rows',mode==='week'?1:6);grid.replaceChildren();
+      for(let i=0;i<(mode==='week'?7:42);i++) {
+        const d=acAdd(start,i), iso=acISO(d), ev=events.filter(e=>e.date===iso), b=document.createElement('button');b.type='button';b.dataset.date=iso;
+        b.className='ard-adaptive-calendar__day';b.classList.toggle('is-outside',d.getMonth()!==visible.getMonth());
+        b.setAttribute('aria-pressed',iso===acISO(selected));b.tabIndex=iso===acISO(selected)?0:-1;
+        b.setAttribute('aria-label',`${dateText(d)}${ev.length?`, ${L('событий','events')}: ${ev.length}`:''}`);
+        if(iso===acISO(today)) b.setAttribute('aria-current','date');
+        const num=document.createElement('span');num.className='ard-adaptive-calendar__number';num.textContent=d.getDate();b.append(num);
+        if(ev.length) {
+          const dots=document.createElement('span'), names=document.createElement('span'), more=document.createElement('span');
+          dots.className='ard-adaptive-calendar__dots';dots.setAttribute('aria-hidden','true');dots.append(...ev.slice(0,4).map(e=>mark('i',e)));
+          names.className='ard-adaptive-calendar__names';names.setAttribute('aria-hidden','true');names.dataset.total=ev.length;
+          more.className='is-more';more.hidden=true;names.append(...ev.slice(0,8).map(e=>mark('span',e,true)),more);
+          b.append(dots,names);fits?.observe(names);
+        }
+        grid.append(b);
+      }
+      if (!grid.querySelector('[tabindex="0"]')) grid.firstElementChild.tabIndex=0;
+      }
+      list(agenda);
+      if(focus) grid.querySelector('[tabindex="0"]')?.focus({preventScroll:true});
+    }
+    function setMode(i) {
+      const next=['week','compact','full'][Math.max(0,Math.min(2,i))];
+      const weekChange=(mode==='week')!==(next==='week');
+      const oldWeek=mode==='week';
+      const target=grid.querySelector(`[data-date="${acISO(visible)}"]`) || grid.firstElementChild;
+      const rowY=target ? target.offsetTop : 0;
+      const copy=weekChange?snapshot():null;
+      mode=next;render();
+      if(copy) {
+        const incoming=grid.querySelector(`[data-date="${acISO(visible)}"]`);
+        const y=oldWeek ? -(incoming?.offsetTop || 0) : rowY;
+        slide(copy,'translateY(0)',`translateY(${oldWeek?-y:-rowY}px)`,`translateY(${y}px)`);
+      }
+      root.dispatchEvent(new CustomEvent('ard:calendar-view',{bubbles:true,detail:{view:mode}}));
+    }
+    function change(d, focus=false) { selected=d;visible=new Date(d);render(focus);root.dispatchEvent(new CustomEvent('ard:calendar-change',{bubbles:true,detail:{date:acISO(selected)}})); }
+    function navigate(n) {
+      const copy=snapshot(), from=copy?.style.transform || 'translateX(0)';
+      visible=mode==='week'?acAdd(visible,n*7):acMonth(visible,n);render();
+      slide(copy,from,`translateX(${-n*100}%)`,`translateX(${n*100}%)`);
+      root.dispatchEvent(new CustomEvent('ard:calendar-period',{bubbles:true,detail:{date:acISO(visible),view:mode}}));
+    }
+    function showDay() {
+      const dialog=document.createElement('dialog');dialog.className='ard-adaptive-calendar__modal';dialog.setAttribute('aria-label',dateText(selected));
+      const sheet=document.createElement('section');sheet.className='sheet glass';
+      const head=document.createElement('div');head.className='sheet-head';
+      const title=document.createElement('h2');title.textContent=dateText(selected);title.tabIndex=-1;
+      const close=document.createElement('button');close.type='button';close.className='icon-btn ard-close';close.setAttribute('aria-label',L('Закрыть','Close'));
+      close.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>';
+      const body=document.createElement('div');body.className='sheet-body';list(body);body.querySelector('h4')?.remove();
+      head.append(title,close);sheet.append(head,body);dialog.append(sheet);document.body.append(dialog);
+      const previous=document.activeElement;lockScroll();
+      close.onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+      let startY=null;head.addEventListener('pointerdown',e=>{if(!e.target.closest('button')){startY=e.clientY;head.setPointerCapture(e.pointerId);}});
+      head.addEventListener('pointerup',e=>{if(startY!==null && e.clientY-startY>60 && innerWidth<720)dialog.close();startY=null;});head.addEventListener('pointercancel',()=>{startY=null;});
+      dialog.addEventListener('close',()=>{unlockScroll();dialog.remove();previous?.focus({preventScroll:true});},{once:true});
+      dialog.showModal();title.focus({preventScroll:true});
+    }
+    root.addEventListener('click',e=>{
+      if(suppressClick){e.preventDefault();suppressClick=false;return;}
+      if(e.target.closest('[data-ac-prev]'))navigate(-1);
+      if(e.target.closest('[data-ac-next]'))navigate(1);
+      if(e.target.closest('[data-ac-today]'))change(today);
+      const b=e.target.closest('[data-date]');if(b){change(acDate(b.dataset.date),true);if(mode==='full')showDay();}
+      if(e.target.closest('.ard-adaptive-calendar__handle'))setMode((['week','compact','full'].indexOf(mode)+1)%3);
+    });
+    handle.addEventListener('keydown',e=>{let i=['week','compact','full'].indexOf(mode);if(e.key==='ArrowUp')i--;else if(e.key==='ArrowDown')i++;else if(e.key==='Home')i=0;else if(e.key==='End')i=2;else if(e.key==='Enter'||e.key===' ')i=(i+1)%3;else return;e.preventDefault();setMode(i);});
+    grid.addEventListener('keydown',e=>{const steps={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7};if(e.key in steps){e.preventDefault();change(acAdd(acDate(e.target.closest('[data-date]')?.dataset.date || acISO(visible)),steps[e.key]),true);}else if(e.key==='PageUp'||e.key==='PageDown'){e.preventDefault();navigate(e.key==='PageUp'?-1:1);grid.querySelector('[tabindex="0"]')?.focus();}});
+    handle.addEventListener('pointerdown',e=>{if(e.button!==0)return;dragging={id:e.pointerId,y:e.clientY,height:panel.getBoundingClientRect().height,moved:false};handle.setPointerCapture(e.pointerId);root.classList.add('is-dragging');});
+    handle.addEventListener('pointermove',e=>{if(!dragging)return;const dy=e.clientY-dragging.y;dragging.moved ||= Math.abs(dy)>5;panel.style.height=`${Math.max(sizes()[0],Math.min(sizes()[2],dragging.height+dy))}px`;});
+    function endDrag(e){if(!dragging)return;const d=dragging;dragging=null;root.classList.remove('is-dragging');if(e.type==='pointercancel'){render();return;}if(d.moved){suppressClick=true;const h=panel.getBoundingClientRect().height, ss=sizes();setMode(ss.reduce((best,v,i)=>Math.abs(v-h)<Math.abs(ss[best]-h)?i:best,0));setTimeout(()=>{suppressClick=false;},0);}}
+    handle.addEventListener('pointerup',endDrag);handle.addEventListener('pointercancel',endDrag);
+    grid.addEventListener('pointerdown',e=>{if(e.button===0)swipe={id:e.pointerId,x:e.clientX,y:e.clientY};});
+    grid.addEventListener('pointerup',e=>{if(!swipe)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4){suppressClick=true;navigate(dx<0?1:-1);setTimeout(()=>{suppressClick=false;},0);}});
+    grid.addEventListener('pointercancel',()=>{swipe=null;});
+    // passive обязателен: со слушателем wheel, который может отменить прокрутку, и неподвижным экраном приложения WebKit не прокручивает страницу над календарём (styles.css, html[data-app])
+    let wheelAt=0;grid.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&Math.abs(e.deltaX)>12&&Date.now()-wheelAt>350){navigate(e.deltaX>0?1:-1);wheelAt=Date.now();}},{passive:true});
+    const observer=new ResizeObserver(()=>{if(root.isConnected&&!dragging)panel.style.height=`${sizes()[['week','compact','full'].indexOf(mode)]}px`;});observer.observe(root);
+    render();
+  });
+}
+
+/* Обновление списка без перерисовки: поиск, фильтр, лента, которая подтянула новое.
+   patchList(куда, html) меняет только то, что изменилось. Строки, которые остались, — те же узлы: аватары не грузятся заново, заглушка не проигрывает появление,
+   фокус и прокрутка на месте (Денис 04.12.2026: «При вводе текста в поиск платежей моргают аватары и картинка заглушки»).
+   Строке нужен постоянный data-key (годятся data-id и id). Обработчики вешать на список, а не на строки: строка переживает обновление.
+   Классы и стили, которые узлу добавили скрипты, не снимаются: сравниваются две разметки — прежняя и новая, а не разметка с экраном */
+const listMarkup = new WeakMap();   // узел на экране → разметка, из которой он сделан
+const listSpare = new Map();        // загруженные картинки убранных строк: вернулась строка — вернулась и картинка
+const listKey = m => m.dataset.key || m.dataset.id || m.id || "";
+const listKind = m => m.nodeType !== 1 ? `#${m.nodeType}` : `${m.localName}.${m.className?.baseVal ?? m.className}|${m.getAttribute("src") || ""}`;
+const spareKey = m => ["src", "srcset", "class", "alt", "width", "height", "style"].map(a => m.getAttribute(a)).join("|");
+const madeFrom = n => listMarkup.get(n) || n;
+
+/** Запомнить, из какой разметки сделан узел и всё внутри него. */
+function learnNode(node, from) {
+  listMarkup.set(node, from);
+  if (from.nodeType === 1) [...node.childNodes].forEach((c, i) => from.childNodes[i] && learnNode(c, from.childNodes[i]));
+}
+function saveImages(node) {
+  for (const img of node.nodeType !== 1 ? [] : node.matches("img") ? [node] : node.querySelectorAll("img")) {
+    if (!img.complete || !img.naturalWidth || img.dataset.mediaFailed) continue;
+    const k = spareKey(madeFrom(img)), list = listSpare.get(k) || [];
+    listSpare.delete(k);                          // свежие — в конец, старые уходят первыми
+    if (list.length < 12) list.push(img);
+    listSpare.set(k, list);
+  }
+  while (listSpare.size > 120) listSpare.delete(listSpare.keys().next().value);
+}
+/** Новый узел: запомнить разметку и вернуть на место уже загруженные картинки. */
+function freshNode(node, from) {
+  learnNode(node, from);
+  if (node.nodeType !== 1) return node;
+  for (const img of node.matches("img") ? [node] : node.querySelectorAll("img")) {
+    const m = madeFrom(img), old = listSpare.get(spareKey(m))?.pop();
+    if (!old) continue;
+    listMarkup.set(old, m);
+    if (img === node) return old;
+    img.replaceWith(old);
+  }
+  return node;
+}
+function patchNode(node, next, from) {
+  const was = madeFrom(node);
+  if (from.nodeType !== 1) { if (was.data !== from.data) node.data = from.data; listMarkup.set(node, from); return node; }
+  for (const a of new Set([...was.getAttributeNames(), ...from.getAttributeNames()])) {
+    const b = was.getAttribute(a), v = from.getAttribute(a);
+    if (b === v) continue;
+    if (a === "class") { [...was.classList].forEach(c => from.classList.contains(c) || node.classList.remove(c)); node.classList.add(...from.classList); }
+    else if (v === null) node.removeAttribute(a);
+    else node.setAttribute(a, v);
+  }
+  if (was.innerHTML !== from.innerHTML) patchNodes(node, next, from);
+  listMarkup.set(node, from);
+  return node;
+}
+function patchNodes(root, next, from) {
+  const old = [...root.childNodes], now = [...next.childNodes], src = [...from.childNodes], out = [];
+  const take = test => { const i = old.findIndex(test); return i < 0 ? null : old.splice(i, 1)[0]; };
+  const html = new Map(old.map(n => [n, n.nodeType === 1 ? madeFrom(n).outerHTML : null]));
+  // Сначала строки, которые не изменились вовсе, потом — с тем же ключом, потом — такие же по виду
+  src.forEach((m, i) => { if (m.nodeType === 1) { const h = m.outerHTML, n = take(n => html.get(n) === h); if (n) { listMarkup.set(n, m); out[i] = n; } } });
+  src.forEach((m, i) => { const k = m.nodeType === 1 && listKey(m); if (k && !out[i]) { const n = take(n => n.nodeType === 1 && n.localName === m.localName && listKey(madeFrom(n)) === k); if (n) out[i] = patchNode(n, now[i], m); } });
+  src.forEach((m, i) => { if (out[i] || (m.nodeType === 1 && listKey(m))) return; const kind = listKind(m), n = take(n => listKind(madeFrom(n)) === kind && !(n.nodeType === 1 && listKey(madeFrom(n)))); if (n) out[i] = patchNode(n, now[i], m); });
+  old.forEach(n => { saveImages(n); n.remove(); });
+  src.forEach((m, i) => { out[i] ||= freshNode(now[i], m); });
+  out.forEach((n, i) => { if (root.childNodes[i] !== n) root.insertBefore(n, root.childNodes[i] || null); });
+}
+/** Показать в root новую разметку (строку html), не трогая того, что не изменилось. */
+export function patchList(root, html) {
+  const t = document.createElement("template"); t.innerHTML = html.trim();
+  patchNodes(root, t.content, t.content.cloneNode(true));
+}
+
+/** Page-only overlay scrollbar. Call destroy() when the app shell unmounts. */
+let ardPageScrollbarController;
+export function startPageScrollbar({ label = 'Page scroll', content = document.querySelector('main'), minWidth = 960 } = {}) {
+  if (ardPageScrollbarController) return ardPageScrollbarController;
+  if (!document.body || !window.ResizeObserver) return null;
+  if (typeof content === 'string') content = document.querySelector(content);
+  content ||= document.body;
+  const root = document.documentElement, body = document.body;
+  // В приложении для Mac — при любой ширине окна: системная дорожка в WKWebView чёрная при тёмной системе и светлой теме продукта (Денис 04.12.2026)
+  const media = matchMedia(root.classList.contains('platform-mac') ? 'all' : `(min-width:${minWidth}px) and (any-pointer:fine)`);
+  const contrast = matchMedia('(forced-colors:active)');
+  const thumb = document.createElement('div');
+  thumb.className = 'ard-page-scrollbar'; thumb.hidden = true; thumb.tabIndex = 0;
+  thumb.setAttribute('role', 'scrollbar'); thumb.setAttribute('aria-label', label);
+  thumb.setAttribute('aria-orientation', 'vertical'); thumb.setAttribute('aria-valuemin', '0');
+  thumb.setAttribute('aria-valuemax', '100');
+  const assignedId = content && !content.id;
+  if (assignedId) { let i = 1; while (document.getElementById(`ard-scroll-content-${i}`)) i++; content.id = `ard-scroll-content-${i}`; }
+  if (content) thumb.setAttribute('aria-controls', content.id);
+  body.append(thumb);
+  let frame = 0, timer = 0, drag = null, range = 0, travel = 0, destroyed = false, suspended = false;
+  const cleanups = [];
+  const on = (target, event, fn, options) => { target.addEventListener(event, fn, options); cleanups.push(() => target.removeEventListener(event, fn, options)); };
+  const number = (style, name, fallback) => { const n = parseFloat(style.getPropertyValue('--ard-scrollbar-' + name)); return Number.isFinite(n) ? n : fallback; };
+  function reveal() {
+    thumb.classList.add('is-active'); clearTimeout(timer);
+    timer = setTimeout(() => thumb.classList.remove('is-active'), number(getComputedStyle(thumb), 'idle-delay', 1000));
+  }
+  function release() {
+    const id = drag?.id; drag = null; thumb.classList.remove('is-dragging');
+    if (id != null && thumb.hasPointerCapture(id)) thumb.releasePointerCapture(id);
+    reveal();
+  }
+  function update() {
+    frame = 0; if (destroyed) return;
+    const style = getComputedStyle(thumb), bs = getComputedStyle(body), rs = getComputedStyle(root);
+    const styled = style.position === 'fixed' && style.getPropertyValue('--ard-scrollbar-hit-width').trim();
+    const enabled = !!styled && media.matches && !contrast.matches;
+    root.classList.toggle('ard-page-scrollbar-overlay', enabled);
+    const page = document.scrollingElement, viewport = root.clientHeight;
+    range = Math.max(0, page.scrollHeight - viewport);
+    const locked = suspended || bs.position === 'fixed' || ['hidden', 'clip'].includes(bs.overflowY) || ['hidden', 'clip'].includes(rs.overflowY);
+    thumb.hidden = !enabled || range <= 1 || locked;
+    if (thumb.hidden) { if (drag) release(); return; }
+    const inset = Math.max(0, number(style, 'inset', 16)), from = Math.max(0, number(style, 'inset-top', inset)); // сверху больше, если там шапка окна
+    const track = Math.max(0, viewport - from - inset);
+    const size = Math.min(track, Math.max(number(style, 'min-thumb', 40), track * viewport / page.scrollHeight));
+    travel = track - size;
+    const progress = Math.max(0, Math.min(1, page.scrollTop / range));
+    thumb.style.height = `${size}px`; thumb.style.top = `${from + travel * progress}px`;
+    thumb.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+  }
+  function refresh() { if (!destroyed && !frame) frame = requestAnimationFrame(update); }
+  const resize = new ResizeObserver(() => { if (drag) release(); refresh(); });
+  resize.observe(body); if (content && content !== body) resize.observe(content);
+  // Overflow can change without changing the body's border box; ignore our own geometry writes.
+  const mutations = new MutationObserver(records => {
+    if (records.some(r => r.target !== thumb && r.target !== root)) refresh();
+  });
+  mutations.observe(body, { subtree: true, childList: true, attributes: true, characterData: true });
+  on(window, 'scroll', () => { refresh(); reveal(); }, { passive: true });
+  on(window, 'resize', () => { if (drag) release(); refresh(); }, { passive: true });
+  on(window, 'load', refresh, true);
+  on(media, 'change', refresh); on(contrast, 'change', refresh);
+  // Observe root changes separately, avoiding a loop on our opt-in class.
+  let rootState = '';
+  const rootObserver = new MutationObserver(() => {
+    const state = root.className.replace(/\bard-page-scrollbar-overlay\b/g, '') + root.getAttribute('style');
+    if (state !== rootState) { rootState = state; refresh(); }
+  });
+  rootObserver.observe(root, { attributes: true });
+  on(thumb, 'pointerdown', e => {
+    if (e.button !== 0 || !travel || thumb.hidden) return;
+    e.preventDefault(); e.stopPropagation(); thumb.focus({ preventScroll: true });
+    drag = { id: e.pointerId, y: e.clientY, scroll: document.scrollingElement.scrollTop };
+    thumb.setPointerCapture(e.pointerId); thumb.classList.add('is-dragging'); reveal();
+  });
+  on(thumb, 'pointermove', e => {
+    if (drag?.id === e.pointerId && travel > 0) window.scrollTo({ top: drag.scroll + (e.clientY - drag.y) * range / travel, behavior: 'instant' });
+  });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) on(thumb, event, release);
+  on(thumb, 'keydown', e => {
+    const current = document.scrollingElement.scrollTop, step = root.clientHeight * .85;
+    const targets = { ArrowDown: current + 40, ArrowUp: current - 40, PageDown: current + step, PageUp: current - step, Home: 0, End: range };
+    if (!(e.key in targets)) return;
+    e.preventDefault(); e.stopPropagation(); window.scrollTo({ top: targets[e.key], behavior: 'instant' }); reveal(); refresh();
+  });
+  const controller = {
+    element: thumb, refresh,
+    setSuspended(value) { suspended = !!value; update(); },
+    destroy() {
+      if (destroyed) return;
+      destroyed = true; if (drag) release(); clearTimeout(timer); cancelAnimationFrame(frame);
+      cleanups.forEach(fn => fn()); resize.disconnect(); mutations.disconnect(); rootObserver.disconnect();
+      thumb.remove(); root.classList.remove('ard-page-scrollbar-overlay');
+      if (assignedId && content.id === thumb.getAttribute('aria-controls')) content.removeAttribute('id');
+      ardPageScrollbarController = null;
+    }
+  };
+  ardPageScrollbarController = controller; update(); return controller;
+}
+
+/* ======================= Подсказки ======================= */
+// Один слой поверх всего: подсказка у элемента с data-tip. Раньше она была частью кнопки (::after), и соседний стеклянный блок её перекрывал:
+// у стекла свой слой (Денис 04.12.2026: «Тултипы всегда сверху»). Стоит над элементом, не помещается — под ним, от края окна не ближе 8 px.
+// Только мышь и клавиатура: на касании подсказок нет. Без скрипта остаётся прежняя, на одном CSS.
+// Расширенная подсказка и карточка при наведении (.ard-tip, .ard-hovercard) поднимаются в тот же верхний слой, пока открыты.
+let ardTooltips;
+export function startTooltips({ delay = 250, gap = 8 } = {}) {
+  if (ardTooltips || !document.body) return ardTooltips;
+  const root = document.documentElement, off = new AbortController(), on = (t, e, f, o) => t.addEventListener(e, f, { ...o, signal: off.signal });
+  const top = "showPopover" in HTMLElement.prototype;   // верхний слой браузера: выше любого z-index и открытых окон
+  const tip = document.createElement("div");
+  tip.className = "ard-tooltip ard-tooltip--layer";
+  tip.setAttribute("aria-hidden", "true");              // то же слово уже в aria-label кнопки
+  if (top) tip.popover = "manual";
+  document.body.append(tip); root.classList.add("ard-tips");
+  // Подпись — с большой буквы везде (11.12.2026); у открытого меню (aria-haspopup + aria-expanded) подсказки нет — она закрыла бы меню
+  const capital = s => s ? s[0].toLocaleUpperCase("ru") + s.slice(1) : s;
+  const text = el => el.matches?.('[aria-haspopup][aria-expanded="true"]') ? "" : capital((el.dataset.tip || el.getAttribute("aria-label") || "").trim());
+  let target = null, timer = 0, watch = 0, py = null;
+
+  const hide = () => {
+    clearTimeout(timer); clearInterval(watch); target = null;
+    tip.classList.remove("is-on"); if (top && tip.matches(":popover-open")) tip.hidePopover();
+  };
+  const place = () => {
+    tip.textContent = text(target);
+    const r = target.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, above = r.top - gap - h >= gap;
+    // data-tip-cursor — у высокой кнопки (кнопка возврата у края): подпись справа от неё на высоте курсора, сверху или снизу она ушла бы за край окна
+    if (target.hasAttribute("data-tip-cursor") && py != null) {
+      const cx = r.right + gap + w <= root.clientWidth - gap ? r.right + gap : r.left - gap - w;
+      tip.style.translate = `${Math.round(Math.max(gap, cx))}px ${Math.round(Math.max(gap, Math.min(py - h / 2, root.clientHeight - h - gap)))}px`;
+      return;
+    }
+    const x = Math.max(gap, Math.min(r.left + r.width / 2 - w / 2, root.clientWidth - w - gap));
+    tip.style.translate = `${Math.round(x)}px ${Math.round(above ? r.top - gap - h : r.bottom + gap)}px`;
+  };
+  const show = () => {
+    if (!target?.isConnected || !text(target)) return hide();
+    if (top) { if (tip.matches(":popover-open")) tip.hidePopover(); tip.showPopover(); }   // открыть заново — встать выше окна, которое появилось позже
+    place(); tip.classList.add("is-on");
+    // экран перерисовали — кнопки под курсором больше нет; подпись сменилась («Скопировано») — показать новую
+    watch = setInterval(() => { if (!target?.isConnected || !target.getClientRects().length) hide(); else if (tip.textContent !== text(target)) place(); }, 200);
+  };
+  const start = el => { if (el === target) return; hide(); target = el; timer = setTimeout(show, delay); };
+  on(document, "pointerover", e => {
+    if (e.pointerType !== "mouse") return;
+    const el = e.target.closest?.("[data-tip]");
+    if (el) start(el); else if (target) hide();
+    const h = host(e.target); if (h) lift(h);
+  });
+  on(root, "pointerleave", () => { hide(); root.setAttribute("data-pointer-away", ""); });   // курсор ушёл из окна — :hover не залипает (кнопка возврата у края)
+  on(document, "pointermove", e => { py = e.clientY; if (root.hasAttribute("data-pointer-away")) root.removeAttribute("data-pointer-away"); if (target?.hasAttribute("data-tip-cursor") && tip.classList.contains("is-on")) place(); }, { passive: true });
+  on(document, "focusin", e => { if (e.target.matches?.("[data-tip]:focus-visible")) start(e.target); const h = host(e.target); if (h) lift(h); });
+  on(document, "focusout", hide);
+  on(document, "pointerdown", hide, { capture: true });
+  on(document, "keydown", e => { if (["Escape", "Enter", " "].includes(e.key)) hide(); }, { capture: true });
+  on(window, "blur", hide);
+  on(window, "scroll", e => { hide(); lifted.forEach(put); }, { capture: true, passive: true });
+  on(window, "resize", () => { hide(); lifted.forEach(put); });
+
+  /* ---------- карточки с содержимым: открывает их CSS, здесь они только поднимаются в верхний слой ---------- */
+  const lifted = new Set(), host = t => top && t.closest?.(".ard-tip, .ard-hovercard"), card = h => h.querySelector(":scope > .ard-rich-tooltip, :scope > .ard-hovercard__card");
+  const open = h => h.isConnected && h.matches(":hover, :focus-within, .ard-tip--open, .ard-hovercard--open") && !h.matches(".ard-tip--dismissed");
+  function put(h) {
+    const c = card(h); if (!c) return;
+    const r = h.getBoundingClientRect(), w = c.offsetWidth, k = c.offsetHeight, below = h.matches(".ard-hovercard"), g = below ? 4 : gap;
+    const up = r.top - g - k, down = r.bottom + g, fits = down + k <= innerHeight - gap;
+    const y = below ? (fits || up < gap ? down : up) : (up >= gap || !fits ? up : down);
+    c.style.left = `${Math.round(Math.max(gap, Math.min(r.left, root.clientWidth - w - gap)))}px`; c.style.top = `${Math.round(y)}px`;
+  }
+  function drop(h) {
+    const c = card(h); lifted.delete(h); if (!c) return;
+    if (c.matches(":popover-open")) c.hidePopover();
+    c.removeAttribute("popover"); c.classList.remove("ard-lifted"); c.style.left = c.style.top = "";
+  }
+  function lift(h) {
+    const c = card(h); if (lifted.has(h) || !c) return;
+    lifted.add(h); c.classList.add("ard-lifted"); c.popover = "manual"; c.showPopover(); put(h);
+    const t = setInterval(() => {   // закрыли — вернуть на место, когда карточка погаснет
+      if (!lifted.has(h)) return clearInterval(t);
+      if (!open(h) && (!h.isConnected || getComputedStyle(c).visibility === "hidden")) { clearInterval(t); drop(h); }
+    }, 120);
+  }
+  return ardTooltips = {
+    hide,
+    destroy() { hide(); [...lifted].forEach(drop); off.abort(); tip.remove(); root.classList.remove("ard-tips"); ardTooltips = undefined; },
+  };
+}
+
+/* ======================= Фантом перетаскивания: стекло ======================= */
+// Снимок браузера (setDragImage) стекло не переносит — он плоский. Поэтому снимок прячем прозрачной картинкой 1×1
+// и ведём за курсором свою копию элемента в .ard-drag-ghost (стекло системы). Из Fima Space (ui/sort.tsx glassGhost), 10.12.2026.
+//   el.addEventListener("dragstart", (e) => AtomicRD.dragGhost(e));      // или dragGhost(e, другойЭлемент)
+// Копия завёрнута в пустые обёртки с классами всех предков (display: contents) — правила вида «.nav .tree .row» продолжают действовать.
+let ardGhost = null, ardGhostOff = null;
+const ARD_BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+let ardBlankImg = null;
+export function dragGhost(e, el = e.currentTarget || e.target) {
+  stopDragGhost();
+  if (!(el instanceof Element) || !e.dataTransfer) return stopDragGhost;
+  const box = el.getBoundingClientRect(), dx = e.clientX - box.left, dy = e.clientY - box.top;
+  const copy = el.cloneNode(true); copy.removeAttribute("id"); copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+  let inner = copy;
+  for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+    if (!a.className || typeof a.className !== "string") continue;
+    const w = document.createElement("div"); w.className = a.className; w.style.setProperty("display", "contents", "important"); w.append(inner); inner = w;
+  }
+  const g = document.createElement("div");
+  g.className = "ard-drag-ghost"; g.setAttribute("aria-hidden", "true"); g.style.width = `${box.width}px`;
+  g.style.setProperty("--ard-r-in", getComputedStyle(el).borderTopLeftRadius || "0px");   // фантом = радиус элемента + поле
+  g.append(inner); document.body.append(g); ardGhost = g;
+  ardBlankImg ??= Object.assign(new Image(), { src: ARD_BLANK });
+  try { e.dataTransfer.setDragImage(ardBlankImg, 0, 0); } catch {}
+  const pad = parseFloat(getComputedStyle(g).paddingLeft) || 0;
+  const move = (ev) => { if (ev.clientX || ev.clientY) g.style.transform = `translate(${ev.clientX - dx - pad}px, ${ev.clientY - dy - pad}px)`; };
+  move(e);
+  const off = new AbortController(), o = { capture: true, signal: off.signal };
+  window.addEventListener("dragover", move, o); window.addEventListener("drag", move, o);
+  window.addEventListener("dragend", stopDragGhost, o); window.addEventListener("drop", stopDragGhost, o);
+  ardGhostOff = off;
+  return stopDragGhost;
+}
+export function stopDragGhost() { ardGhostOff?.abort(); ardGhostOff = null; ardGhost?.remove(); ardGhost = null; }
+
+/* ======================= Шапка окна — стекло ======================= */
+// .sheet.ard-sheet--glass-head: шапка лежит поверх тела. Высота шапки заранее неизвестна (заголовок переносится) — её пишет ResizeObserver
+// в --ard-sheet-head-h; тело прокручено больше чем на 1 px — data-scrolled на окне, шапка становится стеклом (как .ard-appbar--scrolled). 11.12.2026.
+let ardSheetHeads;
+export function startSheetHeads(root = document) {
+  if (ardSheetHeads) return ardSheetHeads;
+  const seen = new WeakSet(), sizes = new ResizeObserver((list) => { for (const e of list) e.target.parentElement?.style.setProperty("--ard-sheet-head-h", `${Math.ceil(e.target.offsetHeight)}px`); });
+  const add = (sheet) => { const head = sheet.querySelector(":scope > .sheet-head"); if (!head || seen.has(head)) return; seen.add(head); sizes.observe(head); };
+  const scan = (n) => { if (n.nodeType !== 1) return; if (n.matches(".ard-sheet--glass-head")) add(n); n.querySelectorAll?.(".ard-sheet--glass-head").forEach(add); };
+  scan(root.body || root);
+  const mo = new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach(scan); });
+  mo.observe(root.body || root, { childList: true, subtree: true });
+  const onScroll = (e) => { const t = e.target; if (!(t instanceof Element)) return; const sheet = t.closest(".ard-sheet--glass-head"); if (!sheet || t === sheet.querySelector(":scope > .sheet-head")) return; sheet.toggleAttribute("data-scrolled", t.scrollTop > 1); };
+  document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  return ardSheetHeads = { destroy() { mo.disconnect(); sizes.disconnect(); document.removeEventListener("scroll", onScroll, { capture: true }); ardSheetHeads = undefined; } };
+}
+
+/* ======================= Поле поиска малого размера ======================= */
+// .ard-search-sm: Esc в поле — очистить (если пусто — отпустить фокус), крестик .ard-search-sm__clear — очистить и вернуть фокус.
+// После очистки — событие input на поле, чтобы фильтр продукта пересчитался. Крестик прячет CSS, пока поле пустое. 16.12.2026.
+let ardSearchFields;
+export function startSearchFields(root = document) {
+  if (ardSearchFields) return ardSearchFields;
+  const clear = (input) => { input.value = ""; input.dispatchEvent(new Event("input", { bubbles: true })); input.focus(); };
+  const onKey = (e) => { const i = e.target.closest?.(".ard-search-sm__input"); if (!i || e.key !== "Escape") return; if (i.value) { e.preventDefault(); e.stopPropagation(); clear(i); } else i.blur(); };
+  const onClick = (e) => { const b = e.target.closest?.(".ard-search-sm__clear"); if (!b) return; const i = b.closest(".ard-search-sm")?.querySelector(".ard-search-sm__input"); if (i) { e.preventDefault(); clear(i); } };
+  root.addEventListener("keydown", onKey, true); root.addEventListener("click", onClick);
+  return ardSearchFields = { destroy() { root.removeEventListener("keydown", onKey, true); root.removeEventListener("click", onClick); ardSearchFields = undefined; } };
+}
+
+/* ======================= Сравнение «До / После» и карточки выбора ======================= */
+// Спека HomeBuild (docs/spec-ard.md п. 12, 22.12.2026): ремонт по фото комнаты и выбор модели ИИ.
+//
+// .ard-compare — две картинки одна над другой и шторка. Ползунок — настоящий <input type="range"> поверх
+// (мышь, палец, клавиатура: стрелки, Home/End, PageUp/PageDown), его значение пишется в --ard-compare-pos.
+//   <div class="ard-compare">
+//     <img class="ard-compare__before" src="…" alt="До ремонта"><img class="ard-compare__after" src="…" alt="После ремонта">
+//     <span class="ard-compare__tag">До</span><span class="ard-compare__tag ard-compare__tag--after">После</span>
+//     <span class="ard-compare__line" aria-hidden="true"></span>
+//     <input class="ard-compare__range" type="range" min="0" max="100" value="50" aria-label="Сравнить до и после">
+//   </div>
+//
+// .ard-choice-cards[role=radiogroup] > button.ard-choice-card[role=radio] — одиночный выбор карточкой: щелчок,
+// стрелки и Home/End по кругу (выключенные пропускаются), фокус на выбранной. Событие change на группе (detail.value).
+let ardCompare;
+export function startCompare(root = document) {
+  if (ardCompare) return ardCompare;
+  const set = (input) => { const box = input.closest(".ard-compare"); if (box) box.style.setProperty("--ard-compare-pos", `${input.value}%`); };
+  const onInput = (e) => { const i = e.target.closest?.(".ard-compare__range"); if (i) set(i); };
+  const cards = (group) => [...group.querySelectorAll(".ard-choice-card[role='radio']")];
+  const pick = (card, focus) => {
+    const group = card.closest(".ard-choice-cards"); if (!group || card.disabled || card.getAttribute("aria-disabled") === "true") return;
+    for (const c of cards(group)) { const on = c === card; c.setAttribute("aria-checked", String(on)); c.tabIndex = on ? 0 : -1; }
+    if (focus) card.focus();
+    group.dispatchEvent(new CustomEvent("change", { bubbles: true, detail: { value: card.dataset.value ?? card.value ?? "" } }));
+  };
+  const onClick = (e) => { const c = e.target.closest?.(".ard-choice-cards .ard-choice-card[role='radio']"); if (c) pick(c, false); };
+  const onKey = (e) => {
+    const c = e.target.closest?.(".ard-choice-cards .ard-choice-card[role='radio']"); if (!c) return;
+    const all = cards(c.closest(".ard-choice-cards")).filter((x) => !x.disabled && x.getAttribute("aria-disabled") !== "true");
+    const i = all.indexOf(c), step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    let next = null;
+    if (step) next = all[(i + step + all.length) % all.length];
+    else if (e.key === "Home") next = all[0];
+    else if (e.key === "End") next = all[all.length - 1];
+    else if (e.key === " " || e.key === "Enter") { e.preventDefault(); pick(c, false); return; }
+    if (next) { e.preventDefault(); pick(next, true); }
+  };
+  // Начальное состояние: позиция шторки из value, в группе фокусируема только выбранная (или первая доступная)
+  const prime = (r = root) => {
+    r.querySelectorAll?.(".ard-compare__range").forEach(set);
+    r.querySelectorAll?.(".ard-choice-cards").forEach((g) => {
+      const all = cards(g), on = all.find((c) => c.getAttribute("aria-checked") === "true") || all.find((c) => !c.disabled);
+      all.forEach((c) => { c.tabIndex = c === on ? 0 : -1; });
+    });
+  };
+  prime();
+  // Разметка, пришедшая позже (продукт дорисовал экран), донастраивается при первом фокусе или касании
+  const onFocus = (e) => { const g = e.target.closest?.(".ard-choice-cards, .ard-compare"); if (g && !g.hasAttribute("data-ard-primed")) { g.setAttribute("data-ard-primed", ""); prime(g.parentElement || g); } };
+  root.addEventListener("input", onInput); root.addEventListener("click", onClick); root.addEventListener("keydown", onKey);
+  root.addEventListener("focusin", onFocus); root.addEventListener("pointerdown", onFocus, true);
+  return ardCompare = { refresh: prime, destroy() { root.removeEventListener("input", onInput); root.removeEventListener("click", onClick); root.removeEventListener("keydown", onKey); root.removeEventListener("focusin", onFocus); root.removeEventListener("pointerdown", onFocus, true); ardCompare = undefined; } };
+}
+
+/* ======================= Приложение на компьютере ======================= */
+// «Обновить» (.ard-refresh): кнопка стоит в боковой панели и в шапке окна на Mac, крутятся все сразу, второе нажатие не запускает второе обновление.
+// job() берёт данные с сервера заново и сам говорит, чем кончилось: не вышло — прежние данные остаются на экране.
+export function startRefresh(job, { root = document, minimum = 400 } = {}) {
+  let busy = false;
+  const mark = v => { busy = v; root.querySelectorAll(".ard-refresh").forEach(b => b.setAttribute("aria-busy", String(v))); };
+  const run = async () => {
+    if (busy) return false;
+    mark(true);
+    // меньше полоборота стрелок выглядит как моргание
+    try { await Promise.all([job(), new Promise(r => setTimeout(r, minimum))]); return true; } finally { mark(false); }
+  };
+  const click = e => { if (e.target.closest?.(".ard-refresh")) run().catch(err => console.error(err)); };
+  root.addEventListener("click", click);
+  // меню перерисовали, пока шло обновление, — новая кнопка тоже крутится: sync() после отрисовки
+  return { run, sync: () => mark(busy), destroy: () => root.removeEventListener("click", click) };
+}
+
+// Окно приложения для Mac: страница в WKWebView идёт под прозрачную шапку, кнопки окна лежат поверх неё. Звать только в приложении для Mac, до startPageScrollbar().
+// title и logo — шапка узкого окна; end — HTML справа, обычно «Обновить»; drag и zoom — просьбы оболочке двигать окно и развернуть его.
+// Оболочка на AppKit — ArdMacWindow в пакете Swift: место кнопок окна и полный экран.
+const ARD_MAC_ZONE = 56, ARD_MAC_BUSY = "a, button, input, select, textarea, label, summary, [role=button], [role=scrollbar], [role=slider], [role=tab], [role=switch], [role=menuitem], [contenteditable], .gsel, .seg, [data-no-drag]";
+export function startMacWindow({ title = document.title, logo = "", end = "", drag, zoom } = {}) {
+  const root = document.documentElement, old = document.querySelector("body > .ard-macbar");
+  root.classList.add("platform-mac"); root.dataset.app = "";   // надписи не выделяются: styles.css, html[data-app]
+  if (old) return old;
+  const bar = document.createElement("div"), name = document.createElement("span"), right = document.createElement("span");
+  bar.className = "ard-macbar"; name.className = "ard-macbar__title"; right.className = "ard-macbar__end";
+  if (logo) { const i = new Image(20, 20); i.src = logo; i.alt = ""; name.append(i); }
+  name.append(title); right.innerHTML = end; bar.append(name, right); document.body.append(bar);
+  // Окно двигают за пустое место верхней полосы, двойной щелчок его разворачивает. Поверх страницы открыто окно или шторка — не двигаем
+  document.addEventListener("mousedown", e => {
+    if (e.button !== 0 || e.clientY > ARD_MAC_ZONE || e.target.closest?.(ARD_MAC_BUSY) || document.querySelector(".sheet, .spot, .dialog, dialog[open], .ard-sidesheet")) return;
+    e.detail >= 2 ? zoom?.() : drag?.();
+  });
+  return bar;
+}
+/** Оболочка сообщает о полном экране: кнопок окна там нет, и место под них убирается. */
+export function setMacFullscreen(on) { document.documentElement.classList.toggle("mac-fullscreen", !!on); }
+
+/* ======================= Стопка тостов .ard-toaster ======================= */
+// Поведение стопки — в системе, а не в витрине (спека Fima 23.12.2026: тосты Fima и Fima Space одинаковые, без копий разметки).
+//   toast({ type: "info" | "success" | "error" | "loading", title, text, action: { label, onClick }, duration: 5000, persistent, host })
+//   → { update(opts), close() }.  toast.promise(promise, { loading, success, error }) — тост загрузки, который сменится итогом.
+// Стопка: <ol class="ard-toaster" aria-label="Уведомления"> в host; без host — первая на странице, иначе новая в body. Наведение и фокус
+// раскрывают стопку и придерживают закрытие; Esc на тосте закрывает его. startToasters(root) — пересчёт уже размеченных стопок.
+const ardToastIcons = { info: "bell", success: "circle-check", error: "circle-alert" };
+const ardToasterSeen = new WeakSet();
+function ardToasterReindex(list) {
+  const live = [...list.querySelectorAll(".ard-toaster__toast:not(.ard-toaster__toast--leaving)")];
+  let y = 0;
+  live.forEach((t, i) => {
+    t.style.height = "auto"; const h = t.offsetHeight; t.style.removeProperty("height"); // естественная высота, не сжатая стопкой
+    t.style.setProperty("--i", i); t.style.setProperty("--y", `${y}px`);
+    if (i === 0) list.style.setProperty("--front-h", `${h}px`);
+    y += h + 8;
+  });
+  list.style.setProperty("--stack-h", `${Math.max(0, y - 8)}px`);
+}
+function ardToasterWatch(list) {
+  ardToasterReindex(list);
+  if (ardToasterSeen.has(list)) return list;
+  ardToasterSeen.add(list);
+  if (typeof ResizeObserver === "function") new ResizeObserver(() => ardToasterReindex(list)).observe(list);
+  new MutationObserver(() => ardToasterReindex(list)).observe(list, { childList: true, subtree: true, characterData: true });
+  list.addEventListener("keydown", e => { if (e.key === "Escape") { const t = e.target.closest?.(".ard-toaster__toast"); if (t) t._ardClose?.(); } });
+  return list;
+}
+export function startToasters(root = document) { root.querySelectorAll?.(".ard-toaster").forEach(ardToasterWatch); }
+function ardToasterList(host) {
+  // Без host — первая стопка страницы вне примеров .ard-frame (её ставит продукт, например <Toaster> Vue), иначе новая в body
+  const h = host || document.body;
+  let list = h.matches?.(".ard-toaster") ? h : host ? h.querySelector(":scope > .ard-toaster") : [...document.querySelectorAll(".ard-toaster")].find(l => !l.closest(".ard-frame"));
+  if (!list) { list = document.createElement("ol"); list.className = "ard-toaster"; list.setAttribute("aria-label", (document.documentElement.lang || "ru").startsWith("en") ? "Notifications" : "Уведомления"); h.append(list); }
+  return ardToasterWatch(list);
+}
+export function toast(opts = {}) {
+  const list = ardToasterList(opts.host);
+  const li = document.createElement("li");
+  const close = document.createElement("button");
+  close.type = "button"; close.className = "ard-icon-button ard-icon-button--sm ard-toaster__close";
+  close.setAttribute("aria-label", (document.documentElement.lang || "ru").startsWith("en") ? "Close" : "Закрыть");
+  close.innerHTML = '<span data-icon="x"></span>';
+  let timer = 0, st = {};
+  const remove = () => {
+    if (li.classList.contains("ard-toaster__toast--leaving")) return;
+    clearTimeout(timer); li.classList.add("ard-toaster__toast--leaving"); ardToasterReindex(list);
+    setTimeout(() => { li.remove(); ardToasterReindex(list); st.onClose?.(); }, 160);
+  };
+  const arm = (ms) => { clearTimeout(timer); if (st.persistent || st.type === "loading") return; timer = setTimeout(() => (list.matches(":hover, :focus-within") ? arm(1500) : remove()), ms); };
+  const render = () => {
+    const type = st.type || "info";
+    li.className = `ard-toaster__toast ard-toaster__toast--${type}`;
+    li.setAttribute("role", type === "error" ? "alert" : "status");
+    li.replaceChildren();
+    const ic = document.createElement("span"); ic.className = "ard-toaster__icon";
+    ic.innerHTML = type === "loading" ? '<span class="ard-spinner"></span>' : `<span data-icon="${st.icon || ardToastIcons[type] || "bell"}"></span>`;
+    const title = document.createElement("span"); title.className = "ard-toaster__title"; title.textContent = st.title || "";
+    li.append(ic, title);
+    if (st.text) { const t = document.createElement("span"); t.className = "ard-toaster__text"; t.textContent = st.text; li.append(t); }
+    if (st.action) {
+      const a = document.createElement("button"); a.type = "button"; a.className = "btn sm ghost ard-toaster__action"; a.textContent = st.action.label;
+      a.onclick = () => { st.action.onClick?.(); remove(); }; li.append(a);
+    }
+    li.append(close);
+    const fill = typeof fillIcons === "function" ? fillIcons : globalThis.AtomicRD?.fillIcons;
+    fill?.(li);
+    ardToasterReindex(list); arm(st.duration ?? 5000);
+  };
+  close.onclick = remove; li._ardClose = remove;
+  const api = { update(next = {}) { st = { ...st, ...next }; render(); return api; }, close: remove, element: li };
+  st = { ...opts }; list.prepend(li); render();
+  [...list.querySelectorAll(".ard-toaster__toast:not(.ard-toaster__toast--leaving)")].slice(6).forEach(t => t._ardClose?.());
+  return api;
+}
+toast.promise = (promise, { loading, success, error, host } = {}) => {
+  const t = toast({ type: "loading", host, ...(typeof loading === "string" ? { title: loading } : loading) });
+  const as = (v, r) => (typeof v === "function" ? v(r) : v);
+  return Promise.resolve(promise).then(
+    r => { const v = as(success, r); t.update({ type: "success", ...(typeof v === "string" ? { title: v } : v) }); return r; },
+    e => { const v = as(error, e); t.update({ type: "error", ...(typeof v === "string" ? { title: v } : v) }); throw e; });
+};
+
+
+/* ---------- Atomic RD: запуск ---------- */
+// Иконки: <span data-icon="имя"></span> → SVG. Интерфейсные — сразу из I; остальные — из лёгкого набора lucide-ui.json
+// (иконки компонентов системы, ≈55 КБ), и только если нет и там — из полного lucide.json (418 КБ). Оба лежат рядом со скриптом
+// Загрузка — общими промисами: второй вызов fillIcons во время загрузки ждёт тот же файл, а не берёт неполный набор
+// (гонка 01.12.2026, HomeBuild: иконка из полного набора оставалась пустой, если её просили, пока lucide.json грузился)
+let LUCIDE = {}, uiLoading = null, fullLoading = null;
+const get = name => fetch(new URL(name, import.meta.url)).then(r => r.json()).catch(() => ({}));
+async function lucide(names) {
+  await (uiLoading ??= get("lucide-ui.json").then(d => { LUCIDE = { ...d, ...LUCIDE }; }));
+  if (names.some(n => !LUCIDE[n])) await (fullLoading ??= get("lucide.json").then(d => { LUCIDE = { ...d, ...LUCIDE }; }));
+  return LUCIDE;
+}
+export async function fillIcons(root = document) {
+  const els = [...root.querySelectorAll("[data-icon]")];
+  const miss = els.map(el => el.dataset.icon).filter(n => !I[n]);
+  if (miss.length) await lucide(miss);
+  els.forEach(el => {
+    const n = el.dataset.icon;
+    const html = I[n] || (LUCIDE[n] && `<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-${n}">${LUCIDE[n]}</svg>`);
+    if (!html) return;
+    const t = document.createElement("template"); t.innerHTML = html;
+    const node = t.content.firstChild, cls = el.getAttribute("class");
+    if (cls) node.setAttribute("class", `${node.getAttribute("class") || ""} ${cls}`.trim());
+    node.setAttribute("fill", "none"); node.setAttribute("stroke", "currentColor"); node.setAttribute("stroke-width", "2");
+    node.setAttribute("stroke-linecap", "round"); node.setAttribute("stroke-linejoin", "round"); node.setAttribute("width", "1em"); node.setAttribute("height", "1em");
+    el.replaceWith(node);
+  });
+}
+// Тема: "light", "dark" или "system"
+export function setTheme(v) {
+  v === "system" ? delete document.documentElement.dataset.theme : (document.documentElement.dataset.theme = v);
+}
+export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); startCompare(); startToasters(); }
+// Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
+globalThis.AtomicRD = { toast, startToasters, startPageScrollbar, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startAdaptiveCalendars };
+// Автозапуск. <html data-ard-manual> — ручной режим: модуль только экспортирует функции, продукт сам вызывает нужные
+// (React, Vue: DOM принадлежит фреймворку — fillIcons, startGlassSelects и доски его переставили бы). То же без атрибута —
+// вход atomic-rd-core.mjs: сборка вырезает строку ниже (спека Fima Space, 01.12.2026)
+// ручной режим: автозапуска нет, вызовите init() или отдельные start*()
