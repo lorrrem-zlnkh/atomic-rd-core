@@ -1,4 +1,4 @@
-/* Atomic RD 26.5.24.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — в слое @layer ard */
+/* Atomic RD 26.5.25.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — в слое @layer ard */
 @property --vt-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --ard-liquid-filter { syntax: "*"; inherits: false; }
 @layer ard {
@@ -1193,7 +1193,7 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) [data-
 
 /* Тема Terminal, которая следует теме страницы (Fima Code 0.9.9): .ard-term--follow на блоке итога или выше. В светлой — светлый терминал,
    в тёмной — обычные значения --ard-term-* */
-:root:not([data-theme="dark"]) .ard-term--follow { --ard-term-bg: #F4F4F1; --ard-term-ink: #141414; --ard-term-muted: #55554F; --ard-term-line: #D3D3CE; --ard-term-pill: #141414; --ard-term-pill-ink: #F4F4F1; --ard-term-ok: #00A85A; }
+:root:not([data-theme="dark"]) .ard-term--follow { --ard-term-bg: #F4F4F1; --ard-term-ink: #141414; --ard-term-muted: #55554F; --ard-term-line: #D3D3CE; --ard-term-pill: #141414; --ard-term-pill-ink: #F4F4F1; --ard-term-ok: #007A42; } /* 4,9:1 на #F4F4F1 — проходит и как текст (Fima Code 23.12) */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ard-term--follow { --ard-term-bg: #0B0B0A; --ard-term-ink: #E9E9E4; --ard-term-muted: #8A8A85; --ard-term-line: rgba(255, 255, 255, .1); --ard-term-pill: #242421; --ard-term-pill-ink: #E9E9E4; --ard-term-ok: #00E676; } }
 
 /* Atomic RD — токены Material поверх Lorrrem и компоненты дизайн-системы.
@@ -4767,6 +4767,23 @@ html:is(.glass-none, [data-glass="none"]) .ard-crm-stage__head { background: col
 .ard-crm-composer__submit:disabled { opacity: var(--ard-disabled); cursor: not-allowed; filter: none; }
 .ard-crm-composer__due { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px; border-radius: var(--ard-r-full); corner-shape: round; background: var(--glass-field); border: 1px solid var(--control-border); font-size: 13px; }
 .ard-crm-composer__due[hidden] { display: none; }
+/* Поле ответа в одну строку (спека Fima 23.12: подвал карточки комментария 320, окно нового комментария 288; как в Figma).
+   Без своей карточки, рамки и стекла — только рамка поля и фокус. Поле растёт с текстом до 10 строк (field-sizing или
+   startAutoGrow()), круглая «Отправить» 24 — внутри поля справа, по нижнему краю; __foot не нужен.
+   <form class="ard-crm-composer ard-crm-composer--inline"><textarea class="ard-crm-composer__input" rows="1" placeholder="Ответить"></textarea>
+     <button class="ard-crm-composer__submit" type="submit" aria-label="Отправить" disabled><span data-icon="arrow-up"></span></button></form> */
+.ard-crm-composer--inline { --ard-crm-inline-h: 32px; --ard-r-here: calc(var(--ard-crm-inline-h) / 2); --ard-pad-here: 4px;
+  position: relative; display: block; gap: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.ard-crm-composer--inline .ard-crm-composer__input { display: block; min-height: var(--ard-crm-inline-h); max-height: calc(10 * 20px + 12px);
+  padding: 5px calc(24px + 2 * var(--ard-pad-here)) 5px 12px; border-radius: var(--ard-r-here); corner-shape: round; resize: none; overflow-y: auto;
+  font-size: 13px; line-height: 20px; field-sizing: content; }
+.ard-crm-composer--inline .ard-crm-composer__submit { position: absolute; right: var(--ard-pad-here); bottom: var(--ard-pad-here); display: grid; place-items: center;
+  width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: var(--ard-r-full); corner-shape: round; /* круг 24 в капсуле 32 с полем 4 — концентрично */
+  background: var(--ink); color: var(--bg); cursor: pointer; }
+.ard-crm-composer--inline .ard-crm-composer__submit svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ard-crm-composer--inline .ard-crm-composer__submit:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-crm-composer--inline .ard-crm-composer__submit:disabled { opacity: .35; }
+.ard-crm-composer--inline > .ard-crm-composer__foot { display: none; }
 .ard-crm-composer__due input { border: 0; background: none; color: inherit; font: inherit; font-size: 13px; }
 
 /* Лента активности */

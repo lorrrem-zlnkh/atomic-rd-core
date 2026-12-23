@@ -1,6 +1,6 @@
 {
   "name": "@lorrrem-zlnkh/atomic-rd-vue",
-  "version": "26.5.24.0",
+  "version": "26.5.25.0",
   "description": "Atomic RD для Vue 3: компоненты-обёртки над веб-классами дизайн-системы",
   "type": "module",
   "main": "./src/index.js",

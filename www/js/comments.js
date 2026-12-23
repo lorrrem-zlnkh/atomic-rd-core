@@ -59,3 +59,28 @@ export function clusterView(points, { gap = COMMENT_PIN.gap, zoomMargin = COMMEN
   const xs = points.map((p) => p.x), ys = points.map((p) => p.y), x = Math.min(...xs), y = Math.min(...ys);
   return { bounds: { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }, maxZoom: nearest > 0 ? (gap * zoomMargin) / nearest : zoomMax };
 }
+
+/**
+ * Поле ответа в одну строку (.ard-crm-composer--inline): растёт с текстом до 10 строк там, где нет field-sizing,
+ * и включает «Отправить», когда в поле есть текст. Enter — отправить форму, Shift+Enter — новая строка.
+ * Узлы не переставляет — подходит React и Vue (обработчики на корне).
+ */
+let ardAutoGrow;
+export function startAutoGrow(root = document) {
+  if (ardAutoGrow) return ardAutoGrow;
+  const native = typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content");
+  const sel = ".ard-crm-composer--inline .ard-crm-composer__input, textarea[data-autogrow]";
+  const fit = (ta) => {
+    if (!native) { ta.style.height = "auto"; ta.style.height = `${Math.min(ta.scrollHeight + 2, parseFloat(getComputedStyle(ta).maxHeight) || Infinity)}px`; }
+    const btn = ta.closest(".ard-crm-composer")?.querySelector(".ard-crm-composer__submit");
+    if (btn && !btn.hasAttribute("data-ard-owned")) btn.disabled = !ta.value.trim();
+  };
+  const onInput = (e) => { const ta = e.target.closest?.(sel); if (ta) fit(ta); };
+  const onKey = (e) => {
+    const ta = e.target.closest?.(".ard-crm-composer--inline .ard-crm-composer__input"); if (!ta || e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+    e.preventDefault(); if (ta.value.trim()) ta.form?.requestSubmit?.();
+  };
+  root.querySelectorAll?.(sel).forEach(fit);
+  root.addEventListener("input", onInput); root.addEventListener("keydown", onKey);
+  return ardAutoGrow = { fit, destroy() { root.removeEventListener("input", onInput); root.removeEventListener("keydown", onKey); ardAutoGrow = undefined; } };
+}

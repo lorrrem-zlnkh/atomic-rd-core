@@ -1,4 +1,4 @@
-// Atomic RD 26.5.24.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.5.25.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
 export const I = {
   overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
@@ -2930,6 +2930,31 @@ export function clusterView(points, { gap = COMMENT_PIN.gap, zoomMargin = COMMEN
   return { bounds: { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }, maxZoom: nearest > 0 ? (gap * zoomMargin) / nearest : zoomMax };
 }
 
+/**
+ * Поле ответа в одну строку (.ard-crm-composer--inline): растёт с текстом до 10 строк там, где нет field-sizing,
+ * и включает «Отправить», когда в поле есть текст. Enter — отправить форму, Shift+Enter — новая строка.
+ * Узлы не переставляет — подходит React и Vue (обработчики на корне).
+ */
+let ardAutoGrow;
+export function startAutoGrow(root = document) {
+  if (ardAutoGrow) return ardAutoGrow;
+  const native = typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content");
+  const sel = ".ard-crm-composer--inline .ard-crm-composer__input, textarea[data-autogrow]";
+  const fit = (ta) => {
+    if (!native) { ta.style.height = "auto"; ta.style.height = `${Math.min(ta.scrollHeight + 2, parseFloat(getComputedStyle(ta).maxHeight) || Infinity)}px`; }
+    const btn = ta.closest(".ard-crm-composer")?.querySelector(".ard-crm-composer__submit");
+    if (btn && !btn.hasAttribute("data-ard-owned")) btn.disabled = !ta.value.trim();
+  };
+  const onInput = (e) => { const ta = e.target.closest?.(sel); if (ta) fit(ta); };
+  const onKey = (e) => {
+    const ta = e.target.closest?.(".ard-crm-composer--inline .ard-crm-composer__input"); if (!ta || e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+    e.preventDefault(); if (ta.value.trim()) ta.form?.requestSubmit?.();
+  };
+  root.querySelectorAll?.(sel).forEach(fit);
+  root.addEventListener("input", onInput); root.addEventListener("keydown", onKey);
+  return ardAutoGrow = { fit, destroy() { root.removeEventListener("input", onInput); root.removeEventListener("keydown", onKey); ardAutoGrow = undefined; } };
+}
+
 
 /* ---------- Atomic RD: запуск ---------- */
 // Иконки: <span data-icon="имя"></span> → SVG. Интерфейсные — сразу из I; остальные — из лёгкого набора lucide-ui.json
@@ -2947,7 +2972,7 @@ async function lucide(names) {
   return LUCIDE;
 }
 // Имена продуктов → Lucide (Fima Code 0.9.9: свои имена значков). inbox, map, server совпадают с Lucide. Те же имена — символы спрайта dist/lucide-ui.svg
-export const ICON_ALIAS = { addfolder: "folder-plus", branch: "git-branch", commit: "git-commit-horizontal", chip: "cpu", unlock: "lock-open", restore: "archive-restore", fork: "git-fork", up: "arrow-up-to-line", pull: "git-pull-request", merged: "git-merge", diff: "file-diff", details: "square-menu" };
+export const ICON_ALIAS = { addfolder: "folder-plus", branch: "git-branch", commit: "git-commit-horizontal", chip: "cpu", unlock: "lock-open", restore: "archive-restore", fork: "git-fork", up: "arrow-up-to-line", pull: "git-pull-request", merged: "git-merge", diff: "file-diff", details: "square-menu", back: "chevron-left", fwd: "chevron-right" };
 const iconName = n => (I[n] || !ICON_ALIAS[n] ? n : ICON_ALIAS[n]);
 export async function fillIcons(root = document) {
   const els = [...root.querySelectorAll("[data-icon]")];
@@ -2970,9 +2995,9 @@ export function setTheme(v) {
   v === "system" ? delete document.documentElement.dataset.theme : (document.documentElement.dataset.theme = v);
 }
 // Метки ard:private-* сборка build.sh заменяет вызовами закрытой части (ИИ-чат); в открытом ядре они остаются комментариями
-export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); startCompare(); startToasters(); startEditor(); startDropZones(); startUploadPanels(); startFilterBars(); startDocTabs(); /* ard:private-init */ }
+export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); startCompare(); startToasters(); startAutoGrow(); startEditor(); startDropZones(); startUploadPanels(); startFilterBars(); startDocTabs(); /* ard:private-init */ }
 // Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
-globalThis.AtomicRD = { setIconSource, clusterPins, clusterView, COMMENT_PIN, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startPropSections, setPropSection, virtualTree, toast, startToasters, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, enhanceSelect, syncSelect, releaseSelect, /* ard:private-exports */ };
+globalThis.AtomicRD = { setIconSource, clusterPins, clusterView, COMMENT_PIN, startAutoGrow, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startPropSections, setPropSection, virtualTree, toast, startToasters, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, enhanceSelect, syncSelect, releaseSelect, /* ard:private-exports */ };
 // Автозапуск. <html data-ard-manual> — ручной режим: модуль только экспортирует функции, продукт сам вызывает нужные
 // (React, Vue: DOM принадлежит фреймворку — fillIcons, startGlassSelects и доски его переставили бы). То же без атрибута —
 // вход atomic-rd-core.mjs: сборка вырезает строку ниже (спека Fima Space, 01.12.2026)
