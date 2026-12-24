@@ -217,9 +217,12 @@ html:is(.glass-none, [data-glass="none"]) .ard-crm-stage__head { background: col
 .ard-crm-composer { display: grid; gap: 10px; padding: 12px; border-radius: var(--ard-r-surface); background: var(--glass-card); border: 1px solid var(--glass-card-border); box-shadow: var(--glass-hl); }
 .ard-crm-composer .ard-segmented { justify-self: start; }
 .ard-crm-composer .ard-segmented__button { min-height: 36px; padding: 0 14px; font-size: 13px; }
-.ard-crm-composer__input { width: 100%; min-height: 64px; padding: 10px 12px; border: 1px solid var(--control-border); border-radius: var(--ard-r-block); resize: vertical;
+/* Рамка поля — --control-edge (1.4.11, ≥ 3:1): кромка стекла --glass-card-border сливалась с фоном (1.1:1, accessibility-review 24.12.2026).
+   Подсказка — --muted с долей --ink: ≥ 4.5:1 и на поле --glass-field в тёмной теме (чистый --muted там 4.3:1) */
+.ard-crm-composer__input { width: 100%; min-height: 64px; padding: 10px 12px; border: 1px solid var(--control-edge); border-radius: var(--ard-r-block); resize: vertical;
   background: var(--glass-field); color: var(--ink); font: inherit; font-size: 14px; line-height: 20px; box-sizing: border-box; }
-.ard-crm-composer__input:focus { outline: none; border-color: var(--control-border); box-shadow: var(--ard-focus-ring); }
+.ard-crm-composer__input:focus { outline: none; border-color: var(--control-edge); box-shadow: var(--ard-focus-ring); }
+.ard-crm-composer__input::placeholder { color: color-mix(in srgb, var(--muted) 80%, var(--ink)); opacity: 1; }
 .ard-crm-composer__foot { display: flex; align-items: center; gap: 8px; }
 .ard-crm-composer__submit { margin-left: auto; }
 .ard-crm-composer__submit:disabled { opacity: var(--ard-disabled); cursor: not-allowed; filter: none; }

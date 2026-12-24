@@ -1,0 +1,110 @@
+/* Atomic RD — группа «Редактор», аннотации как в Figma Dev Mode (спека Fima FI-49, 24.12.2026).
+   Ярлык на холсте .ard-annotation: рамка слоя __frame цветом категории и ярлык __label у её верхнего края
+   (data-place="bottom" — у нижнего), текст __text в Markdown до 4 строк, свойства __props / __prop с кружком цвета __swatch.
+   Правка в боковой панели .ard-annotation-editor: поле текста с автоувеличением, чипы свойств .ard-chip--filter[data-prop],
+   категория — меню .ard-menu с цветной точкой, «Удалить аннотацию» и «Готово».
+   Поведение — www/js/annotations.js (в dist/atomic-rd.js): startAnnotations(), annotationMarkdown(). Внутри [data-ard-owned] — только события.
+   Позиция — CSS-переменные --x, --y, --w, --h в координатах холста (числа), масштаб вида — --ard-annotation-zoom.
+   Цвет категории — модификатор --<цвет> или --ard-annotation-color; на ярлыке он акцент (полоса), фон ярлыка — своя подложка --card с тенью:
+   текст AA на любом холсте. Скругления — из контейнера: --ard-r-here, --ard-pad-here, var(--ard-r-in); капсула и круг — corner-shape: round. */
+
+/* ---------- Токены: 8 цветов категорий Figma и нейтральный ---------- */
+/* Каждый ≥ 3:1 к --card и --bg своей темы (нетекстовый контраст рамки и полосы) */
+:root {
+  --ard-annotation-yellow: #A87200;
+  --ard-annotation-orange: #C85200;
+  --ard-annotation-red: #DC3412;
+  --ard-annotation-pink: #D01F8F;
+  --ard-annotation-violet: #8344F5;
+  --ard-annotation-blue: #0A73D6;
+  --ard-annotation-teal: #00808F;
+  --ard-annotation-green: #118243;
+  --ard-annotation-neutral: #76767A;
+}
+:root[data-theme="dark"] {
+  --ard-annotation-yellow: #FFC738; --ard-annotation-orange: #FF8A3D; --ard-annotation-red: #FF6E5C; --ard-annotation-pink: #FF6BCB;
+  --ard-annotation-violet: #B794FF; --ard-annotation-blue: #4FB0FF; --ard-annotation-teal: #2FCFDE; --ard-annotation-green: #3FD68B; --ard-annotation-neutral: #A3A39D;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ard-annotation-yellow: #FFC738; --ard-annotation-orange: #FF8A3D; --ard-annotation-red: #FF6E5C; --ard-annotation-pink: #FF6BCB;
+    --ard-annotation-violet: #B794FF; --ard-annotation-blue: #4FB0FF; --ard-annotation-teal: #2FCFDE; --ard-annotation-green: #3FD68B; --ard-annotation-neutral: #A3A39D;
+  }
+}
+.ard-annotation--yellow, .ard-annotation__swatch--yellow { --ard-annotation-color: var(--ard-annotation-yellow); }
+.ard-annotation--orange, .ard-annotation__swatch--orange { --ard-annotation-color: var(--ard-annotation-orange); }
+.ard-annotation--red, .ard-annotation__swatch--red { --ard-annotation-color: var(--ard-annotation-red); }
+.ard-annotation--pink, .ard-annotation__swatch--pink { --ard-annotation-color: var(--ard-annotation-pink); }
+.ard-annotation--violet, .ard-annotation__swatch--violet { --ard-annotation-color: var(--ard-annotation-violet); }
+.ard-annotation--blue, .ard-annotation__swatch--blue { --ard-annotation-color: var(--ard-annotation-blue); }
+.ard-annotation--teal, .ard-annotation__swatch--teal { --ard-annotation-color: var(--ard-annotation-teal); }
+.ard-annotation--green, .ard-annotation__swatch--green { --ard-annotation-color: var(--ard-annotation-green); }
+.ard-annotation__swatch--none { --ard-annotation-color: var(--ard-annotation-neutral); }
+
+/* ---------- Слой аннотаций поверх холста ---------- */
+/* Продукт кладёт .ard-annotations поверх своего холста (тот — position: relative); слой не ловит указатель, ловят ярлыки */
+.ard-annotations { position: absolute; inset: 0; pointer-events: none; }
+
+/* ---------- Аннотация: рамка выделения и ярлык ---------- */
+.ard-annotation { --ard-annotation-c: var(--ard-annotation-color, var(--ard-annotation-neutral)); --ard-annotation-z: var(--ard-annotation-zoom, 1);
+  position: absolute; left: calc(var(--x, 0) * var(--ard-annotation-z) * 1px); top: calc(var(--y, 0) * var(--ard-annotation-z) * 1px);
+  width: calc(var(--w, 0) * var(--ard-annotation-z) * 1px); height: calc(var(--h, 0) * var(--ard-annotation-z) * 1px); box-sizing: border-box; pointer-events: none; }
+.ard-annotation[hidden] { display: none; }
+.ard-annotation:is([data-selected], :has(.ard-annotation__label:hover), :has(.ard-annotation__label:focus-visible)) { z-index: 2; }
+/* Рамка слоя: 1 px цветом категории, без заливки; выбранная — 2 px */
+.ard-annotation__frame { position: absolute; inset: 0; border: 1px solid var(--ard-annotation-c); pointer-events: none; }
+.ard-annotation[data-selected] .ard-annotation__frame { box-shadow: inset 0 0 0 1px var(--ard-annotation-c); }
+
+/* Ярлык у верхнего края рамки; data-place="bottom" — у нижнего (выбирает продукт, когда сверху нет места) */
+.ard-annotation__label { --ard-r-here: var(--ard-r-sm); --ard-pad-here: 8px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  position: absolute; left: -1px; bottom: calc(100% + 4px); display: grid; gap: 6px; box-sizing: border-box;
+  width: max-content; min-width: min(160px, calc(100vw - 32px)); max-width: min(var(--ard-annotation-max, 256px), calc(100vw - 32px));
+  padding: var(--ard-pad-here) var(--ard-pad-here) var(--ard-pad-here) calc(var(--ard-pad-here) + 9px); border-radius: var(--ard-r-here);
+  background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .12), 0 6px 16px rgb(0 0 0 / .14);
+  font: 400 12px/16px var(--ard-font); text-align: left; pointer-events: auto; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.ard-annotation[data-place="bottom"] .ard-annotation__label { bottom: auto; top: calc(100% + 4px); }
+/* Цвет категории — акцентом: полоса слева, а не фон под текстом */
+.ard-annotation__label::before { content: ""; position: absolute; left: 7px; top: var(--ard-pad-here); bottom: var(--ard-pad-here); width: 3px;
+  border-radius: var(--ard-r-full); corner-shape: round; background: var(--ard-annotation-c); }
+.ard-annotation__label:focus-visible { outline: none; box-shadow: 0 0 0 1px var(--line), var(--ard-focus-ring); }
+.ard-annotation[data-selected] .ard-annotation__label { box-shadow: 0 0 0 1px var(--ard-annotation-c), 0 1px 2px rgb(0 0 0 / .12), 0 6px 16px rgb(0 0 0 / .14); }
+.ard-annotation[data-selected] .ard-annotation__label:focus-visible { box-shadow: 0 0 0 1px var(--ard-annotation-c), var(--ard-focus-ring); }
+
+/* Текст в Markdown: жирный, курсив, ссылки; до 4 строк, дальше «…» */
+.ard-annotation__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ard-annotation-lines, 4); line-clamp: var(--ard-annotation-lines, 4);
+  overflow: hidden; margin: 0; overflow-wrap: anywhere; white-space: normal; }
+.ard-annotation__text:empty { display: none; }
+.ard-annotation__text strong, .ard-annotation__text b { font-weight: 700; }
+.ard-annotation__text a { color: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; user-select: text; -webkit-user-select: text; }
+.ard-annotation__text a:focus-visible { outline: none; border-radius: var(--ard-r-in); box-shadow: var(--ard-focus-ring); }
+
+/* Свойства строками: «Ширина 320», «Заливка #FFFFFF ●», «Отступы 16 24 16 24» */
+.ard-annotation__props { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.ard-annotation__text:not(:empty) + .ard-annotation__props { padding-top: 6px; border-top: 1px solid var(--line-soft, var(--line)); }
+.ard-annotation__prop { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; margin: 0; }
+.ard-annotation__prop > :first-child { flex: none; margin: 0; color: var(--muted); }
+.ard-annotation__prop > :last-child { display: inline-flex; align-items: center; gap: 6px; min-width: 0; margin: 0; font-variant-numeric: tabular-nums; text-align: right;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ard-annotation__swatch { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: var(--ard-r-full); corner-shape: round;
+  background: var(--c, var(--ard-annotation-color, var(--ard-annotation-neutral))); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 24%, transparent); }
+
+/* ---------- Редактор аннотации в боковой панели ---------- */
+.ard-annotation-editor { display: grid; gap: var(--ard-s-3); min-width: 0; }
+.ard-annotation-editor__head { display: flex; align-items: center; justify-content: space-between; gap: var(--ard-s-2); min-width: 0; }
+.ard-annotation-editor__title { margin: 0; font: 600 13px/18px var(--ard-font); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Категория: кнопка с цветной точкой и меню .ard-menu с пунктами-радио */
+.ard-annotation-editor__category { position: relative; flex: none; }
+.ard-annotation-editor__category > .ard-chip { gap: 8px; padding: 0 10px; color: var(--ink); }
+.ard-annotation-editor__category > .ard-chip[aria-expanded="true"] { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.ard-annotation-editor__category > .ard-chip svg { width: 14px; height: 14px; color: var(--muted); }
+.ard-annotation-editor__menu.ard-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; min-width: 200px; max-width: min(260px, calc(100vw - 32px)); }
+.ard-annotation-editor__menu .ard-menu__item { min-height: 36px; gap: 10px; font-size: 13px; }
+.ard-annotation-editor__menu .ard-menu__check { margin-left: auto; }
+.ard-annotation-editor__menu .ard-menu__check svg { width: 16px; height: 16px; color: var(--ink); }
+/* Поле текста — .field с textarea[data-autogrow]: растёт с текстом до --ard-annotation-editor-max */
+.ard-annotation-editor .field textarea { min-height: 72px; max-height: var(--ard-annotation-editor-max, 240px); resize: none; field-sizing: content; }
+.ard-annotation-editor__props { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ard-annotation-editor__props > .ard-chip-set { gap: 6px; }
+.ard-annotation-editor__props .ard-chip { height: 28px; padding: 0 10px; font-size: 12px; }
+.ard-annotation-editor__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ard-s-2); }
+.ard-annotation-editor__foot .btn svg { width: 16px; height: 16px; }

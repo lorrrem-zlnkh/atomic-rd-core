@@ -8,18 +8,24 @@
   width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
 }
 :where(.ard-timeline, .ard-player, .ard-subtitles) {
-  --ard-montage-label: color-mix(in srgb, var(--muted) 78%, var(--ink));
+  /* Подписи и деления: 70 % --muted — 4,5:1 и на подсветке текущей реплики в тёмной теме */
+  --ard-montage-label: color-mix(in srgb, var(--muted) 70%, var(--ink));
   --ard-montage-video: var(--c-tel);
-  --ard-montage-audio: var(--c-reserve);
+  /* Аудио в светлой темнее общего --c-reserve (#2FA88A — 2,9:1 к карточке): граница клипа и волна держат 3:1. Общий токен не трогаем */
+  --ard-montage-audio: #28836C;
   --ard-montage-subtitle: var(--c-tax);
   --ard-montage-playhead: var(--c-media);
 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :where(.ard-timeline, .ard-player, .ard-subtitles) { --ard-montage-audio: var(--c-reserve); } }
+:root[data-theme="dark"] :where(.ard-timeline, .ard-player, .ard-subtitles) { --ard-montage-audio: var(--c-reserve); }
+/* Текст только для скринридера: объявления плеера */
+.ard-montage-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* ======================= Таймлайн .ard-timeline ======================= */
 /* Сетка в две колонки: шапки дорожек (липкие слева) и время. Ширина времени — длительность × масштаб (--ard-tl-pps, px в секунду).
    Шкала и головка — липкие сверху; линия головки рисуется в каждой дорожке, поэтому тянется на всю высоту без счёта дорожек. */
 .ard-timeline {
-  --ard-tl-pps: 40; --ard-tl-duration: 60; --ard-tl-time: 0; --ard-tl-head: 160px; --ard-tl-ruler: 28px; --ard-tl-row: 44px;
+  --ard-tl-pps: 40; --ard-tl-duration: 60; --ard-tl-time: 0; --ard-tl-head: 200px; --ard-tl-ruler: 28px; --ard-tl-row: 44px;
   --ard-r-here: var(--ard-r-block); --ard-pad-here: 0px;
   position: relative; display: grid; align-content: start; overflow: auto; overscroll-behavior-x: contain;
   grid-template-columns: var(--ard-tl-head) minmax(calc(var(--ard-tl-duration) * var(--ard-tl-pps) * 1px + 24px), 1fr);
@@ -30,9 +36,10 @@
 /* Узкий экран: шапки дорожек уже — времени остаётся больше */
 @media (max-width: 600px) { .ard-timeline { --ard-tl-head: 112px; } }
 /* Угол над шапками */
-.ard-timeline::before { content: ""; grid-area: 1 / 1; position: sticky; left: 0; top: 0; z-index: 6; height: var(--ard-tl-ruler);
+/* Слои: кольца клипа 1, линия головки 2, подпись и ручки клипа 3, шапки дорожек 4, шкала 5, ручка головки 6, угол 7 */
+.ard-timeline::before { content: ""; grid-area: 1 / 1; position: sticky; left: 0; top: 0; z-index: 7; height: var(--ard-tl-ruler);
   border-right: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); background: var(--card); }
-.ard-timeline__ruler { grid-area: 1 / 2; position: sticky; top: 0; z-index: 3; height: var(--ard-tl-ruler); overflow: hidden;
+.ard-timeline__ruler { grid-area: 1 / 2; position: sticky; top: 0; z-index: 5; height: var(--ard-tl-ruler); overflow: hidden;
   border-bottom: 1px solid var(--line-soft); background: var(--card); cursor: text; touch-action: none; }
 .ard-timeline__tick { position: absolute; bottom: 0; width: 1px; height: 5px; background: var(--line); font-style: normal; pointer-events: none; }
 /* Крупное деление: черта 9 px и подпись текстом элемента справа от неё */
@@ -41,7 +48,7 @@
   color: var(--ard-montage-label); font-family: var(--mono, ui-monospace, monospace); font-size: 10px; line-height: 12px; font-variant-numeric: tabular-nums; }
 
 /* Головка: ручка в шкале; линия — в каждой дорожке (.ard-timeline__lane::after) */
-.ard-timeline__playhead { grid-area: 1 / 2; justify-self: start; position: sticky; top: 0; z-index: 5; width: 16px; height: var(--ard-tl-ruler);
+.ard-timeline__playhead { grid-area: 1 / 2; justify-self: start; position: sticky; top: 0; z-index: 6; width: 16px; height: var(--ard-tl-ruler);
   margin-left: calc(var(--ard-tl-time) * var(--ard-tl-pps) * 1px - 8px); cursor: ew-resize; touch-action: none; outline: none; }
 .ard-timeline__playhead::before { content: ""; position: absolute; left: 3px; top: 4px; width: 10px; height: 14px; border-radius: var(--ard-r-full, 999px); corner-shape: round;
   background: var(--ard-montage-playhead); }
@@ -63,6 +70,8 @@
 .ard-timeline__track-btn:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
 .ard-timeline__track-btn[aria-pressed="true"] { color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .ard-timeline__track-btn svg { width: 14px; height: 14px; }
+/* Кнопки дорожки плотнее друг к другу: при четырёх (звук, скрыть, закрепить, удалить) имя не сжимается до «В…» */
+.ard-timeline__track-btn + .ard-timeline__track-btn { margin-left: -4px; }
 .ard-timeline__lane { position: relative; min-width: 0; }
 .ard-timeline__lane::after { content: ""; position: absolute; top: -1px; bottom: 0; z-index: 2; width: 2px; left: calc(var(--ard-tl-time) * var(--ard-tl-pps) * 1px - 1px);
   background: var(--ard-montage-playhead); pointer-events: none; }
@@ -71,18 +80,23 @@
 /* ======================= Клип .ard-clip ======================= */
 /* Положение и длина — в секундах (--ard-clip-start, --ard-clip-dur), сдвиг в исходнике --ard-clip-in. Превью кадров — полоса
    .ard-clip__frames (картинка-лента исходника через --ard-clip-thumb или ряд <img>), волна — <svg class="ard-clip__wave"> с путём
-   waveformPath() или data-peaks. Выделенный — aria-selected="true": рамка и ручки обрезки. */
+   waveformPath() или data-peaks. Граница — полным цветом дорожки (::after, поверх кадров). Выделенный — aria-selected="true":
+   полоса --accent внутри и обводка --ink снаружи (видна и на тёмном кадре, и на светлой карточке); фокус — кольцо --ard-focus-c с зазором.
+   Клип не обрезает содержимое (overflow у кадров): кольца выходят наружу и не прячутся под соседний клип. */
 .ard-clip {
   --ard-r-here: var(--ard-r-xs); --ard-pad-here: 3px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
   position: absolute; top: 4px; bottom: 4px; left: calc(var(--ard-clip-start, 0) * var(--ard-tl-pps) * 1px); width: max(2px, calc(var(--ard-clip-dur, 1) * var(--ard-tl-pps) * 1px));
-  overflow: hidden; border-radius: var(--ard-r-here); background: color-mix(in srgb, var(--ard-montage-kind, var(--c-other)) 22%, var(--card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ard-montage-kind, var(--c-other)) 55%, transparent); color: var(--ink); cursor: grab; outline: none; touch-action: none;
+  border-radius: var(--ard-r-here); background: color-mix(in srgb, var(--ard-montage-kind, var(--c-other)) 22%, var(--card));
+  color: var(--ink); cursor: grab; outline: none; touch-action: none;
 }
-.ard-clip.is-dragging { cursor: grabbing; z-index: 1; opacity: .9; }
-.ard-clip[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--ink); z-index: 1; }
-.ard-clip:focus-visible { box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 2px var(--accent); }
+.ard-clip::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px var(--ard-montage-kind, var(--c-other)); }
+.ard-clip.is-dragging { cursor: grabbing; opacity: .9; }
+.ard-clip[aria-selected="true"]::after { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 2px var(--ink); }
+.ard-clip:focus-visible::after { box-shadow: inset 0 0 0 1px var(--ard-montage-kind, var(--c-other)), var(--ard-focus-ring); }
+.ard-clip[aria-selected="true"]:focus-visible::after { box-shadow: inset 0 0 0 2px var(--accent), var(--ard-focus-ring); }
 .ard-timeline__track[data-locked] .ard-clip, .ard-clip[data-locked] { cursor: default; }
-.ard-clip__frames { position: absolute; inset: 0; display: flex; overflow: hidden; pointer-events: none;
+.ard-clip__frames { position: absolute; inset: 0; display: flex; overflow: hidden; border-radius: inherit; pointer-events: none;
   background-color: color-mix(in srgb, var(--ard-montage-kind, var(--c-other)) 35%, #000);
   background-image: var(--ard-clip-thumb, none); background-repeat: no-repeat;
   background-size: calc(var(--ard-clip-src, var(--ard-clip-dur, 1)) * var(--ard-tl-pps) * 1px) 100%;
@@ -92,13 +106,14 @@
 .ard-clip__frames > img { flex: none; height: 100%; width: auto; object-fit: cover; }
 .ard-clip__wave { position: absolute; left: 0; right: 0; top: 4px; bottom: 4px; width: 100%; height: calc(100% - 8px); pointer-events: none; overflow: visible; }
 .ard-clip__wave path { fill: var(--ard-montage-kind, var(--c-other)); stroke: none; }
-.ard-clip__label { position: absolute; left: var(--ard-pad-here); top: var(--ard-pad-here); max-width: calc(100% - 2 * var(--ard-pad-here)); overflow: hidden; padding: 1px 5px;
+.ard-clip__label { position: absolute; z-index: 3; left: var(--ard-pad-here); top: var(--ard-pad-here); max-width: calc(100% - 2 * var(--ard-pad-here)); overflow: hidden; padding: 1px 5px;
   border-radius: var(--ard-r-in); font-size: 11px; line-height: 14px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
 .ard-timeline__track[data-kind="video"] .ard-clip__label { background: rgb(0 0 0 / .62); color: #FFFFFF; }
 .ard-timeline__track[data-kind="audio"] .ard-clip__label { background: color-mix(in srgb, var(--card) 80%, transparent); }
-.ard-timeline__track[data-kind="subtitle"] .ard-clip__label { position: static; display: block; max-width: none; padding: 0 8px; background: none; font-weight: 500; line-height: 24px; }
-/* Ручки обрезки — по краям выделенного или наведённого клипа */
-.ard-clip__trim { position: absolute; top: 0; bottom: 0; z-index: 1; width: 8px; cursor: ew-resize; touch-action: none; }
+.ard-timeline__track[data-kind="subtitle"] .ard-clip__label { position: relative; left: 0; top: 0; display: block; max-width: none; padding: 0 8px; background: none; font-weight: 500; line-height: 24px; }
+/* Ручки обрезки — по краям выделенного или наведённого клипа. Хит-зона 24 px (у клипа уже 60 px — по 40 % ширины, середина остаётся для переноса);
+   с клавиатуры — [ и ] (Shift — в другую сторону), Alt+Shift+←/→ */
+.ard-clip__trim { position: absolute; top: 0; bottom: 0; z-index: 3; width: min(24px, 40%); cursor: ew-resize; touch-action: none; }
 .ard-clip__trim--start { left: 0; }
 .ard-clip__trim--end { right: 0; }
 .ard-clip__trim::before { content: ""; position: absolute; top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: var(--ard-r-full, 999px); corner-shape: round;
@@ -117,6 +132,31 @@
 .ard-player:focus-visible { box-shadow: var(--ard-focus-ring); }
 .ard-player__stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--ard-r-in); background: var(--ard-media-stage, var(--hero-bg)); }
 .ard-player__stage > :is(video, canvas, img) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+/* Рамка трансформации выбранной картинки в кадре (Fima FI-47, 26.5.35.0). Только вид: положение, ручки и клавиши ведёт продукт
+   ([data-ard-owned]). left/top — центр в % кадра, width/height — % кадра, transform: translate(-50%,-50%) rotate(Ndeg).
+   Сцена с рамкой не обрезает её: ручки видны, даже когда рамка вышла за кадр. */
+.ard-player__stage:has(> .ard-player__transform) { overflow: visible; }
+.ard-player__stage:has(> .ard-player__transform) > :is(video, canvas, img) { border-radius: inherit; }
+.ard-player__transform { --ard-tf-c: var(--accent); --ard-tf-h: 10px; position: absolute; z-index: 2; box-sizing: border-box; border: 1px solid var(--ard-tf-c);
+  cursor: move; touch-action: none; outline: none; }
+/* Сцена тёмная в обеих темах, а --ard-focus-c светлой темы — --ink: кольцо — цветом рамки через зазор цвета сцены */
+.ard-player__transform:focus-visible { box-shadow: 0 0 0 2px var(--ard-media-stage, var(--hero-bg)), 0 0 0 4px var(--ard-tf-c); }
+.ard-player__transform-handle { position: absolute; width: var(--ard-tf-h); height: var(--ard-tf-h); box-sizing: border-box; padding: 0; border: 1px solid var(--ard-tf-c);
+  border-radius: 2px; background: #fff; translate: -50% -50%; }
+/* Хит-зона 24 × 24 (WCAG 2.5.8) — без изменения вида ручки */
+.ard-player__transform-handle::before { content: ""; position: absolute; inset: calc((var(--ard-tf-h) - 24px) / 2); }
+.ard-player__transform-handle[data-corner="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+.ard-player__transform-handle[data-corner="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
+.ard-player__transform-handle[data-corner="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+.ard-player__transform-handle[data-corner="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+.ard-player__transform-handle[data-corner="rotate"] { left: 50%; top: -20px; border-radius: 50%; corner-shape: round; cursor: grab; }
+.ard-player__transform-handle[data-corner="rotate"]:active { cursor: grabbing; }
+/* Стебель от верхней середины до ручки поворота */
+.ard-player__transform:has(> [data-corner="rotate"])::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 1px; height: 15px; translate: -50% 0;
+  background: var(--ard-tf-c); pointer-events: none; }
+.ard-player__transform[data-locked] { cursor: default; }
+.ard-player__transform[data-locked] > .ard-player__transform-handle,
+.ard-player__transform[data-locked]::before { display: none; }
 .ard-player__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-height: 32px; padding: 0 2px; }
 .ard-player__btn { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; corner-shape: round;
   background: none; color: var(--ink); cursor: pointer; }
@@ -144,11 +184,20 @@
   display: grid; grid-template-columns: 28px auto minmax(0, 1fr); align-items: start; gap: 4px 8px; padding: var(--ard-pad-here); border-radius: var(--ard-r-here);
   box-shadow: inset 3px 0 0 transparent; }
 .ard-subtitles__cue:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
-.ard-subtitles__cue[aria-current="true"] { background: var(--accent-band); box-shadow: inset 3px 0 0 var(--ard-montage-subtitle); }
+/* Текущая — полоса цветом субтитров (3:1) и лёгкая подложка: 12 % --accent к карточке, не --accent-band — тема продукта может
+   поднять его до 28 %, и подписи с ошибкой на нём падают ниже 4,5:1 */
+.ard-subtitles__cue[aria-current="true"] { background: color-mix(in srgb, var(--accent) 12%, var(--card)); box-shadow: inset 3px 0 0 var(--ard-montage-subtitle); }
 .ard-subtitles__seek { display: grid; place-items: center; height: 22px; padding: 0; border: 0; border-radius: var(--ard-r-in); background: none;
   color: var(--ard-montage-label); font: inherit; font-size: 11px; font-variant-numeric: tabular-nums; cursor: pointer; }
 .ard-subtitles__seek:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
-.ard-subtitles__times { display: grid; gap: 2px; }
+/* Время: видимые подписи «Начало», «Конец» слева от полей; подсказка формата — при правке; ошибка — под полями (role="status") */
+.ard-subtitles__times { display: grid; grid-template-columns: auto 92px; align-items: center; gap: 2px 6px; }
+.ard-subtitles__field { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+.ard-subtitles__label { color: var(--ard-montage-label); font-size: 11px; line-height: 14px; }
+.ard-subtitles__hint, .ard-subtitles__error { grid-column: 1 / -1; max-width: 160px; font-size: 11px; line-height: 14px; }
+.ard-subtitles__hint { display: none; color: var(--ard-montage-label); font-family: var(--mono, ui-monospace, monospace); }
+.ard-subtitles__times:is(:focus-within, :has([aria-invalid="true"])) .ard-subtitles__hint { display: block; }
+.ard-subtitles__error { color: var(--warn); font-weight: 600; }
 .ard-subtitles__time { width: 92px; height: 22px; padding: 0 6px; border: 1px solid transparent; border-radius: var(--ard-r-xs); background: var(--field); color: var(--ink);
   font-family: var(--mono, ui-monospace, monospace); font-size: 11px; font-variant-numeric: tabular-nums; outline: none; }
 .ard-subtitles__text { display: block; width: 100%; min-height: 22px; margin: 0; padding: 3px 6px; border: 1px solid transparent; border-radius: var(--ard-r-in);

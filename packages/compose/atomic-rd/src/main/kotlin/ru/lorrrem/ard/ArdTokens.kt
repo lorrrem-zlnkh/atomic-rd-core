@@ -1,4 +1,4 @@
-// Atomic RD 26.5.13.0 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
+// Atomic RD 26.5.34.0 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
 package ru.lorrrem.ard
 
 import androidx.compose.animation.core.CubicBezierEasing
@@ -56,6 +56,7 @@ object ArdTokens {
     val ardToneWait = ArdColorPair(Color(0xFFA35A00), Color(0xFFFBBF24))
     val ardTermBg = ArdColorPair(Color(0xFF141513), Color(0xFF0B0B0A))
     val ardTermInk = ArdColorPair(Color(0xFFE9E9E4), Color(0xFFE9E9E4))
+    val ardIconMuted = ArdColorPair(Color(0xFF787878), Color(0xFF8C8C8C))
     val ardTermMuted = ArdColorPair(Color(0xFFA8A8A2), Color(0xFF8A8A85))
     val ardTermLine = ArdColorPair(Color(0x1AFFFFFF), Color(0x1AFFFFFF))
     val ardTermPill = ArdColorPair(Color(0xFF2A2B27), Color(0xFF242421))

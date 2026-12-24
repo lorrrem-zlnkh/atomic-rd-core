@@ -25,7 +25,7 @@
   --hero-text: #F4F4F1;
   --hero-muted: #A8A8A2;
   /* Тона статуса ИИ и тема Terminal итога (спека Fima Code 23.12.2026) */
-  --ard-tone-busy: #1D4ED8; --ard-tone-wait: #A35A00; --ard-term-bg: #141513; --ard-term-ink: #E9E9E4; --ard-term-muted: #A8A8A2; --ard-term-line: rgba(255, 255, 255, .1); --ard-term-pill: #2A2B27; --ard-term-pill-ink: #E9E9E4; --ard-term-ok: #00E676;
+  --ard-icon-muted: #787878; --ard-tone-busy: #1D4ED8; --ard-tone-wait: #A35A00; --ard-term-bg: #141513; --ard-term-ink: #E9E9E4; --ard-term-muted: #A8A8A2; --ard-term-line: rgba(255, 255, 255, .1); --ard-term-pill: #2A2B27; --ard-term-pill-ink: #E9E9E4; --ard-term-ok: #00E676;
   --warn: #C33A16;
   --warn-bg: rgba(255, 90, 44, .12);
   --ok: #63801B;
@@ -66,6 +66,8 @@
   --r-field: var(--ard-r-row);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);   /* вырез iPhone в ландшафте — 59 px сбоку (Fima Space FS-109) */
+  --safe-r: env(safe-area-inset-right, 0px);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -74,7 +76,7 @@
     --line: #4C4C46; --line-soft: #353532; --accent-band: rgba(198, 240, 78, .16);
     --hero-bg: #1E1E1B; --hero-text: #EDEDED; --hero-muted: #8A8A85;
     --warn: #FF7A52; --warn-bg: rgba(255, 90, 44, .16); --ok: #A9D62F; --plus: #C6F04E;
-    --ard-tone-busy: #7AA2FF; --ard-tone-wait: #FBBF24; --ard-term-bg: #0B0B0A; --ard-term-muted: #8A8A85; --ard-term-pill: #242421;
+    --ard-icon-muted: #8C8C8C; --ard-tone-busy: #7AA2FF; --ard-tone-wait: #FBBF24; --ard-term-bg: #0B0B0A; --ard-term-muted: #8A8A85; --ard-term-pill: #242421;
     --glass: rgba(40, 40, 37, .56); --glass-strong: rgba(34, 34, 32, .8); --glass-border: rgba(255, 255, 255, .22);
     --glass-edge: rgba(0, 0, 0, .4); --glass-contour: rgba(0, 0, 0, .8); --glass-shadow: 0 0 0 .5px var(--glass-contour), 0 1px 2px rgba(0, 0, 0, .3), 0 12px 36px -8px rgba(0, 0, 0, .55), 0 28px 56px -24px rgba(0, 0, 0, .5); --scrim: rgba(0, 0, 0, .5);
     --control-edge: #656562; --control-edge-highlight: rgba(255, 255, 255, .24); --control-fill-safe: rgba(25, 25, 23, .88);
@@ -87,7 +89,7 @@
   --line: #4C4C46; --line-soft: #353532; --accent-band: rgba(198, 240, 78, .16);
   --hero-bg: #1E1E1B; --hero-text: #EDEDED; --hero-muted: #8A8A85;
   --warn: #FF7A52; --warn-bg: rgba(255, 90, 44, .16); --ok: #A9D62F; --plus: #C6F04E;
-  --ard-tone-busy: #7AA2FF; --ard-tone-wait: #FBBF24; --ard-term-bg: #0B0B0A; --ard-term-muted: #8A8A85; --ard-term-pill: #242421;
+  --ard-icon-muted: #8C8C8C; --ard-tone-busy: #7AA2FF; --ard-tone-wait: #FBBF24; --ard-term-bg: #0B0B0A; --ard-term-muted: #8A8A85; --ard-term-pill: #242421;
   --glass: rgba(40, 40, 37, .56); --glass-strong: rgba(34, 34, 32, .8); --glass-border: rgba(255, 255, 255, .22);
   --glass-edge: rgba(0, 0, 0, .4); --glass-contour: rgba(0, 0, 0, .8); --glass-shadow: 0 0 0 .5px var(--glass-contour), 0 1px 2px rgba(0, 0, 0, .3), 0 12px 36px -8px rgba(0, 0, 0, .55), 0 28px 56px -24px rgba(0, 0, 0, .5); --scrim: rgba(0, 0, 0, .5);
   --control-edge: #656562; --control-edge-highlight: rgba(255, 255, 255, .24); --control-fill-safe: rgba(25, 25, 23, .88);
@@ -170,7 +172,21 @@ p { margin: 0; }
 /* Под пальцем зона нажатия кнопки ниже 44 (маленькая — 36) растёт до 44, вид прежний */
 @media (pointer: coarse) {
   :where(.btn) { position: relative; }
-  .btn::after { content: ""; position: absolute; inset: min(0px, calc((100% - 44px) / 2)) 0; }
+  .btn::after { content: ""; position: absolute; z-index: 1; inset: min(0px, calc((100% - 44px) / 2)) 0; }
+}
+/* Касание (pointer: coarse; спека Fima Code 24.12.2026, HIG — зона ≥ 44 pt): --ard-hit — общий размер зоны.
+   Мелкие элементы управления получают невидимую подложку ::after по центру (вид прежний), строки — min-height.
+   Поля — 16 px: иначе Safari на iOS приближает страницу при фокусе. */
+@media (pointer: coarse) {
+  :root { --ard-hit: 44px; }
+  :where(.icon-btn, .ard-tabs__tab, .ard-toggle, :is(button, a).ard-chip, .ard-chip__remove, .gsel, .ard-segmented__button, .ard-tree__toggle) { position: relative; }
+  .ard-chip__remove { z-index: 2; }   /* крестик чипа — над подложкой самого чипа */
+  :is(.icon-btn, .ard-tabs__tab, .ard-toggle, :is(button, a).ard-chip, .ard-chip__remove, .gsel, .ard-segmented__button, .ard-tree__toggle)::after {
+    content: ""; position: absolute; z-index: 1; left: 50%; top: 50%; width: max(100%, var(--ard-hit)); height: max(100%, var(--ard-hit)); translate: -50% -50%; }
+  :is(.ard-section-nav__item, .ard-accordion__trigger, .ard-command__item) { min-height: var(--ard-hit); }
+  .ard-search-sm { --ard-search-sm-h: var(--ard-hit); }
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) { font-size: max(16px, 1em); }
+  select { min-height: var(--ard-hit); }
 }
 .btn svg { width: 18px; height: 18px; }
 
@@ -217,6 +233,14 @@ p { margin: 0; }
 }
 .avatar.dark-text { color: var(--graphite); }
 .avatar.light-text { color: var(--paper); }
+/* Текст аватара по фону категории (accessibility-review Fima 24.12: светлый на --c-home 2.5:1, на --c-media 2.82:1, на тёмном --c-bank 1.83:1).
+   light-text и auto-text выбирают чёрный или белый по яркости фона, как Flutter ArdAvatar: яркость WCAG из линейных каналов,
+   порог 0.179 — с выбранной стороны контраст не ниже 4.58:1. Браузер без относительных цветов оставляет var(--paper) */
+@supports (color: color(from red srgb-linear r g b)) {
+  .avatar:is(.light-text, .auto-text) {
+    color: color(from var(--cat, var(--c-other)) srgb-linear clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000, 1));
+  }
+}
 .row .t { font-weight: 600; overflow: hidden; text-overflow: clip; white-space: nowrap; }
 .row .s { font-size: 12px; line-height: 16px; color: var(--muted); overflow: hidden; text-overflow: clip; white-space: nowrap; }
 .row .r { text-align: right; }
@@ -751,8 +775,9 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--ard-focus-c, var
 
 /* Валюты в настройках */
 
-.chip-x { position: relative; border: 0; background: none; padding: 0 0 0 4px; font-size: 14px; line-height: 1; color: var(--muted); cursor: pointer; }
+.chip-x { position: relative; border: 0; background: none; padding: 0 0 0 4px; font-size: 14px; line-height: 1; color: var(--ard-icon-muted); cursor: pointer; }
 .chip-x::after { content: ""; position: absolute; inset: -6px -9px -6px -5px; }   /* зона нажатия 25×26, сам крестик прежний */
+@media (pointer: coarse) { .chip-x::after { inset: auto; left: 50%; top: 50%; width: var(--ard-hit, 44px); height: var(--ard-hit, 44px); translate: -50% -50%; z-index: 1; } }
 .chip-x:hover { color: var(--warn); }
 /* Вложенный переключатель — продолжение строки над ним */
 .check.switch.sub { min-height: 44px; margin: -6px 0 0 24px; padding-block: 8px; font-size: 13px; }
@@ -839,7 +864,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--ard-focus-c, var
 .spot-field > svg { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
 .spot-field input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: none; box-shadow: none; outline: none; font: inherit; font-size: 17px; color: var(--ink); -webkit-appearance: none; appearance: none; }
 .spot-field input::-webkit-search-cancel-button { display: none; }
-.spot-clear { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; corner-shape: round; background: var(--field); color: var(--muted); padding: 0; }
+.spot-clear { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; corner-shape: round; background: var(--field); color: var(--ard-icon-muted); padding: 0; }
 .spot-clear svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .spot-close { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 50%; corner-shape: round; background: var(--glass-strong); border: 1px solid var(--glass-border); box-shadow: 0 8px 24px rgb(0 0 0 / .18); color: var(--ink); }
 .spot-close svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
@@ -902,6 +927,10 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--ard-focus-c, var
   box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
 }
 .btn.accent:hover { filter: brightness(1.12); }
+/* Главное действие в тёмной теме не тусклее обычной кнопки (accessibility-review Fima 24.12, «Новый макет» рядом с «Новая папка»):
+   заливка --ink, как у .btn, а не графит --ctl; в светлой обе и так тёмные */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.accent { background: var(--ink); color: var(--bg); border-color: var(--ink); } }
+:root[data-theme="dark"] .btn.accent { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 
 .toast-action { background: var(--ctl); color: var(--ctl-fg); }
 /* Три кнопки в шапке (ИИ, поиск, добавить) — лимонные иконки; остальные круглые кнопки — цвета текста */

@@ -1,9 +1,14 @@
-// Atomic RD 26.5.34.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.5.35.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Sync Kit, веб-часть: знак состояния, окно состояния, «Недавно удалённое» и сообщение «Вернуть» после удаления. Одна для всех продуктов Lorrrem.
 // Дом — Atomic RD; с 23.12.2026 — и в открытом ядре (atomic-rd-core: dist/atomic-rd-sync.mjs). Экрану нужен только объект состояния ядра Sync Kit,
 // поэтому части работают и с любым другим ядром:
-//   status = { phase: "synced" | "sending" | "waiting" | "attention", pending, lastSent, offline, home: { kind, title }, problem: null | { code }, items: [{ id, title, at }], conflicts: 0,
-//              usage: null | { used, total } }
+//   status = { phase: "synced" | "sending" | "waiting" | "attention", pending, lastSent, offline, home: { kind, title }, problem: null | { code, detail?, outgoing?, tooBig? }, items: [{ id, title, at }], conflicts: 0,
+//              usage: null | { used, total }, org: null | { title } }
+//   problem.outgoing — карантин отправки (сервер не принял свои правки): «Сервер не принял правки» и «Повторить» → sync.resendDamaged(); без outgoing damaged — входящее «не читается»
+//   problem.tooBig (или outgoing с 413 / «too big», «too large» в detail) — «Правка больше 4 МБ», без кнопки: повтор бесполезен
+//   phase "waiting", сеть есть (status.online !== false, navigator.onLine), «Работать без сети» не включено и home.kind не "server" (своё облако, S3, WebDAV, папка) — «Ждёт диска»: «…когда хранилище «{home}» снова будет доступно»
+//   org — строка «Организация» первой в сведениях окна (или параметр org у syncPanel и mountSyncPanel)
+// Тексты на «вы»: syncText("ru", { formal: true }) — поверх ru слова из SYNC_FORMAL.ru (в китайском 你 → 您; в английском разницы нет). Свои слова — там же, поверх.
 //   conflicts — сколько записей ждут выбора версии: строка «N конфликтов» в окне (переход — mountSyncPanel({ conflicts }) или событие ard-sync-conflicts)
 //   usage — место в хранилище, байты: полоса «1,8 из 2 ГБ», от 90 % — тон предупреждения, 100 % — «Место закончилось» (тот же вид — syncUsage() для окна хранилища)
 // Стили — группа «Данные и доступ» (.ard-sync, .ard-sync-panel, .ard-trash), из системы нужны .btn, .check.switch, .avatar и .ard-progress. Без зависимостей.
@@ -35,6 +40,8 @@ export const SYNC_TEXT = {
     cloudFull: "{home}: нет места. Правки целы на этом устройстве.", cloudFullDo: "Открыть хранилище", deviceFull: "Не получилось сохранить: на устройстве нет места.", deviceFullDo: "",
     signIn: "Войди снова, чтобы отправить {changes}.", signInDo: "Войти", update: "Обнови приложение, чтобы увидеть новые правки.", updateDo: "Обновить",
     denied: "Доступ закрыт. Неотправленное можно сохранить себе.", deniedDo: "Сохранить копию", damaged: "Часть правок с другого устройства не читается. Твои правки целы.", damagedDo: "Подробнее",
+    rejected: "Сервер не принял правки. Они целы на этом устройстве.", rejectedDo: "Повторить", tooBig: "Правка больше 4 МБ — сервер её не принимает. Она цела на этом устройстве.", tooBigDo: "",
+    waitingDisk: "Ждёт диска", noteWaitingDisk: "Правки целы на этом устройстве и уйдут, когда хранилище «{home}» снова будет доступно.", org: "Организация",
     trash: "Недавно удалённое", trashNote: "Лежит здесь полгода, потом убирается навсегда.", deleted: "Удалено {when}", left: "ещё {days}", restore: "Вернуть", restoreOf: "Вернуть: {title}",
     usage: "Место в хранилище", usageOf: "{used} из {total} {unit}", usageHigh: "Место почти закончилось", usageFull: "Место закончилось",
     kb: "КБ", mb: "МБ", gb: "ГБ", tb: "ТБ", decimal: ",", group: "\u00a0",
@@ -51,6 +58,8 @@ export const SYNC_TEXT = {
     cloudFull: "{home} is full. Your changes are safe on this device.", cloudFullDo: "Open storage", deviceFull: "Could not save: this device is out of space.", deviceFullDo: "",
     signIn: "Sign in again to send {changes}.", signInDo: "Sign in", update: "Update the app to see new changes.", updateDo: "Update",
     denied: "Access is closed. You can keep a copy of what was not sent.", deniedDo: "Save a copy", damaged: "Some changes from another device can’t be read. Yours are safe.", damagedDo: "Details",
+    rejected: "The server didn’t accept the changes. They are safe on this device.", rejectedDo: "Retry", tooBig: "The change is over 4 MB, and the server doesn’t accept it. It is safe on this device.", tooBigDo: "",
+    waitingDisk: "Waiting for storage", noteWaitingDisk: "Your changes are safe on this device and will go once “{home}” is available again.", org: "Organization",
     trash: "Recently deleted", trashNote: "Kept here for half a year, then removed for good.", deleted: "Deleted {when}", left: "{days} left", restore: "Restore", restoreOf: "Restore: {title}",
     usage: "Storage", usageOf: "{used} of {total} {unit}", usageHigh: "Almost out of space", usageFull: "Out of space",
     kb: "KB", mb: "MB", gb: "GB", tb: "TB", decimal: ".", group: ",",
@@ -67,18 +76,30 @@ export const SYNC_TEXT = {
     cloudFull: "{home}空间不足。更改已安全保存在此设备上。", cloudFullDo: "打开存储空间", deviceFull: "无法保存：设备空间不足。", deviceFullDo: "",
     signIn: "请重新登录以同步 {changes}。", signInDo: "登录", update: "请更新应用以查看最新更改。", updateDo: "更新",
     denied: "访问权限已关闭。可以保存未同步的内容。", deniedDo: "保存副本", damaged: "来自其他设备的部分更改无法读取。你的更改完好无损。", damagedDo: "详情",
+    rejected: "服务器未接受这些更改。更改已安全保存在此设备上。", rejectedDo: "重试", tooBig: "此更改超过 4 MB，服务器无法接收。更改已安全保存在此设备上。", tooBigDo: "",
+    waitingDisk: "等待存储", noteWaitingDisk: "更改已安全保存在此设备上，{home}恢复可用后会自动同步。", org: "组织",
     trash: "最近删除", trashNote: "在此保留半年，之后永久移除。", deleted: "{when}删除", left: "剩余 {days}", restore: "恢复", restoreOf: "恢复：{title}",
     usage: "存储空间", usageOf: "已用 {used} / {total} {unit}", usageHigh: "空间即将用完", usageFull: "空间已用完",
     kb: "KB", mb: "MB", gb: "GB", tb: "TB", decimal: ".", group: ",",
     emptyTitle: "这里是空的", emptyNote: "删除的内容会在此保留半年，轻点一下即可恢复。", deletedOne: "已删除：{title}", deletedMany: "已删除：{records}", undo: "撤销",
   },
 };
-/** Надписи: t = syncText("ru"). Свои слова — вторым аргументом: syncText("ru", { update: "Обнови Suyber, чтобы увидеть новые правки." }) */
-export function syncText(lang = "ru", own = {}) {
-  const code = SYNC_TEXT[lang] ? lang : "en", words = { ...SYNC_TEXT[code], ...own }, rule = new Intl.PluralRules(code);
+// На «вы»: только слова, которые отличаются от обычных. Английскому не нужно
+export const SYNC_FORMAL = {
+  ru: {
+    noteOffline: "Правки копятся на этом устройстве. Выключите работу без сети, чтобы отправить их.", conflictsNote: "Запись поменяли на двух устройствах. Выберите, какую версию оставить.",
+    offlineHint: "Ничего не отправлять и не загружать, пока не выключите", signIn: "Войдите снова, чтобы отправить {changes}.", update: "Обновите приложение, чтобы увидеть новые правки.",
+    damaged: "Часть правок с другого устройства не читается. Ваши правки целы.",
+  },
+  en: {},
+  zh: { damaged: "来自其他设备的部分更改无法读取。您的更改完好无损。" },
+};
+/** Надписи: t = syncText("ru"). На «вы» — syncText("ru", { formal: true }). Свои слова — вторым аргументом: syncText("ru", { update: "Обнови Suyber, чтобы увидеть новые правки." }) */
+export function syncText(lang = "ru", { formal = false, ...own } = {}) {
+  const code = SYNC_TEXT[lang] ? lang : "en", words = { ...SYNC_TEXT[code], ...(formal ? SYNC_FORMAL[code] : {}), ...own }, rule = new Intl.PluralRules(code);
   const form = (list, n) => list[code === "ru" ? { one: 0, few: 1 }[rule.select(n)] ?? 2 : code === "en" && rule.select(n) !== "one" ? 1 : 0] ?? list.at(-1);
   const t = (key, vars = {}) => { const w = words[key] ?? ""; return (Array.isArray(w) ? form(w, vars.n) : w).replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m); };
-  t.lang = code;
+  t.lang = code; t.formal = !!formal;
   return t;
 }
 const DAY = 864e5, midnight = ms => new Date(ms).setHours(0, 0, 0, 0);
@@ -97,7 +118,10 @@ export function syncAgo(at, t, now = Date.now()) {
 
 /* ---------- знак состояния ---------- */
 
-const phaseOf = s => (s.phase === "waiting" && s.offline ? "offline" : s.phase);
+// Своё хранилище (облако, S3, WebDAV, папка) не отвечает, а сеть есть — «Ждёт диска», а не «Ждёт сети». Нет сети — status.online === false или navigator.onLine
+const online = s => s.online !== false && globalThis.navigator?.onLine !== false;
+const onDisk = s => !!s.home?.kind && s.home.kind !== "server" && !!s.home.title && online(s);
+const phaseOf = s => (s.phase === "waiting" ? (s.offline ? "offline" : onDisk(s) ? "waitingDisk" : "waiting") : s.phase);
 /** Название состояния словами: «Ждёт сети, 3 правки». */
 export function syncTitle(status, t) {
   const n = status.pending || 0, key = phaseOf(status);
@@ -136,17 +160,23 @@ export function syncUsage({ usage, t = syncText(), label = t("usage") }) {
 /* ---------- окно состояния ---------- */
 
 const PROBLEM = { "cloud-full": "cloudFull", "device-full": "deviceFull", "sign-in": "signIn", update: "update", denied: "denied", damaged: "damaged" };
+const TOO_BIG = p => !!p.tooBig || (/^413\b/.test(p.detail ?? "") || /too (big|large)/i.test(p.detail ?? ""));
+/** Ключ слов беды: карантин отправки — «rejected» (с «Повторить») или «tooBig» (без кнопки), остальное — по коду. */
+export function syncProblemKey(problem) {
+  const key = problem && PROBLEM[problem.code];
+  return key === "damaged" && problem.outgoing ? (TOO_BIG(problem) ? "tooBig" : "rejected") : key;
+}
 const part = (name, html) => `<div data-sync-part="${name}">${html}</div>`;
 /** Содержимое окна: что происходит, где хранится, что ждёт, «Отправить сейчас» и «Работать без сети». Окно (.sheet) открывает продукт. */
-export function syncPanel({ status, t = syncText(), now = Date.now(), show = 5 }) {
-  const p = status.problem && PROBLEM[status.problem.code], n = status.pending || 0, items = status.items || [], key = phaseOf(status), vars = { home: status.home?.title || "", changes: t("changes", { n }) };
-  const note = p ? t(p, vars) : t({ synced: status.offline ? "noteOffline" : "noteSynced", sending: "noteSending", waiting: "noteWaiting", offline: "noteOffline" }[key] || "noteSynced");
+export function syncPanel({ status, t = syncText(), now = Date.now(), show = 5, org = status.org?.title }) {
+  const p = syncProblemKey(status.problem), n = status.pending || 0, items = status.items || [], key = phaseOf(status), vars = { home: status.home?.title || "", changes: t("changes", { n }) };
+  const note = p ? t(p, vars) : t({ synced: status.offline ? "noteOffline" : "noteSynced", sending: "noteSending", waiting: "noteWaiting", waitingDisk: "noteWaitingDisk", offline: "noteOffline" }[key] || "noteSynced", vars);
   const act = p && t(`${p}Do`);
   return `<div class="ard-sync-panel" data-phase="${esc(status.phase)}">` +
-    part("state", `<div class="ard-sync-panel__state" role="status"><span class="ard-sync-panel__icon">${ICON[status.phase] || ICON.synced}</span><h3>${esc(syncTitle(status, t))}</h3><p>${esc(note)}</p>${act ? `<button type="button" class="btn sm" data-sync-fix="${esc(status.problem.code)}">${esc(act)}</button>` : ""}</div>`) +
+    part("state", `<div class="ard-sync-panel__state" role="status"><span class="ard-sync-panel__icon">${ICON[status.phase] || ICON.synced}</span><h3>${esc(syncTitle(status, t))}</h3><p>${esc(note)}</p>${act ? `<button type="button" class="btn sm" data-sync-fix="${esc(status.problem.code)}"${p === "rejected" ? " data-sync-retry" : ""}>${esc(act)}</button>` : ""}</div>`) +
     part("conflicts", status.conflicts ? `<button type="button" class="ard-sync-panel__conflicts" data-sync-conflicts data-count="${+status.conflicts}"><span>${ICON.conflict}</span><span><b>${esc(t("conflicts", { n: +status.conflicts }))}</b><small>${esc(t("conflictsNote"))}</small></span>${ICON.chevron}</button>` : "") +
     part("usage", syncUsage({ usage: status.usage, t })) +
-    part("facts", `<dl class="ard-sync-panel__facts">${status.home?.title ? `<div><dt>${esc(t("home"))}</dt><dd>${esc(status.home.title)}</dd></div>` : ""}<div><dt>${esc(t("lastSent"))}</dt><dd>${esc(status.lastSent ? syncWhen(status.lastSent, t, now) : t("never"))}</dd></div></dl>`) +
+    part("facts", `<dl class="ard-sync-panel__facts">${org ? `<div><dt>${esc(t("org"))}</dt><dd>${esc(org)}</dd></div>` : ""}${status.home?.title ? `<div><dt>${esc(t("home"))}</dt><dd>${esc(status.home.title)}</dd></div>` : ""}<div><dt>${esc(t("lastSent"))}</dt><dd>${esc(status.lastSent ? syncWhen(status.lastSent, t, now) : t("never"))}</dd></div></dl>`) +
     part("items", items.length ? `<section class="ard-sync-panel__items"><h4>${esc(t("items"))}</h4><ul>${items.slice(0, show).map(i => `<li><span>${esc(i.title)}</span><time datetime="${new Date(i.at).toISOString()}">${esc(syncWhen(i.at, t, now))}</time></li>`).join("")}${n > show ? `<li class="ard-sync-panel__more">${esc(t("more", { n: n - show }))}</li>` : ""}</ul></section>` : "") +
     part("offline", `<label class="check switch"><input type="checkbox" role="switch" data-sync-offline${status.offline ? " checked" : ""}><span>${esc(t("offlineSwitch"))}<span class="hint">${esc(t("offlineHint"))}</span></span></label>`) +
     part("send", n ? `<button type="button" class="btn accent block" data-sync-send${status.offline || status.phase === "sending" ? " disabled" : ""}>${esc(t("sendNow"))}</button>` : "") + "</div>";
@@ -191,10 +221,17 @@ export function mountSyncMark(host, { sync, open, t = syncText(), label = false 
   host.addEventListener("click", click); draw(); const off = sync.subscribe(draw);
   return () => { off?.(); host.removeEventListener("click", click); };
 }
-/** Живое окно. fix(code) — что делать по кнопке у беды: открыть облако, войти, обновить. conflicts() — открыть список конфликтов. */
-export function mountSyncPanel(host, { sync, fix, conflicts, t = syncText() }) {
-  const draw = () => redraw(host, syncPanel({ status: sync.status, t }));
-  const click = e => { const b = e.target.closest("button"); if (b?.matches("[data-sync-send]")) sync.sendNow(); else if (b?.dataset.syncFix) fix?.(b.dataset.syncFix); else if (b?.matches("[data-sync-conflicts]")) conflicts?.(); };
+/** Живое окно. fix(code) — что делать по кнопке у беды: открыть облако, войти, обновить; «Повторить» после карантина отправки — sync.resendDamaged(), а без него fix("damaged").
+ *  conflicts() — открыть список конфликтов. org — название организации, если его нет в status.org. */
+export function mountSyncPanel(host, { sync, fix, conflicts, org, t = syncText() }) {
+  const draw = () => redraw(host, syncPanel({ status: sync.status, t, ...(org && { org }) }));
+  const click = e => {
+    const b = e.target.closest("button");
+    if (b?.matches("[data-sync-send]")) sync.sendNow();
+    else if (b?.matches("[data-sync-retry]") && typeof sync.resendDamaged === "function") sync.resendDamaged();
+    else if (b?.dataset.syncFix) fix?.(b.dataset.syncFix);
+    else if (b?.matches("[data-sync-conflicts]")) conflicts?.();
+  };
   const change = e => { if (e.target.matches("[data-sync-offline]")) sync.setOffline(e.target.checked); };
   host.addEventListener("click", click); host.addEventListener("change", change); draw();
   const off = sync.subscribe(draw), tick = setInterval(draw, 3e4);   // «Только что» стареет

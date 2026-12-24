@@ -7,6 +7,16 @@ function label(sel) { return sel.selectedOptions[0]?.textContent || ""; }
 
 const labelClicks = new WeakMap(); // select → обработчик щелчка по <label for>, чтобы снять его в releaseSelect
 
+let gselSeq = 0;
+function gselName(sel) {
+  const own = sel.getAttribute("aria-label"); if (own) return own.trim();
+  const by = sel.getAttribute("aria-labelledby");
+  if (by) return by.split(/\s+/).map((id) => document.getElementById(id)?.textContent.trim()).filter(Boolean).join(" ");
+  const lab = sel.labels?.[0] || (sel.id && document.querySelector(`label[for="${CSS.escape(sel.id)}"]`));
+  if (!lab) return "";
+  const copy = lab.cloneNode(true); copy.querySelectorAll("select, .gsel, option").forEach((x) => x.remove());
+  return copy.textContent.replace(/\s+/g, " ").trim();
+}
 function enhance(sel) {
   if (done.has(sel) || sel.multiple || sel.hasAttribute("data-ard-native")) return; // data-ard-native — системный список, без стеклянной кнопки
   done.add(sel);
@@ -15,10 +25,16 @@ function enhance(sel) {
   btn.className = "gsel";
   btn.setAttribute("aria-haspopup", "listbox");
   btn.setAttribute("aria-expanded", "false");
-  const name = sel.getAttribute("aria-label") || (sel.id && document.querySelector(`label[for="${sel.id}"]`)?.textContent.trim());
-  if (name) btn.setAttribute("aria-label", name);
+  // Имя кнопки — подпись поля и значение (accessibility-review Fima 24.12): «Организация, Lorrrem», а не только значение.
+  // Подпись — aria-label, aria-labelledby или <label> (обёртка и label[for], sel.labels); текст обёртки без самого списка
   btn.innerHTML = `<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
   btn.firstChild.textContent = label(sel);
+  const name = gselName(sel);
+  if (name) {
+    const uid = `gsel-${++gselSeq}`, n = document.createElement("span");
+    n.id = `${uid}-name`; n.hidden = true; n.className = "gsel-name"; n.textContent = name;
+    btn.firstChild.id = `${uid}-value`; btn.append(n); btn.setAttribute("aria-labelledby", `${n.id} ${btn.firstChild.id}`);
+  }
   btn.disabled = sel.disabled;
   sel.classList.add("gsel-native");
   sel.tabIndex = -1;

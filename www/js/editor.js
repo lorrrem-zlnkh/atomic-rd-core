@@ -537,7 +537,7 @@ export function startGradientEditors(root = document) {
 /* ======================= Панель инструментов холста ======================= */
 // <div class="ard-toolbar" role="toolbar">: .ard-toolbar__tool[data-tool], группа .ard-toolbar__group (инструмент, .ard-toolbar__more, .ard-menu.ard-toolbar__menu).
 // Стрелки — по кнопкам (roving tabindex), Home / End; ↑ / ↓ на стрелке группы открывают меню. Событие ard-toolbar:select, detail = { tool }
-const edTbItems = tb => [...tb.querySelectorAll(".ard-toolbar__tool, .ard-toolbar__more")].filter(b => !b.closest(".ard-toolbar__menu") && !b.disabled && !b.hidden);
+const edTbItems = tb => [...tb.querySelectorAll(".ard-toolbar__tool, .ard-toolbar__more, .ard-run-op")].filter(b => !b.closest(".ard-toolbar__menu") && !b.disabled && !b.hidden);
 const edTbMenuItems = m => [...m.querySelectorAll(".ard-menu__item")].filter(i => i.getAttribute("aria-disabled") !== "true");
 function edTbRove(tb, to) { edTbItems(tb).forEach(b => b.tabIndex = b === to ? 0 : -1); to?.focus(); }
 function edTbMenu(more, open) {

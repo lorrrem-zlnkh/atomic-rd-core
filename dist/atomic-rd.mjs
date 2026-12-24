@@ -1,4 +1,4 @@
-// Atomic RD 26.5.34.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.5.35.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
 export const I = {
   overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
@@ -277,6 +277,16 @@ function label(sel) { return sel.selectedOptions[0]?.textContent || ""; }
 
 const labelClicks = new WeakMap(); // select → обработчик щелчка по <label for>, чтобы снять его в releaseSelect
 
+let gselSeq = 0;
+function gselName(sel) {
+  const own = sel.getAttribute("aria-label"); if (own) return own.trim();
+  const by = sel.getAttribute("aria-labelledby");
+  if (by) return by.split(/\s+/).map((id) => document.getElementById(id)?.textContent.trim()).filter(Boolean).join(" ");
+  const lab = sel.labels?.[0] || (sel.id && document.querySelector(`label[for="${CSS.escape(sel.id)}"]`));
+  if (!lab) return "";
+  const copy = lab.cloneNode(true); copy.querySelectorAll("select, .gsel, option").forEach((x) => x.remove());
+  return copy.textContent.replace(/\s+/g, " ").trim();
+}
 function enhance(sel) {
   if (done.has(sel) || sel.multiple || sel.hasAttribute("data-ard-native")) return; // data-ard-native — системный список, без стеклянной кнопки
   done.add(sel);
@@ -285,10 +295,16 @@ function enhance(sel) {
   btn.className = "gsel";
   btn.setAttribute("aria-haspopup", "listbox");
   btn.setAttribute("aria-expanded", "false");
-  const name = sel.getAttribute("aria-label") || (sel.id && document.querySelector(`label[for="${sel.id}"]`)?.textContent.trim());
-  if (name) btn.setAttribute("aria-label", name);
+  // Имя кнопки — подпись поля и значение (accessibility-review Fima 24.12): «Организация, Lorrrem», а не только значение.
+  // Подпись — aria-label, aria-labelledby или <label> (обёртка и label[for], sel.labels); текст обёртки без самого списка
   btn.innerHTML = `<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
   btn.firstChild.textContent = label(sel);
+  const name = gselName(sel);
+  if (name) {
+    const uid = `gsel-${++gselSeq}`, n = document.createElement("span");
+    n.id = `${uid}-name`; n.hidden = true; n.className = "gsel-name"; n.textContent = name;
+    btn.firstChild.id = `${uid}-value`; btn.append(n); btn.setAttribute("aria-labelledby", `${n.id} ${btn.firstChild.id}`);
+  }
   btn.disabled = sel.disabled;
   sel.classList.add("gsel-native");
   sel.tabIndex = -1;
@@ -494,7 +510,7 @@ export function startClipFade(root = document, selector = ".gsel > span, .ard-pr
 // Однострочный текст компонентов: правила, где раньше стояло многоточие (text-overflow: clip в CSS)
 const TEXT = [
   ".ard-fade-text", ".row .t", ".row .s", ".ard-shots__file small", ".ard-checklist__title", ".ard-checklist__sub", ".gsel span", ".leg > span:not(.bar):not(.v)", ".shot-file small", ".day .names span", ".ic span",
-  ".ard-appbar__title", ".ard-list-item__headline", ".ard-navdrawer__label", ".ard-searchbar__text", ".ard-combobox__input", ".ard-combobox__text", ".ard-tree__label",
+  ".ard-appbar__title", ".ard-list-item__headline", ".ard-navdrawer__label", ".ard-searchbar__text", ".ard-combobox__input", ".ard-combobox__text",
   ".ard-acc-balance__cap", ".ard-acc-conv__top b", ".ard-acc-menu__item b", ".ard-acc-person .ard-acc-tile__cap", ".ard-acc-row__sub", ".ard-acc-row__title", ".ard-acc-thread__who b",
   ".ard-call-fav__name span", ".ard-call-recent__name", ".ard-chat-row__name", ".ard-keypad__number", ".ard-gcall-bar__name", ".ard-gcall-person__name", ".ard-gcall-tile__name",
   ".ard-crm-deal__company", ".ard-crm-deal__step", ".ard-crm-funnel__name", ".ard-crm-leaders__who b", ".ard-crm-minideal__name",
@@ -2194,7 +2210,7 @@ export function startGradientEditors(root = document) {
 /* ======================= Панель инструментов холста ======================= */
 // <div class="ard-toolbar" role="toolbar">: .ard-toolbar__tool[data-tool], группа .ard-toolbar__group (инструмент, .ard-toolbar__more, .ard-menu.ard-toolbar__menu).
 // Стрелки — по кнопкам (roving tabindex), Home / End; ↑ / ↓ на стрелке группы открывают меню. Событие ard-toolbar:select, detail = { tool }
-const edTbItems = tb => [...tb.querySelectorAll(".ard-toolbar__tool, .ard-toolbar__more")].filter(b => !b.closest(".ard-toolbar__menu") && !b.disabled && !b.hidden);
+const edTbItems = tb => [...tb.querySelectorAll(".ard-toolbar__tool, .ard-toolbar__more, .ard-run-op")].filter(b => !b.closest(".ard-toolbar__menu") && !b.disabled && !b.hidden);
 const edTbMenuItems = m => [...m.querySelectorAll(".ard-menu__item")].filter(i => i.getAttribute("aria-disabled") !== "true");
 function edTbRove(tb, to) { edTbItems(tb).forEach(b => b.tabIndex = b === to ? 0 : -1); to?.focus(); }
 function edTbMenu(more, open) {
@@ -2635,6 +2651,118 @@ export function startDocTabs(root = document) {
   return ardDocTabs = { destroy() { root.removeEventListener("click", onClick); root.removeEventListener("auxclick", onAux); root.removeEventListener("keydown", onKey); mo.disconnect(); ardDocTabs = undefined; } };
 }
 
+/* ======================= Дерево .ard-tree: клавиатура и выбор (24.12.2026, accessibility-review Fima: WCAG 2.1.1, 3.2.1) ======================= */
+// Разметка: ul.ard-tree[role=tree] > li.ard-tree__item[role=treeitem][data-id][aria-selected][aria-expanded у веток] > .ard-tree__row
+// (.ard-tree__toggle — стрелка ветки, .ard-tree__label — имя) + ul.ard-tree__group[role=group]. Клавиши — шаблон WAI-ARIA treeview:
+//   ↑ ↓ — фокус по видимым строкам, Home / End — к первой и последней;
+//   → — развернуть свёрнутую ветку, на развёрнутой — фокус на первого ребёнка;  ← — свернуть, на свёрнутой и на листе — фокус на родителя;
+//   Enter или пробел — выбрать; щелчок по строке — выбрать, по стрелке .ard-tree__toggle — свернуть или развернуть.
+// Фокус отдельно от выбора (3.2.1): стрелки двигают только фокус (roving tabindex — tabindex="0" у одной строки), aria-selected и
+// aria-expanded меняют только Enter, пробел и щелчок. Обрезанному имени (многоточие) система ставит title с полным именем, если его нет.
+// События всплывают с дерева: ard-tree-select { id } и ard-tree-toggle { id, expanded } — id из data-id строки (нет — "").
+// [data-ard-owned] на дереве или выше (React, Vue): DOM не трогается — ни aria-*, ни tabindex, ни title; только фокус и события.
+// Дерево слоёв virtualTree() (.ard-tree--virtual, editor.js) держит свою клавиатуру и пропускается.
+let ardTrees;
+const trOwned = (el) => !!el?.closest?.("[data-ard-owned]");
+const trTreeOf = (el) => { const t = el?.closest?.(".ard-tree"); return t && !t.classList.contains("ard-tree--virtual") ? t : null; };
+const trItems = (tree) => [...tree.querySelectorAll(".ard-tree__item")].filter((li) => li.closest(".ard-tree") === tree);
+const trParent = (li) => { const p = li.parentElement?.closest(".ard-tree__item, .ard-tree"); return p?.matches(".ard-tree__item") ? p : null; };
+const trShown = (li) => { for (let p = trParent(li); p; p = trParent(p)) if (p.getAttribute("aria-expanded") === "false") return false; return !li.closest("[hidden]"); };
+const trVisible = (tree) => trItems(tree).filter(trShown);
+const trKids = (li) => [...(li.querySelector(":scope > .ard-tree__group")?.children || [])].filter((c) => c.matches(".ard-tree__item"));
+const trFire = (tree, name, detail) => tree.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
+const trId = (li) => li.dataset.id ?? "";
+
+/** Полное имя в title у обрезанной подписи (только без owned и если title не задан руками). */
+function trTitle(li) {
+  const label = li.querySelector(":scope > .ard-tree__row .ard-tree__label"); if (!label || trOwned(li)) return;
+  const auto = label.hasAttribute("data-ard-title"); if (label.hasAttribute("title") && !auto) return;
+  if (!label.clientWidth) return;   // свёрнуто или не в раскладке — проверим при наведении и фокусе
+  if (label.scrollWidth > label.clientWidth + 1) { label.title = label.textContent.trim(); label.setAttribute("data-ard-title", ""); }
+  else if (auto) { label.removeAttribute("title"); label.removeAttribute("data-ard-title"); }
+}
+
+/** Фокус на строку дерева: без owned переносит tabindex="0" (roving), aria-selected не меняет. */
+export function focusTreeItem(li) {
+  const tree = trTreeOf(li); if (!tree) return;
+  if (!trOwned(tree)) trItems(tree).forEach((x) => { x.tabIndex = x === li ? 0 : -1; });
+  li.focus({ preventScroll: false }); trTitle(li);
+}
+
+/** Выбрать строку: без owned — aria-selected у одной строки, tabindex и фокус; всегда — событие ard-tree-select { id }. */
+export function selectTreeItem(li, { focus = true } = {}) {
+  const tree = trTreeOf(li); if (!tree) return;
+  if (!trOwned(tree)) trItems(tree).forEach((x) => x.setAttribute("aria-selected", String(x === li)));
+  if (focus) focusTreeItem(li);
+  trFire(tree, "ard-tree-select", { id: trId(li) });
+}
+
+/** Развернуть (open = true), свернуть (false) или переключить (без open) ветку; событие ard-tree-toggle { id, expanded }. */
+export function toggleTreeItem(li, open) {
+  const tree = trTreeOf(li); if (!tree || !li.hasAttribute("aria-expanded")) return;
+  const expanded = open ?? li.getAttribute("aria-expanded") !== "true";
+  if (!trOwned(tree)) {
+    li.setAttribute("aria-expanded", String(expanded));
+    // Свернули ветку с фокусом или с tabindex="0" внутри — они переходят на саму ветку, иначе дерево выпадет из Tab
+    const group = li.querySelector(":scope > .ard-tree__group");
+    if (!expanded && group) {
+      const had = group.contains(document.activeElement);
+      if (group.querySelector('.ard-tree__item[tabindex="0"]') || had) { trItems(tree).forEach((x) => { x.tabIndex = x === li ? 0 : -1; }); if (had) li.focus(); }
+    }
+  }
+  trFire(tree, "ard-tree-toggle", { id: trId(li), expanded });
+}
+
+/** Подготовка без owned: одна строка в Tab (выбранная или первая), title у обрезанных имён. */
+function trPrep(tree) {
+  if (!tree || trOwned(tree)) return;
+  const items = trItems(tree); if (!items.length) return;
+  const cur = items.find((x) => x.getAttribute("tabindex") === "0" && trShown(x)) || items.find((x) => x.getAttribute("aria-selected") === "true" && trShown(x)) || items.find(trShown);
+  items.forEach((x) => { x.tabIndex = x === cur ? 0 : -1; });
+  requestAnimationFrame(() => items.forEach(trTitle));
+}
+
+export function startTrees(root = document) {
+  if (ardTrees) return ardTrees;
+  const host = root.body || root;
+  const prepAll = (n) => {
+    if (n.nodeType !== 1) return;
+    const trees = new Set([...(n.matches(".ard-tree") ? [n] : []), ...n.querySelectorAll(".ard-tree")]);
+    const up = trTreeOf(n); if (up) trees.add(up);
+    trees.forEach((t) => { if (trTreeOf(t) === t) trPrep(t); });
+  };
+  const onClick = (e) => {
+    if (e.button > 0) return;
+    const row = e.target.closest?.(".ard-tree__row"); if (!row) return;
+    const li = row.closest(".ard-tree__item"), tree = trTreeOf(li); if (!tree || e.target.closest("a[href], button, input, select, textarea")) return;
+    if (e.target.closest(".ard-tree__toggle")) { toggleTreeItem(li); focusTreeItem(li); return; }
+    selectTreeItem(li);
+  };
+  const onKey = (e) => {
+    const li = e.target; if (!(li instanceof Element) || !li.matches(".ard-tree__item") || e.altKey || e.ctrlKey || e.metaKey) return;
+    const tree = trTreeOf(li); if (!tree) return;
+    const vis = trVisible(tree), i = vis.indexOf(li), k = e.key, exp = li.getAttribute("aria-expanded");
+    let to = null;
+    if (k === "ArrowDown") to = vis[i + 1];
+    else if (k === "ArrowUp") to = vis[i - 1];
+    else if (k === "Home") to = vis[0];
+    else if (k === "End") to = vis[vis.length - 1];
+    else if (k === "ArrowRight") { if (exp === "false") toggleTreeItem(li, true); else if (exp === "true") to = trKids(li)[0]; }
+    else if (k === "ArrowLeft") { if (exp === "true") toggleTreeItem(li, false); else to = trParent(li); }
+    else if (k === "Enter" || k === " " || k === "Spacebar") selectTreeItem(li);
+    else return;
+    e.preventDefault();
+    if (to) focusTreeItem(to);
+  };
+  // Подпись могла обрезаться после смены ширины — title проверяется при наведении и фокусе
+  const onOver = (e) => { const li = e.target.closest?.(".ard-tree__item"); if (li && trTreeOf(li)) trTitle(li); };
+  prepAll(host);
+  const mo = new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(prepAll)));
+  mo.observe(host, { childList: true, subtree: true });
+  root.addEventListener("click", onClick); root.addEventListener("keydown", onKey); root.addEventListener("pointerover", onOver); root.addEventListener("focusin", onOver);
+  return ardTrees = { destroy() { root.removeEventListener("click", onClick); root.removeEventListener("keydown", onKey); root.removeEventListener("pointerover", onOver); root.removeEventListener("focusin", onOver); mo.disconnect(); ardTrees = undefined; } };
+}
+
 /* ======================= Сравнение «До / После» и карточки выбора ======================= */
 // Спека HomeBuild (docs/spec-ard.md п. 12, 22.12.2026): ремонт по фото комнаты и выбор модели ИИ.
 //
@@ -2687,6 +2815,170 @@ export function startCompare(root = document) {
   root.addEventListener("input", onInput); root.addEventListener("click", onClick); root.addEventListener("keydown", onKey);
   root.addEventListener("focusin", onFocus); root.addEventListener("pointerdown", onFocus, true);
   return ardCompare = { refresh: prime, destroy() { root.removeEventListener("input", onInput); root.removeEventListener("click", onClick); root.removeEventListener("keydown", onKey); root.removeEventListener("focusin", onFocus); root.removeEventListener("pointerdown", onFocus, true); ardCompare = undefined; } };
+}
+
+/* ======================= Карусель .ard-carousel: стрелки, точки, клавиатура ======================= */
+// Было только на витрине (ui-kit/more.js); с 26.5.35.0 — в ядре (спека Мспорта: лента на странице продукта стояла без стрелок).
+//   <div class="ard-carousel">
+//     <div class="ard-carousel__viewport" tabindex="0" aria-label="…"> <div class="ard-carousel__slide">…</div> … </div>
+//     <div class="ard-carousel__controls">
+//       <div class="ard-carousel__dots"><button class="ard-carousel__dot" aria-current="true" aria-label="Кадр 1"></button>…</div>
+//       <div class="ard-carousel__nav"><button class="ard-carousel__prev" aria-label="Назад"></button><button class="ard-carousel__next" aria-label="Вперёд"></button></div>
+//     </div>
+//   </div>
+// Источник правды — целевой кадр (car.dataset.idx), а не положение ленты посреди анимации (спека ZDP 30.10.2026):
+// шаг считается от цели — два быстрых нажатия дают ровно два кадра; свободная прокрутка ведёт указатель с гистерезисом.
+// Событие ard-carousel-change (detail.index) — на каждой смене кадра. Внутри [data-ard-owned] система только шлёт событие
+// ard-carousel-go (detail.index, отменяемое не нужно): ленту и атрибуты ведёт продукт — например, вызовом goCarousel().
+// Карусели секций «Сайт» с [data-site-track] ведёт atomic-rd-site.js — здесь они пропускаются.
+const ardCarOwned = (el) => !!el?.closest?.("[data-ard-owned]");
+const ardCarReduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ardCarParts = (car) => { const vp = car?.querySelector(".ard-carousel__viewport"); return { vp, slides: vp ? [...vp.querySelectorAll(".ard-carousel__slide")] : [] }; };
+const ardCarOf = (el) => { const car = el?.closest?.(".ard-carousel"); return car && !car.querySelector("[data-site-track]") ? car : null; };
+
+function ardCarMark(car, i) {
+  const { vp, slides } = ardCarParts(car); if (!vp) return;
+  const was = car.dataset.idx;
+  car.dataset.idx = i;
+  car.querySelectorAll(".ard-carousel__dot, .ard-carousel__dots > button").forEach((d, k) => { const on = String(k === i); if (d.getAttribute("aria-current") !== on) d.setAttribute("aria-current", on); });
+  // Больше 7 кадров — .is-many: точки компактнее, ряд не выдавливает стрелки; счётчик «3 / 10» — если он есть в разметке
+  car.classList.toggle("is-many", slides.length > 7);
+  const c = car.querySelector(".ard-carousel__count"); if (c) c.textContent = `${i + 1} / ${slides.length}`;
+  const max = vp.scrollWidth - vp.clientWidth, pos = slides[i] ? Math.min(max, slides[i].offsetLeft - slides[0].offsetLeft) : 0;
+  const prev = car.querySelector(".ard-carousel__prev"), next = car.querySelector(".ard-carousel__next");
+  if (prev) prev.disabled = i <= 0;
+  if (next) next.disabled = i >= slides.length - 1 || pos >= max - 2;
+  if (String(i) !== was) car.dispatchEvent(new CustomEvent("ard-carousel-change", { bubbles: true, detail: { index: i } }));
+}
+function ardCarSettle(vp) {
+  const car = ardCarOf(vp); if (!car || ardCarOwned(car) || car._lock) return;
+  const { slides } = ardCarParts(car); if (!slides.length || !vp.clientWidth) return;
+  const max = vp.scrollWidth - vp.clientWidth, x = vp.scrollLeft, pos = (k) => Math.min(max, slides[k].offsetLeft - slides[0].offsetLeft);
+  let i;
+  if (x >= max - 2 && max > 2) i = slides.length - 1;
+  else {
+    let near = 0;
+    for (let k = 1; k < slides.length; k++) if (Math.abs(pos(k) - x) < Math.abs(pos(near) - x)) near = k;
+    const was = car.dataset.idx != null ? Math.min(+car.dataset.idx, slides.length - 1) : near;
+    // Гистерезис: сосед перехватывает указатель, только перекрыв больше половины кадра с запасом 10%
+    i = near !== was && Math.abs(pos(near) - x) + slides[was].offsetWidth * .1 >= Math.abs(pos(was) - x) ? was : near;
+  }
+  ardCarMark(car, i);
+}
+/** Перейти к кадру: dir — шаг (−1 / 1) от цели, index — сразу к кадру. Работает и внутри [data-ard-owned] (вызывает продукт). */
+export function goCarousel(car, dir = 1, index) {
+  const { vp, slides } = ardCarParts(car); if (!vp || !slides.length) return -1;
+  const from = car.dataset.idx != null ? +car.dataset.idx : 0;
+  const i = Math.max(0, Math.min(slides.length - 1, index != null ? index : from + dir));
+  const max = vp.scrollWidth - vp.clientWidth, left = Math.min(max, slides[i].offsetLeft - slides[0].offsetLeft);
+  ardCarMark(car, left >= max - 2 && max > 2 ? slides.length - 1 : i);
+  clearTimeout(car._lockT);
+  if (Math.abs(vp.scrollLeft - left) < 2) { car._lock = false; return i; }
+  car._lock = true;
+  const done = () => { car._lock = false; clearTimeout(car._lockT); };
+  if ("onscrollend" in window) vp.addEventListener("scrollend", done, { once: true });
+  car._lockT = setTimeout(done, ardCarReduced() ? 60 : 700);
+  vp.scrollTo({ left, behavior: ardCarReduced() ? "auto" : "smooth" });
+  return i;
+}
+const ardCarAsk = (car, dir, index) => {
+  if (!ardCarOwned(car)) return goCarousel(car, dir, index);
+  const from = car.dataset.idx != null ? +car.dataset.idx : 0;
+  car.dispatchEvent(new CustomEvent("ard-carousel-go", { bubbles: true, detail: { index: index != null ? index : from + dir } }));
+};
+/** Пересчитать указатель, стрелки и счётчик у всех каруселей (после смены размеров или подгрузки кадров). */
+export function refreshCarousels(root = document) {
+  root.querySelectorAll?.(".ard-carousel__viewport").forEach((vp) => { const car = ardCarOf(vp); if (!car || ardCarOwned(car)) return; if (car.dataset.idx == null && vp.clientWidth) car.dataset.idx = 0; ardCarSettle(vp); });
+}
+let ardCarousels;
+export function startCarousels(root = document) {
+  if (ardCarousels) return ardCarousels;
+  const onClick = (e) => {
+    const nav = e.target.closest?.(".ard-carousel__prev, .ard-carousel__next");
+    if (nav) { const car = ardCarOf(nav); if (car) ardCarAsk(car, nav.classList.contains("ard-carousel__prev") ? -1 : 1); return; }
+    const dot = e.target.closest?.(".ard-carousel__dot, .ard-carousel__dots > button");
+    if (dot) { const car = ardCarOf(dot); if (car) ardCarAsk(car, 0, [...dot.parentElement.children].filter((b) => b.matches("button")).indexOf(dot)); }
+  };
+  const onScroll = (e) => { if (e.target instanceof Element && e.target.matches(".ard-carousel__viewport")) ardCarSettle(e.target); };
+  const onKey = (e) => {
+    const t = e.target; if (!(t instanceof Element) || !t.matches(".ard-carousel__viewport") || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    const car = ardCarOf(t); if (!car) return;
+    e.preventDefault(); ardCarAsk(car, e.key === "ArrowLeft" ? -1 : 1);
+  };
+  // Палец или колесо посреди программного проезда — снова свободная прокрутка
+  const onGrab = (e) => { const car = e.target instanceof Element && ardCarOf(e.target.closest(".ard-carousel__viewport")); if (car && car._lock) { car._lock = false; clearTimeout(car._lockT); } };
+  const refresh = () => refreshCarousels(root);
+  root.addEventListener("click", onClick); root.addEventListener("scroll", onScroll, true); root.addEventListener("keydown", onKey);
+  ["pointerdown", "wheel", "touchstart"].forEach((ev) => root.addEventListener(ev, onGrab, { passive: true, capture: true }));
+  addEventListener("resize", refresh); addEventListener("ard:page-ready", refresh); addEventListener("hashchange", () => setTimeout(refresh, 50));
+  // Карусели, дорисованные позже (фрагменты страниц, продукт): указатель и счётчик — сразу, не дожидаясь первой прокрутки
+  const host = root.body || root, mo = typeof MutationObserver === "function" ? new MutationObserver((ms) => { if (ms.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && (n.matches(".ard-carousel, .ard-carousel *") || n.querySelector(".ard-carousel"))))) requestAnimationFrame(refresh); }) : null;
+  mo?.observe(host, { childList: true, subtree: true });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", refresh, { once: true }); else refresh();
+  return ardCarousels = { refresh, destroy() { root.removeEventListener("click", onClick); root.removeEventListener("scroll", onScroll, true); root.removeEventListener("keydown", onKey); ["pointerdown", "wheel", "touchstart"].forEach((ev) => root.removeEventListener(ev, onGrab, { capture: true })); removeEventListener("resize", refresh); removeEventListener("ard:page-ready", refresh); mo?.disconnect(); ardCarousels = undefined; } };
+}
+
+/* ======================= Затухание подборки .ard-clamp: «Показать ещё» и «Избранное» ======================= */
+// Обрезанная подборка карточек: высота до --ard-clamp-h, низ растворяется в фон (--ard-clamp-bg, по умолчанию --bg),
+// кнопка поверх затухания. По нажатию — раскрытие: .is-open, aria-expanded="true", фокус остаётся на подборке.
+//   <div class="ard-clamp" style="--ard-clamp-h: 640px">
+//     <div class="ard-clamp__body" id="offers">…карточки…</div>
+//     <div class="ard-clamp__foot"><button class="btn sm ard-clamp__more" type="button" aria-expanded="false" aria-controls="offers">Показать ещё</button></div>
+//   </div>
+// Событие ard-clamp-toggle (detail.open). Внутри [data-ard-owned] — только событие: класс и aria ставит продукт.
+// Влезло без обрезки — .is-fit: затухания и кнопки нет. Тем же модулем — переключатель «Избранное» .ard-svc-rest__fav
+// (aria-pressed, событие ard-favorite с detail.pressed; внутри [data-ard-owned] — только событие).
+const ardClampFit = (box) => {
+  const body = box.querySelector(".ard-clamp__body"); if (!body || box.classList.contains("is-open")) return;
+  box.classList.toggle("is-fit", body.scrollHeight <= body.clientHeight + 1);
+};
+/** Раскрыть или свернуть подборку .ard-clamp (open: true / false; без аргумента — переключить). */
+export function setClamp(box, open) {
+  if (!box) return false;
+  const now = open ?? !box.classList.contains("is-open");
+  box.classList.toggle("is-open", now);
+  box.querySelectorAll(".ard-clamp__more").forEach((b) => b.setAttribute("aria-expanded", String(now)));
+  if (!now) ardClampFit(box);
+  return now;
+}
+let ardClamps;
+export function startClamps(root = document) {
+  if (ardClamps) return ardClamps;
+  const sizes = typeof ResizeObserver === "function" ? new ResizeObserver((es) => es.forEach((e) => { const b = e.target.closest(".ard-clamp"); if (b && !ardCarOwned(b)) ardClampFit(b); })) : null;
+  const seen = new WeakSet();
+  const scan = (r = root) => r.querySelectorAll?.(".ard-clamp__body").forEach((b) => { if (seen.has(b)) return; seen.add(b); sizes?.observe(b); const box = b.closest(".ard-clamp"); if (box && !ardCarOwned(box)) ardClampFit(box); });
+  const onClick = (e) => {
+    const more = e.target.closest?.(".ard-clamp__more");
+    if (more) {
+      const box = more.closest(".ard-clamp"); if (!box) return;
+      const open = !box.classList.contains("is-open");
+      if (!ardCarOwned(box)) { setClamp(box, open); if (open) { const first = box.querySelector(".ard-clamp__body"); first?.setAttribute("tabindex", "-1"); first?.focus({ preventScroll: true }); } }
+      box.dispatchEvent(new CustomEvent("ard-clamp-toggle", { bubbles: true, detail: { open } }));
+      return;
+    }
+    const fav = e.target.closest?.(".ard-svc-rest__fav");
+    if (fav) {
+      e.preventDefault();
+      const pressed = fav.getAttribute("aria-pressed") !== "true";
+      if (!ardCarOwned(fav)) fav.setAttribute("aria-pressed", String(pressed));
+      fav.dispatchEvent(new CustomEvent("ard-favorite", { bubbles: true, detail: { pressed } }));
+    }
+  };
+  // Клавиатура: фокус ушёл в обрезанную часть подборки — раскрыть, иначе фокус невидим под затуханием
+  const onFocus = (e) => {
+    const body = e.target.closest?.(".ard-clamp__body"), box = body?.closest(".ard-clamp");
+    if (!box || box.classList.contains("is-open") || box.classList.contains("is-fit") || e.target === body) return;
+    const cut = body.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(box).getPropertyValue("--ard-clamp-fade")) || 120);
+    if (e.target.getBoundingClientRect().bottom <= cut) return;
+    if (!ardCarOwned(box)) setClamp(box, true);
+    box.dispatchEvent(new CustomEvent("ard-clamp-toggle", { bubbles: true, detail: { open: true } }));
+  };
+  root.addEventListener("click", onClick); root.addEventListener("focusin", onFocus);
+  let raf = 0; const later = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; scan(); }); };
+  const host = root.body || root, mo = typeof MutationObserver === "function" ? new MutationObserver(later) : null;
+  mo?.observe(host, { childList: true, subtree: true });
+  scan();
+  return ardClamps = { refresh: () => scan(), destroy() { root.removeEventListener("click", onClick); root.removeEventListener("focusin", onFocus); sizes?.disconnect(); mo?.disconnect(); ardClamps = undefined; } };
 }
 
 /* ======================= Стопка тостов .ard-toaster ======================= */
@@ -2915,6 +3207,386 @@ export function startAutoGrow(root = document) {
   return ardAutoGrow = { fit, destroy() { root.removeEventListener("input", onInput); root.removeEventListener("keydown", onKey); ardAutoGrow = undefined; } };
 }
 
+/* ======================= Тред комментариев, упоминания, слой меток ======================= */
+// Спека Fima (design-critique и accessibility-review WCAG 2.2 AA, 24.12.2026). Общие для редактора Fima, досок Fima Space и ИИ-коннекта.
+//   <section class="ard-comment-thread" id="t1" data-id="t1" role="dialog" aria-label="Комментарий" data-can-edit data-can-delete hidden>
+//     <header class="ard-comment-thread__head"><span class="ard-comment-thread__title">Комментарий</span>
+//       <button class="ard-comment-thread__btn" type="button" data-act="resolve" aria-pressed="false" aria-label="Решено">…</button>
+//       <span class="ard-comment-thread__more"><button class="ard-comment-thread__btn" type="button" data-act="more" aria-haspopup="menu" aria-expanded="false" aria-controls="t1-menu" aria-label="Ещё">…</button>
+//         <ul class="ard-menu ard-comment-thread__menu" id="t1-menu" role="menu" hidden>
+//           <li role="none"><button class="ard-menu__item" type="button" role="menuitem" data-act="edit">Изменить</button></li>
+//           <li role="none"><button class="ard-menu__item ard-menu__item--danger" type="button" role="menuitem" data-act="delete">Удалить</button></li></ul></span>
+//       <button class="ard-comment-thread__btn" type="button" data-act="close" aria-label="Закрыть">…</button></header>
+//     <p class="ard-comment-thread__note">Слой удалён</p>
+//     <div class="ard-comment-thread__log" role="log" aria-live="polite" aria-label="Ответы">…ответы…</div>
+//     <form class="ard-crm-composer ard-crm-composer--inline">… textarea aria-controls="m1" … <ul class="ard-menu ard-mention-list" id="m1" role="listbox" hidden>…</ul></form>
+//   </section>
+//   Метка открывает свой тред: <button class="ard-comment-pin" aria-controls="t1" aria-expanded="false">.
+// Под [data-ard-owned] (React, Vue) — только события и фокус: атрибуты, hidden и значение поля ставит продукт.
+// События (всплывают):
+//   ard-comment-open { id } · ard-comment-close { id } · ard-comment-resolve { id, resolved } · ard-comment-edit { id } · ard-comment-delete { id }
+//   ard-comment-menu { id, open } · ard-mention-query { query, at } (query: null — список закрыт) · ard-mention-pick { id, kind, text }
+//   ard-mention-move { delta } · ard-mention-close {} — только под owned: продукт двигает выбор и закрывает список сам
+//   ard-comment-pin-move { id, dx, dy } — шаг переноса с клавиатуры · ard-comment-pin-moved { id, dx, dy, cancelled }
+
+const ardOwned = (el) => !!el?.closest?.("[data-ard-owned]");
+const ardFire = (el, name, detail) => el.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
+const ardThreadId = (t) => t.dataset.id || t.id || "";
+const ardShown = (el) => !!el && !el.hidden && el.getClientRects().length > 0;
+const ARD_FOCUSABLE = "button:not([disabled]):not([hidden]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex='-1'])";
+// Метка, с которой открыли тред: туда возвращается фокус
+const ardThreadPin = new WeakMap();
+
+/* ---------- тред ---------- */
+const ardPinOf = (thread) => {
+  const kept = ardThreadPin.get(thread); if (kept?.isConnected) return kept;
+  return thread.id ? document.querySelector(`.ard-comment-pin[aria-controls="${CSS.escape(thread.id)}"]`) : null;
+};
+
+/** Открыть тред: фокус — в поле ответа, без поля — на первую кнопку шапки. pin — метка, куда вернуть фокус. */
+export function openCommentThread(thread, pin) {
+  if (!thread) return;
+  if (pin) ardThreadPin.set(thread, pin);
+  const owned = ardOwned(thread);
+  if (!owned) {
+    thread.hidden = false;
+    document.querySelectorAll(".ard-comment-pin[data-active]").forEach((p) => { if (p !== pin && !ardOwned(p)) { p.removeAttribute("data-active"); if (p.hasAttribute("aria-expanded")) p.setAttribute("aria-expanded", "false"); } });
+    if (pin && !ardOwned(pin)) { pin.setAttribute("data-active", ""); if (pin.hasAttribute("aria-controls")) pin.setAttribute("aria-expanded", "true"); }
+    ardSyncResolve(thread);
+  }
+  ardFire(thread, "ard-comment-open", { id: ardThreadId(thread) });
+  const focus = () => {
+    const target = thread.querySelector(".ard-crm-composer__input:not([disabled])") || thread.querySelector(ARD_FOCUSABLE);
+    target?.focus({ preventScroll: true });
+  };
+  // Под owned тред показывает продукт — ждём кадр, пока он его отрисует
+  if (owned && !ardShown(thread)) requestAnimationFrame(focus); else focus();
+}
+
+/** Закрыть тред (Esc, ×): событие ard-comment-close, фокус обратно на метку. */
+export function closeCommentThread(thread) {
+  if (!thread) return;
+  const pin = ardPinOf(thread);
+  ardCloseMenu(thread.querySelector(".ard-comment-thread__menu"), false);
+  thread.querySelectorAll(".ard-crm-composer__input[aria-controls]").forEach((ta) => closeMentions(ta));
+  if (!ardOwned(thread)) {
+    thread.hidden = true;
+    if (pin && !ardOwned(pin)) { pin.removeAttribute("data-active"); if (pin.hasAttribute("aria-expanded")) pin.setAttribute("aria-expanded", "false"); }
+  }
+  ardFire(thread, "ard-comment-close", { id: ardThreadId(thread) });
+  if (pin?.isConnected) pin.focus({ preventScroll: true });
+}
+
+/** «Решено» ↔ «Открыть снова»: aria-pressed и data-resolved у треда; подсказка кнопки меняется вместе с состоянием. */
+export function setCommentResolved(thread, resolved) {
+  if (!thread) return;
+  if (!ardOwned(thread)) { thread.toggleAttribute("data-resolved", !!resolved); ardSyncResolve(thread); }
+  ardFire(thread, "ard-comment-resolve", { id: ardThreadId(thread), resolved: !!resolved });
+}
+function ardSyncResolve(thread) {
+  const btn = thread.querySelector('[data-act="resolve"]'); if (!btn || ardOwned(btn)) return;
+  const on = thread.hasAttribute("data-resolved");
+  if (btn.getAttribute("aria-pressed") !== String(on)) btn.setAttribute("aria-pressed", String(on));
+  // Имя кнопки-переключателя не меняется (оно и есть состояние «Решено»), подсказка говорит, что сделает нажатие
+  const tip = on ? (btn.dataset.labelOn || "Открыть снова") : (btn.dataset.labelOff || btn.getAttribute("aria-label") || "Решено");
+  if (btn.title !== tip) btn.title = tip;
+}
+
+/* ---------- меню ⋯ ---------- */
+const ardMenuItems = (menu) => [...menu.querySelectorAll('[role="menuitem"]')].filter((b) => !b.hidden && !b.closest("[hidden]") && b.getClientRects().length);
+function ardOpenMenu(menu, btn) {
+  const thread = menu.closest(".ard-comment-thread");
+  if (ardOwned(menu)) { ardFire(thread || menu, "ard-comment-menu", { id: thread ? ardThreadId(thread) : "", open: true }); return; }
+  menu.hidden = false; btn?.setAttribute("aria-expanded", "true");
+  ardMenuItems(menu)[0]?.focus({ preventScroll: true });
+  ardFire(thread || menu, "ard-comment-menu", { id: thread ? ardThreadId(thread) : "", open: true });
+}
+function ardCloseMenu(menu, refocus = true) {
+  if (!menu) return;
+  const thread = menu.closest(".ard-comment-thread"), btn = thread?.querySelector('[data-act="more"]');
+  if (ardOwned(menu)) { if (menu.hidden) return; ardFire(thread || menu, "ard-comment-menu", { id: thread ? ardThreadId(thread) : "", open: false }); if (refocus) btn?.focus({ preventScroll: true }); return; }
+  if (menu.hidden) return;
+  menu.hidden = true; btn?.setAttribute("aria-expanded", "false");
+  if (refocus) btn?.focus({ preventScroll: true });
+  ardFire(thread || menu, "ard-comment-menu", { id: thread ? ardThreadId(thread) : "", open: false });
+}
+
+/* ---------- упоминания ---------- */
+// Список: <ul class="ard-menu ard-mention-list" id="m1" role="listbox" hidden> с пунктами
+//   <li class="ard-menu__item ard-mention-list__item" role="option" data-id="u1" data-kind="person|agent"> … <span class="ard-mention-list__name">Анна</span> …</li>
+// Поле: <textarea class="ard-crm-composer__input" aria-controls="m1" aria-expanded="false" aria-autocomplete="list">.
+// data-filter="none" у списка — фильтрует продукт (по ard-mention-query), система только показывает пункты.
+const ardMention = new WeakMap(); // textarea → { at, query }
+const ardMentionList = (ta) => {
+  const id = ta.getAttribute("aria-controls"), el = id && document.getElementById(id);
+  return el?.classList.contains("ard-mention-list") ? el : ta.closest(".ard-crm-composer")?.querySelector(".ard-mention-list") || null;
+};
+const ardMentionItems = (list) => [...list.querySelectorAll('.ard-mention-list__item, [role="option"]')].filter((x, i, a) => a.indexOf(x) === i);
+const ardMentionVisible = (list) => ardMentionItems(list).filter((x) => !x.hidden && x.getAttribute("aria-disabled") !== "true");
+const ardMentionName = (item) => (item.dataset.insert || item.querySelector(".ard-mention-list__name")?.textContent || item.textContent || "").trim();
+// «@» в начале строки или после пробела, от него до курсора — без пробелов
+function ardMentionAt(ta) {
+  const pos = ta.selectionStart; if (pos !== ta.selectionEnd) return null;
+  const before = ta.value.slice(0, pos), at = before.lastIndexOf("@"); if (at < 0) return null;
+  if (at > 0 && !/\s/.test(before[at - 1])) return null;
+  const query = before.slice(at + 1); if (/\s/.test(query)) return null;
+  return { at, query };
+}
+function ardMentionSelect(ta, list, item) {
+  if (ardOwned(ta) || ardOwned(list)) return;
+  ardMentionItems(list).forEach((x) => { const on = x === item; if ((x.getAttribute("aria-selected") === "true") !== on) x.setAttribute("aria-selected", String(on)); });
+  if (item) { ta.setAttribute("aria-activedescendant", item.id); item.scrollIntoView?.({ block: "nearest" }); } else ta.removeAttribute("aria-activedescendant");
+}
+
+/** Пересчитать список после того, как продукт подставил пункты (по ard-mention-query): фильтр, первый пункт выбран. */
+export function updateMentions(ta) {
+  const list = ta && ardMentionList(ta), st = ta && ardMention.get(ta); if (!list || !st) return;
+  if (ardOwned(ta) || ardOwned(list)) return;
+  const q = st.query.toLocaleLowerCase();
+  ardMentionItems(list).forEach((x, i) => {
+    if (!x.id) x.id = `${list.id || "ard-mention"}-${i}`;
+    if (list.dataset.filter !== "none") { const hide = !!q && !`${ardMentionName(x)} ${x.dataset.search || ""}`.toLocaleLowerCase().includes(q); if (x.hidden !== hide) x.hidden = hide; }
+  });
+  const shown = ardMentionVisible(list), empty = list.querySelector(".ard-mention-list__empty");
+  if (empty) empty.hidden = shown.length > 0;
+  if (!shown.length && !empty) { ardMentionHide(ta, list); return; }
+  list.hidden = false; ta.setAttribute("aria-expanded", "true");
+  const cur = shown.find((x) => x.getAttribute("aria-selected") === "true");
+  ardMentionSelect(ta, list, cur || shown[0] || null);
+}
+function ardMentionHide(ta, list) {
+  if (ardOwned(ta) || ardOwned(list)) return;
+  if (!list.hidden) list.hidden = true;
+  if (ta.getAttribute("aria-expanded") !== "false") ta.setAttribute("aria-expanded", "false");
+  ta.removeAttribute("aria-activedescendant");
+}
+/** Закрыть список упоминаний у поля (Esc, пробел, уход фокуса). */
+export function closeMentions(ta) {
+  const list = ta && ardMentionList(ta); if (!list) return;
+  const was = ardMention.has(ta); ardMention.delete(ta);
+  if (ardOwned(ta) || ardOwned(list)) { if (was) { ardFire(ta, "ard-mention-query", { query: null, at: -1 }); ardFire(ta, "ard-mention-close", {}); } return; }
+  ardMentionHide(ta, list);
+  if (was) ardFire(ta, "ard-mention-query", { query: null, at: -1 });
+}
+/** Вставить упоминание: «@Имя » на место набранного после «@», курсор — за вставкой. */
+export function pickMention(ta, item) {
+  const list = ta && ardMentionList(ta), st = ta && ardMention.get(ta); if (!list || !item) return;
+  const name = ardMentionName(item), text = name.startsWith("@") ? name : `@${name}`;
+  const detail = { id: item.dataset.id || item.id || "", kind: item.dataset.kind === "agent" ? "agent" : "person", text };
+  if (ardOwned(ta) || ardOwned(list)) { ardMention.delete(ta); ardFire(ta, "ard-mention-pick", detail); return; }
+  const at = st ? st.at : ta.selectionStart, end = st ? at + 1 + st.query.length : ta.selectionStart;
+  ta.focus({ preventScroll: true });
+  ta.setRangeText(`${text} `, at, end, "end");
+  ardMention.delete(ta); ardMentionHide(ta, list);
+  // input — чтобы поле подросло (startAutoGrow) и «Отправить» включилась; React/Vue тут не участвуют (не owned)
+  ta.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertReplacementText" }));
+  ardFire(ta, "ard-mention-pick", detail);
+}
+function ardMentionInput(ta) {
+  const list = ardMentionList(ta); if (!list) return;
+  const hit = ardMentionAt(ta);
+  if (!hit) { if (ardMention.has(ta)) closeMentions(ta); return; }
+  const prev = ardMention.get(ta);
+  ardMention.set(ta, hit);
+  if (!prev || prev.query !== hit.query || prev.at !== hit.at) ardFire(ta, "ard-mention-query", { query: hit.query, at: hit.at });
+  updateMentions(ta);
+}
+function ardMentionKey(e, ta) {
+  const list = ardMentionList(ta); if (!list || !ardMention.has(ta)) return false;
+  const owned = ardOwned(ta) || ardOwned(list), open = !list.hidden;
+  if (!open) return false;
+  const k = e.key;
+  if (k === "ArrowDown" || k === "ArrowUp") {
+    e.preventDefault();
+    const d = k === "ArrowDown" ? 1 : -1;
+    if (owned) { ardFire(ta, "ard-mention-move", { delta: d }); return true; }
+    const shown = ardMentionVisible(list); if (!shown.length) return true;
+    const i = shown.findIndex((x) => x.getAttribute("aria-selected") === "true");
+    ardMentionSelect(ta, list, shown[(i + d + shown.length) % shown.length]);
+    return true;
+  }
+  if ((k === "Enter" && !e.shiftKey) || k === "Tab") {
+    const cur = ardMentionItems(list).find((x) => !x.hidden && x.getAttribute("aria-selected") === "true");
+    if (cur) { e.preventDefault(); pickMention(ta, cur); return true; }
+    if (k === "Enter") { e.preventDefault(); closeMentions(ta); return true; }
+    closeMentions(ta); return false;
+  }
+  if (k === "Escape") { e.preventDefault(); closeMentions(ta); return true; }
+  return false;
+}
+
+/* ---------- слой меток: один Tab-стоп, стрелки, перенос с клавиатуры ---------- */
+const ARD_PIN_SEL = ".ard-comment-pin:not([data-draft]), .ard-comment-cluster";
+const ardLayerPins = (layer) => {
+  const pins = [...layer.querySelectorAll(ARD_PIN_SEL)].filter((p) => !p.hidden && p.getClientRects().length);
+  const box = (p) => p.getBoundingClientRect();
+  // Порядок чтения: сверху вниз, в строке (разница меньше половины метки) — слева направо
+  return pins.map((p) => ({ p, r: box(p) })).sort((a, b) => (Math.abs(a.r.top - b.r.top) < 16 ? a.r.left - b.r.left : a.r.top - b.r.top)).map((x) => x.p);
+};
+function ardRoving(layer, current) {
+  if (ardOwned(layer)) return;
+  const pins = ardLayerPins(layer); if (!pins.length) return;
+  const keep = current && pins.includes(current) ? current : pins.find((p) => p.tabIndex === 0 && p.getAttribute("tabindex") === "0") || pins.find((p) => p.hasAttribute("data-active")) || pins[0];
+  pins.forEach((p) => { const v = p === keep ? "0" : "-1"; if (p.getAttribute("tabindex") !== v) p.setAttribute("tabindex", v); });
+  layer.querySelectorAll(".ard-comment-pin[data-draft]").forEach((p) => { if (p.getAttribute("tabindex") !== "-1") p.setAttribute("tabindex", "-1"); });
+}
+const ardPinMove = new WeakMap(); // метка → { left, top, dx, dy }
+const ardPinId = (p) => p.dataset.id || p.id || "";
+function ardPinStatus(layer, text) {
+  if (ardOwned(layer)) return;
+  let s = layer.querySelector(":scope > .ard-comment-pins__status");
+  if (!s) { s = document.createElement("span"); s.className = "ard-comment-pins__status"; s.setAttribute("role", "status"); layer.append(s); }
+  s.textContent = text;
+}
+function ardPinMoveStart(pin) {
+  const owned = ardOwned(pin), cs = getComputedStyle(pin);
+  ardPinMove.set(pin, { left: pin.style.left, top: pin.style.top, x: parseFloat(cs.left) || 0, y: parseFloat(cs.top) || 0, dx: 0, dy: 0 });
+  if (!owned) pin.setAttribute("data-dragging", "");
+  const layer = pin.closest(".ard-comment-pins");
+  if (layer) ardPinStatus(layer, layer.dataset.moveHint || "Перенос метки: стрелки — на 1 пиксель, Shift — на 10, Enter — готово, Esc — отмена");
+}
+function ardPinMoveEnd(pin, cancel) {
+  const st = ardPinMove.get(pin); if (!st) return;
+  ardPinMove.delete(pin);
+  const owned = ardOwned(pin), id = ardPinId(pin);
+  if (!owned) pin.removeAttribute("data-dragging");
+  if (cancel) {
+    if (!owned) { pin.style.left = st.left; pin.style.top = st.top; }
+    if (st.dx || st.dy) ardFire(pin, "ard-comment-pin-move", { id, dx: -st.dx, dy: -st.dy });
+    ardFire(pin, "ard-comment-pin-moved", { id, dx: 0, dy: 0, cancelled: true });
+  } else ardFire(pin, "ard-comment-pin-moved", { id, dx: st.dx, dy: st.dy, cancelled: false });
+  const layer = pin.closest(".ard-comment-pins");
+  if (layer) ardPinStatus(layer, cancel ? (layer.dataset.moveCancel || "Перенос отменён") : (layer.dataset.moveDone || "Метка перенесена"));
+}
+function ardPinKey(e, pin) {
+  const layer = pin.closest(".ard-comment-pins"), k = e.key;
+  const moving = ardPinMove.get(pin);
+  if (moving) {
+    const step = e.shiftKey ? 10 : 1, d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[k];
+    if (d) {
+      e.preventDefault(); moving.dx += d[0]; moving.dy += d[1];
+      if (!ardOwned(pin)) { pin.style.left = `${moving.x + moving.dx}px`; pin.style.top = `${moving.y + moving.dy}px`; }
+      ardFire(pin, "ard-comment-pin-move", { id: ardPinId(pin), dx: d[0], dy: d[1] });
+      return true;
+    }
+    if (k === "Enter" || k === "Escape" || e.code === "KeyM") { e.preventDefault(); ardPinMoveEnd(pin, k === "Escape"); return true; }
+    if (k === "Tab") ardPinMoveEnd(pin, true);
+    return false;
+  }
+  if (e.code === "KeyM" && !e.ctrlKey && !e.metaKey && !e.altKey && pin.classList.contains("ard-comment-pin") && !pin.hasAttribute("data-draft")) { e.preventDefault(); ardPinMoveStart(pin); return true; }
+  if (!layer) return false;
+  const dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: "first", End: "last" }[k];
+  if (!dir) return false;
+  const pins = ardLayerPins(layer); if (!pins.length) return false;
+  e.preventDefault();
+  const i = pins.indexOf(pin), next = dir === "first" ? pins[0] : dir === "last" ? pins.at(-1) : pins[(i + dir + pins.length) % pins.length];
+  ardRoving(layer, next); next.focus({ preventScroll: false });
+  return true;
+}
+function ardLayerSetup(layer) {
+  if (ardOwned(layer)) return;
+  if (!layer.hasAttribute("role")) layer.setAttribute("role", "group");
+  if (!layer.hasAttribute("aria-label") && !layer.hasAttribute("aria-labelledby")) layer.setAttribute("aria-label", layer.dataset.label || "Комментарии");
+  ardLayerPins(layer).forEach((p) => { if (p.classList.contains("ard-comment-pin") && !p.hasAttribute("aria-keyshortcuts")) p.setAttribute("aria-keyshortcuts", "M"); });
+  ardRoving(layer);
+}
+
+/* ---------- запуск ---------- */
+let ardThreads;
+/**
+ * Тред комментариев, упоминания в поле ответа и слой меток: всё делегировано на root, узлы не переставляются.
+ * → { refresh(): заново раздать Tab-стоп меткам, destroy() }.
+ */
+export function startCommentThreads(root = document) {
+  if (ardThreads) return ardThreads;
+  const doc = root.ownerDocument || root;
+  const layers = new Set(), observers = [];
+  const setup = () => (root.querySelectorAll ? root : doc).querySelectorAll(".ard-comment-pins").forEach((layer) => {
+    ardLayerSetup(layer);
+    if (layers.has(layer) || ardOwned(layer)) return;
+    layers.add(layer);
+    // Метки приходят и уходят — Tab-стоп раздаётся заново; свои tabindex — атрибуты, на childList не отзываются
+    const mo = new MutationObserver(() => ardLayerSetup(layer)); mo.observe(layer, { childList: true }); observers.push(mo);
+  });
+  setup();
+  (root.querySelectorAll ? root : doc).querySelectorAll(".ard-comment-thread").forEach((t) => { if (!ardOwned(t)) ardSyncResolve(t); });
+
+  const onClick = (e) => {
+    const t = e.target;
+    const item = t.closest?.(".ard-mention-list__item, .ard-mention-list [role='option']");
+    if (item) {
+      const list = item.closest(".ard-mention-list"), ta = list && document.querySelector(`[aria-controls="${CSS.escape(list.id)}"]`) || list?.closest(".ard-crm-composer")?.querySelector(".ard-crm-composer__input");
+      if (ta) { e.preventDefault(); pickMention(ta, item); }
+      return;
+    }
+    const pin = t.closest?.(".ard-comment-pin[aria-controls]");
+    if (pin && !ardPinMove.has(pin)) { const thread = document.getElementById(pin.getAttribute("aria-controls")); if (thread?.classList.contains("ard-comment-thread")) { const open = ardShown(thread) && pin.hasAttribute("data-active"); open ? closeCommentThread(thread) : openCommentThread(thread, pin); } return; }
+    const thread = t.closest?.(".ard-comment-thread");
+    // Щелчок мимо открытого меню ⋯ закрывает его
+    doc.querySelectorAll(".ard-comment-thread__menu:not([hidden])").forEach((m) => { if (!m.contains(t) && !m.closest(".ard-comment-thread__more")?.contains(t)) ardCloseMenu(m, false); });
+    if (!thread) return;
+    const btn = t.closest("[data-act]"); if (!btn || !thread.contains(btn)) return;
+    const act = btn.dataset.act, id = ardThreadId(thread), menu = thread.querySelector(".ard-comment-thread__menu");
+    if (act === "resolve") setCommentResolved(thread, !(ardOwned(thread) ? btn.getAttribute("aria-pressed") === "true" : thread.hasAttribute("data-resolved")));
+    else if (act === "more") { if (menu) (menu.hidden ? ardOpenMenu(menu, btn) : ardCloseMenu(menu)); }
+    else if (act === "edit" || act === "delete") { ardCloseMenu(menu); ardFire(thread, `ard-comment-${act}`, { id }); }
+    else if (act === "close") closeCommentThread(thread);
+  };
+  // Пункт списка не забирает фокус у поля
+  const onDown = (e) => { if (e.target.closest?.(".ard-mention-list")) e.preventDefault(); };
+  const onInput = (e) => { const ta = e.target.closest?.(".ard-crm-composer__input"); if (ta && ardMentionList(ta)) ardMentionInput(ta); };
+  // Курсор ушёл стрелками или щелчком за пределы «@…» — список закрывается
+  const onSelect = (e) => { const ta = e.type === "selectionchange" ? doc.activeElement : e.target; if (ta?.matches?.(".ard-crm-composer__input") && ardMention.has(ta) && !ardMentionAt(ta)) closeMentions(ta); };
+  // Перехват на погружении: Esc у списка не доходит до треда и до продукта, Enter выбора не отправляет форму (startAutoGrow)
+  const onKey = (e) => {
+    if (e.isComposing) return;
+    const t = e.target;
+    const ta = t.closest?.(".ard-crm-composer__input");
+    if (ta && ardMentionKey(e, ta)) { e.stopPropagation(); return; }
+    const menu = t.closest?.(".ard-comment-thread__menu");
+    if (menu) {
+      const items = ardMenuItems(menu), i = items.indexOf(t.closest('[role="menuitem"]'));
+      const k = e.key, to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[k];
+      if (to !== undefined && items.length) { e.preventDefault(); e.stopPropagation(); items[(to + items.length) % items.length].focus(); return; }
+      if (k === "Escape") { e.preventDefault(); e.stopPropagation(); ardCloseMenu(menu); return; }
+      if (k === "Tab") { ardCloseMenu(menu, false); return; }
+    }
+    const pin = t.closest?.(".ard-comment-pin, .ard-comment-cluster");
+    if (pin && ardPinKey(e, pin)) { e.stopPropagation(); return; }
+    if (e.key === "Escape") {
+      const thread = t.closest?.(".ard-comment-thread");
+      if (thread && ardShown(thread)) { e.preventDefault(); e.stopPropagation(); closeCommentThread(thread); }
+    }
+  };
+  const onFocusIn = (e) => {
+    const pin = e.target.closest?.(ARD_PIN_SEL), layer = pin?.closest(".ard-comment-pins");
+    if (layer) ardRoving(layer, pin);
+  };
+  const onFocusOut = (e) => {
+    const t = e.target;
+    if (t.matches?.(".ard-crm-composer__input") && ardMention.has(t)) {
+      const list = ardMentionList(t);
+      if (!(e.relatedTarget && list?.contains(e.relatedTarget))) setTimeout(() => { if (doc.activeElement !== t) closeMentions(t); }, 0);
+    }
+    const pin = t.closest?.(".ard-comment-pin"); if (pin && ardPinMove.has(pin)) ardPinMoveEnd(pin, true);
+  };
+  root.addEventListener("click", onClick); root.addEventListener("mousedown", onDown); root.addEventListener("input", onInput);
+  doc.addEventListener("selectionchange", onSelect);
+  root.addEventListener("keydown", onKey, true); root.addEventListener("focusin", onFocusIn); root.addEventListener("focusout", onFocusOut);
+  // keyup курсора стрелками/Home/End — selectionchange у textarea приходит не во всех движках
+  const onKeyUp = (e) => { if (/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) onSelect(e); };
+  root.addEventListener("keyup", onKeyUp);
+  return ardThreads = {
+    refresh: setup,
+    destroy() {
+      root.removeEventListener("click", onClick); root.removeEventListener("mousedown", onDown); root.removeEventListener("input", onInput);
+      doc.removeEventListener("selectionchange", onSelect);
+      root.removeEventListener("keydown", onKey, true); root.removeEventListener("focusin", onFocusIn); root.removeEventListener("focusout", onFocusOut);
+      root.removeEventListener("keyup", onKeyUp); observers.forEach((m) => m.disconnect()); ardThreads = undefined;
+    },
+  };
+}
+
 /* ======================= Схема итога (тема Terminal) ======================= */
 // Открытое ядро: нужна и в офлайн-сборке продукта (встроенная Fima Code рисует схему через AtomicRD.renderScheme). Вид — классы
 // .ard-ai-scheme и sc-* (стили — в atomic-rd.css сайта, группа ИИ-чата).
@@ -2993,6 +3665,10 @@ export function renderScheme(src, { label } = {}) {
 //   markNodeLinks(root, port)       — пока тянут связь от порта: data-link="ok|no" на портах других нод; clearNodeLinks(root) — снять
 //   startNodePalette(root)          — поиск, ↑/↓, Enter → ard-node-pick, Esc → ard-node-palette-close; openNodePalette(el, at), closeNodePalette(el)
 //   startMinimaps(root)             — перетаскивание рамки, щелчок, стрелки → ard-minimap-move { x, y, width, height, phase }; setMinimapView(el, view)
+//   nodePortLabel(port), labelNodePorts(root) — имя точки порта «Вход: Референсы, картинка» из подписи и data-type
+//   startNodeKeyboard(root)         — связь Enter → Enter, Esc, Delete на связи, стрелки на ноде; startNodeLink, cancelNodeLink, connectNodePorts, removeNodeEdge, moveNode
+//   setNodeState(node, state, opts) — data-state, шапка (значок и слово) и живая область холста «Баннер: готово»
+//   startRunConfirms(root)          — подтверждение расхода .ard-run-confirm у кнопки с data-confirm; openRunConfirm, closeRunConfirm
 
 const ndOwned = (el) => !!el?.closest?.("[data-ard-owned]");
 const ndEmit = (el, type, detail, cancelable = false) => el.dispatchEvent(new CustomEvent(type, { bubbles: true, cancelable, detail }));
@@ -3028,6 +3704,7 @@ export function layoutNodeEdges(root = document) {
       if (!path.dataset.type && a.dataset.type) path.dataset.type = a.dataset.type;
       a.toggleAttribute("data-connected", true); b.toggleAttribute("data-connected", true);
     });
+    labelNodePorts(scope);
   });
 }
 const ndType = (t) => (t === "model3d" ? "3d" : t || "any");
@@ -3161,8 +3838,292 @@ export function startMinimaps(root = document) {
   });
 }
 
-/** Всё сразу: палитры, мини-карты и пути связей на странице. */
-export function startNodes(root = document) { startNodePalette(root); startMinimaps(root); layoutNodeEdges(root); }
+/* ---------- Имена портов, состояние ноды, клавиатура (разбор Fima FI-46, WCAG 2.2 AA, 24.12.2026) ---------- */
+// Точка порта — <button class="ard-node-port__dot">: имя «Вход: Референсы, картинка» собирается из направления, подписи и data-type.
+// Связь с клавиатуры: Enter (или Пробел) на порту — начать; фокус ходит только по портам с data-link="ok" (стрелки, Tab), Enter — соединить,
+// Esc — отменить. Связь .ard-node-edge получает фокус, Delete / Backspace — удалить. Нода в фокусе двигается стрелками (Shift — крупный шаг).
+// События: ard-node-link-start { from, type }, ard-node-link { from, to, type }, ard-node-link-cancel { from, reason }, ard-node-unlink { from, to },
+// ard-node-move { id, x, y, dx, dy }. Отменяемые (кроме cancel): без preventDefault система сама кладёт/убирает путь и ставит left/top.
+// Внутри [data-ard-owned] система только шлёт события: разметку, пути и позиции не трогает, живую область не пишет.
+const ND_TYPES = {
+  ru: { text: "текст", image: "картинка", video: "видео", audio: "аудио", layers: "слои", "3d": "3D-модель", file: "файл", any: "любой тип" },
+  en: { text: "text", image: "image", video: "video", audio: "audio", layers: "layers", "3d": "3D model", file: "file", any: "any type" },
+};
+const ND_T = {
+  ru: { in: "Вход", out: "Выход", run: "выполняется", error: "ошибка", done: "готово", idle: "ожидает", Run: "Выполняется", Error: "Ошибка", Done: "Готово",
+    start: (p, n) => `Связь от «${p}». ${n ? "Стрелки или Tab — выбрать порт, Enter — соединить, Esc — отмена" : "Совместимых портов нет"}`,
+    linked: (a, b) => `Соединено: ${a} → ${b}`, cancel: "Связь отменена", unlinked: (a, b) => `Связь удалена: ${a} → ${b}`,
+    edge: (a, b) => `Связь: ${a} → ${b}`, del: "Delete — удалить" },
+  en: { in: "Input", out: "Output", run: "running", error: "error", done: "done", idle: "idle", Run: "Running", Error: "Error", Done: "Done",
+    start: (p, n) => `Linking from “${p}”. ${n ? "Arrows or Tab pick a port, Enter connects, Esc cancels" : "No compatible ports"}`,
+    linked: (a, b) => `Connected: ${a} → ${b}`, cancel: "Linking cancelled", unlinked: (a, b) => `Link removed: ${a} → ${b}`,
+    edge: (a, b) => `Link: ${a} → ${b}`, del: "Delete removes it" },
+};
+const ndLang = (el) => ((el?.closest?.("[lang]")?.getAttribute("lang") || document.documentElement.lang || "ru").toLowerCase().startsWith("en") ? "en" : "ru");
+const ndText = (el) => ND_T[ndLang(el)];
+const ndPortRef = (port) => `${port.closest(".ard-node")?.dataset.nodeId || ""}:${port.dataset.port || ""}`;
+const ndNodeTitle = (node) => node?.querySelector(".ard-node__title")?.textContent.trim() || node?.getAttribute("aria-label") || "";
+const ndPortName = (port) => port.querySelector(".ard-node-port__label")?.textContent.trim() || port.dataset.label || port.dataset.port || "";
+const ndCanvasOf = (el) => el.closest(".ard-node-canvas") || el.closest(".ard-node-canvas__world") || el.closest(".ard-node") || document.body;
+const ndWorldOf = (el) => el.closest(".ard-node-canvas__world") || el.closest(".ard-node-canvas") || el.parentElement || document;
+const ndShown = (el) => !!el.getClientRects().length;
+
+/** Имя порта для диктора: «Вход: Референсы, картинка» / «Output: Image» — направление, подпись и тип (тип не повторяется, если совпал с подписью). */
+export function nodePortLabel(port) {
+  const lang = ndLang(port), t = ND_T[lang], type = ND_TYPES[lang][ndType(port.dataset.type)] || ND_TYPES[lang].any, name = ndPortName(port);
+  const dir = port.dataset.dir === "out" ? t.out : t.in;
+  return !name || name.toLowerCase() === type.toLowerCase() ? `${dir}: ${name || type}` : `${dir}: ${name}, ${type}`;
+}
+/** Подписать точки портов и связи в root: aria-label из nodePortLabel; старая разметка <span aria-hidden> становится кнопкой. */
+export function labelNodePorts(root = document) {
+  root.querySelectorAll?.(".ard-node-port").forEach((port) => {
+    const dot = port.querySelector(".ard-node-port__dot"); if (!dot || ndOwned(dot)) return;
+    // Образец без поведения (.ard-node--static, точка — <span aria-hidden>) не становится кнопкой
+    if (dot.tagName !== "BUTTON" && (dot.getAttribute("aria-hidden") === "true" && port.closest(".ard-node--static"))) return;
+    if (dot.tagName !== "BUTTON") { dot.removeAttribute("aria-hidden"); dot.setAttribute("role", "button"); if (!dot.hasAttribute("tabindex")) dot.tabIndex = 0; }
+    if (!dot.hasAttribute("aria-label") || dot.hasAttribute("data-ard-auto-label")) { const v = nodePortLabel(port); if (dot.getAttribute("aria-label") !== v) dot.setAttribute("aria-label", v); dot.setAttribute("data-ard-auto-label", ""); }
+  });
+  root.querySelectorAll?.(".ard-node-edge[data-from][data-to]:not([data-pending])").forEach((path) => {
+    if (ndOwned(path)) return;
+    const layer = path.closest(".ard-node-edges"); if (layer?.getAttribute("aria-hidden") === "true") { layer.removeAttribute("aria-hidden"); layer.setAttribute("role", "group"); }
+    const scope = ndWorldOf(path), a = ndPort(scope, path.dataset.from, "out"), b = ndPort(scope, path.dataset.to, "in"); if (!a || !b) return;
+    if (!path.hasAttribute("tabindex")) path.setAttribute("tabindex", "0");
+    if (!path.hasAttribute("role")) path.setAttribute("role", "button");
+    if (!path.hasAttribute("aria-label") || path.hasAttribute("data-ard-auto-label")) {
+      const t = ndText(path), side = (p) => `${ndNodeTitle(p.closest(".ard-node"))}, ${ndPortName(p)}`;
+      const v = `${t.edge(side(a), side(b))}. ${t.del}`; if (path.getAttribute("aria-label") !== v) path.setAttribute("aria-label", v); path.setAttribute("data-ard-auto-label", "");
+    }
+    path.setAttribute("aria-keyshortcuts", "Delete");
+  });
+}
+
+/* Живая область холста: .ard-node-canvas__status[role=status], одна на холст; продукт может положить свою */
+function ndAnnounce(el, text) {
+  const canvas = el.closest(".ard-node-canvas") || el.closest(".ard-node-canvas__world"); if (!canvas || !text) return;
+  let live = canvas.querySelector(":scope > .ard-node-canvas__status");
+  if (!live) { if (ndOwned(canvas)) return; live = document.createElement("p"); live.className = "ard-node-canvas__status"; live.setAttribute("role", "status"); live.setAttribute("aria-live", "polite"); canvas.append(live); }
+  if (ndOwned(live)) return;
+  live.textContent = ""; requestAnimationFrame(() => { live.textContent = text; });
+}
+
+const ND_ICON = {
+  run: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
+  error: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+  done: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+};
+/** Состояние ноды: state — "run" | "error" | "done" | null (обычная). { progress } 0…1 — полоса и проценты, { label } — своё слово в шапке,
+ *  { message } — договорить в живой области. Шапка — значок и слово; живая область холста скажет «Баннер: готово», «Баннер: ошибка».
+ *  Помощник вызывает продукт, поэтому он работает и под [data-ard-owned]; живую область там пишет только уже положенную продуктом. */
+export function setNodeState(node, state, { progress, label, message, announce = true } = {}) {
+  if (!node) return;
+  const prev = node.dataset.state || null, t = ndText(node); state = state === "idle" || !state ? null : state;
+  state ? (node.dataset.state = state) : node.removeAttribute("data-state");
+  state === "run" ? node.setAttribute("aria-busy", "true") : node.removeAttribute("aria-busy");
+  if (state === "run" && progress != null) node.style.setProperty("--ard-node-progress", String(ndClamp(+progress, 0, 1)));
+  else if (state !== "run") node.style.removeProperty("--ard-node-progress");
+  const head = node.querySelector(".ard-node__head");
+  let box = node.querySelector(".ard-node__state");
+  if (state && head) {
+    if (!box) { box = document.createElement("span"); box.className = "ard-node__state"; head.insertBefore(box, head.querySelector(".ard-node__menu")); }
+    const word = label || (state === "run" ? (progress != null ? `${Math.round(ndClamp(+progress, 0, 1) * 100)} %` : t.Run) : state === "error" ? t.Error : state === "done" ? t.Done : state);
+    box.innerHTML = `${ND_ICON[state] ? `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ND_ICON[state]}</svg>` : ""}`;
+    box.append(word);
+  } else if (box && !state) box.textContent = "";
+  if (announce && state !== prev) ndAnnounce(node, `${ndNodeTitle(node)}: ${t[state || "idle"] || state}${message ? `. ${message}` : ""}`);
+}
+
+/* ---------- Связь с клавиатуры ---------- */
+const ndLinks = new WeakMap(); // холст → { source, targets }
+const ndTargets = (canvas, port) => {
+  const node = port.closest(".ard-node"), want = port.dataset.dir === "in" ? "out" : "in";
+  return [...canvas.querySelectorAll(`.ard-node-port[data-dir="${want}"]`)].filter((p) => p.closest(".ard-node") !== node && ndShown(p)
+    && (want === "in" ? nodePortsCompatible(port.dataset.type, p.dataset.type) : nodePortsCompatible(p.dataset.type, port.dataset.type)));
+};
+const ndDot = (port) => port.querySelector(".ard-node-port__dot") || port;
+/** Начать связь от порта (как Enter на его точке): совместимые порты получают data-link="ok", фокус — на первый из них. */
+export function startNodeLink(port) {
+  const canvas = ndCanvasOf(port); cancelNodeLink(canvas, "restart", { focus: false, quiet: true });
+  const targets = ndTargets(canvas, port), t = ndText(port), owned = ndOwned(port);
+  if (!ndEmit(port, "ard-node-link-start", { from: ndPortRef(port), dir: port.dataset.dir || "out", type: ndType(port.dataset.type) }, true)) return false;
+  if (!targets.length) { ndAnnounce(port, t.start(nodePortLabel(port), 0)); return false; }
+  if (!owned) { markNodeLinks(canvas, port); canvas.setAttribute("data-linking", ""); port.setAttribute("data-link-source", ""); }
+  ndLinks.set(canvas, { source: port, targets });
+  ndAnnounce(port, t.start(nodePortLabel(port), targets.length));
+  ndDot(targets[0]).focus();
+  return true;
+}
+/** Отменить связь, начатую с клавиатуры: снять разметку, вернуть фокус на исходный порт, событие ard-node-link-cancel { from, reason }. */
+export function cancelNodeLink(root = document, reason = "escape", { focus = true, quiet = false } = {}) {
+  const canvas = root.matches?.(".ard-node-canvas, .ard-node-canvas__world") ? ndCanvasOf(root) : root.querySelector?.(".ard-node-canvas[data-linking]") || root;
+  const st = ndLinks.get(canvas); if (!st) return false;
+  ndLinks.delete(canvas); canvas.removeAttribute("data-linking"); st.source.removeAttribute("data-link-source"); clearNodeLinks(canvas);
+  if (reason !== "linked" && reason !== "restart") ndEmit(st.source, "ard-node-link-cancel", { from: ndPortRef(st.source), reason });
+  if (!quiet && reason !== "linked") ndAnnounce(st.source, ndText(st.source).cancel);
+  if (focus) ndDot(st.source).focus();
+  return true;
+}
+/** Соединить выход и вход (порядок любой): событие ard-node-link { from, to, type } (отменяемое). Без preventDefault и вне [data-ard-owned]
+ *  система кладёт <path class="ard-node-edge" data-from data-to> в слой связей и считает путь. false — порты несовместимы или событие отменено. */
+export function connectNodePorts(a, b) {
+  if (!a || !b) return false;
+  const [from, to] = a.dataset.dir === "out" ? [a, b] : [b, a];
+  if (from.dataset.dir !== "out" || to.dataset.dir !== "in" || from.closest(".ard-node") === to.closest(".ard-node") || !nodePortsCompatible(from.dataset.type, to.dataset.type)) return false;
+  const detail = { from: ndPortRef(from), to: ndPortRef(to), type: ndType(from.dataset.type) };
+  if (!ndEmit(to, "ard-node-link", detail, true)) return false;
+  const world = ndWorldOf(from), layer = world.querySelector?.(".ard-node-edges");
+  if (layer && !ndOwned(layer) && !layer.querySelector(`.ard-node-edge[data-from="${CSS.escape(detail.from)}"][data-to="${CSS.escape(detail.to)}"]`)) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("class", "ard-node-edge"); path.dataset.from = detail.from; path.dataset.to = detail.to;
+    layer.insertBefore(path, layer.querySelector("[data-pending]")); layoutNodeEdges(layer); labelNodePorts(world);
+  }
+  return true;
+}
+/** Удалить связь (как Delete на ней): событие ard-node-unlink { from, to } (отменяемое); без preventDefault путь уходит из слоя. */
+export function removeNodeEdge(path) {
+  if (!path) return false;
+  const detail = { from: path.dataset.from, to: path.dataset.to };
+  if (!ndEmit(path, "ard-node-unlink", detail, true) || ndOwned(path)) return false;
+  const layer = path.closest(".ard-node-edges"), scope = ndWorldOf(layer || path);
+  path.remove();
+  [[detail.from, "out"], [detail.to, "in"]].forEach(([ref, dir]) => {
+    const p = ndPort(scope, ref, dir); if (!p) return;
+    const still = layer?.querySelector(`.ard-node-edge[data-${dir === "out" ? "from" : "to"}="${CSS.escape(ref)}"]`); if (!still) p.removeAttribute("data-connected");
+  });
+  return true;
+}
+/** Сдвинуть ноду на dx, dy: событие ard-node-move { id, x, y, dx, dy } (отменяемое); без preventDefault — left/top и пересчёт связей. */
+export function moveNode(node, dx, dy) {
+  const x = Math.max(0, node.offsetLeft + dx), y = Math.max(0, node.offsetTop + dy);
+  if (!ndEmit(node, "ard-node-move", { id: node.dataset.nodeId || "", x, y, dx, dy }, true) || ndOwned(node)) return false;
+  node.style.left = `${x}px`; node.style.top = `${y}px`; layoutNodeEdges(ndWorldOf(node));
+  return true;
+}
+let ndKbdOn = false;
+/** Клавиатура холста: подписи портов и связей, связь Enter → Enter, Esc, Delete на связи, стрелки на ноде. Шаг — data-step (10) и data-step-big (50) холста. */
+export function startNodeKeyboard(root = document) {
+  labelNodePorts(root);
+  if (ndKbdOn) return; ndKbdOn = true;
+  document.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.isComposing || !(e.target instanceof Element)) return;
+    const el = e.target, port = el.closest(".ard-node-port"), canvas = ndCanvasOf(port || el);
+    const st = canvas && ndLinks.get(canvas);
+    // Идёт связь: фокус — только по совместимым портам
+    if (st) {
+      const i = port ? st.targets.indexOf(port) : -1;
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cancelNodeLink(canvas, "escape"); return; }
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key] ?? (e.key === "Tab" ? (e.shiftKey ? -1 : 1) : 0);
+      if (step) { e.preventDefault(); const n = st.targets.length; ndDot(st.targets[((i < 0 ? (step > 0 ? -1 : 0) : i) + step + n) % n]).focus(); return; }
+      if ((e.key === "Enter" || e.key === " ") && port) {
+        e.preventDefault();
+        if (i >= 0) { const src = st.source, ok = connectNodePorts(src, port); cancelNodeLink(canvas, ok ? "linked" : "refused", { focus: !ok }); if (ok) ndAnnounce(port, ndText(port).linked(`${ndNodeTitle(src.closest(".ard-node"))}, ${ndPortName(src)}`, `${ndNodeTitle(port.closest(".ard-node"))}, ${ndPortName(port)}`)); }
+        else if (port === st.source) cancelNodeLink(canvas, "escape");
+        return;
+      }
+      return;
+    }
+    // Начать связь: Enter или Пробел на точке порта
+    if ((e.key === "Enter" || e.key === " ") && port && el.closest(".ard-node-port__dot") && !port.closest(".ard-node--static")) { e.preventDefault(); startNodeLink(port); return; }
+    // Удалить связь
+    if ((e.key === "Delete" || e.key === "Backspace") && el.matches(".ard-node-edge[data-from][data-to]")) {
+      e.preventDefault(); const t = ndText(el), layer = el.closest(".ard-node-edges"), all = [...(layer?.querySelectorAll(".ard-node-edge[tabindex]") || [])], i = all.indexOf(el);
+      const scope = ndWorldOf(layer || el), to = ndPort(scope, el.dataset.to, "in"), from = ndPort(scope, el.dataset.from, "out");
+      const said = t.unlinked(`${ndNodeTitle(from?.closest(".ard-node"))}, ${from ? ndPortName(from) : ""}`, `${ndNodeTitle(to?.closest(".ard-node"))}, ${to ? ndPortName(to) : ""}`);
+      if (removeNodeEdge(el)) { ndAnnounce(layer || scope, said); const next = all.filter((x) => x !== el)[Math.min(i, all.length - 2)]; (next?.isConnected ? next : to && ndDot(to))?.focus?.(); }
+      return;
+    }
+    // Сдвиг ноды в фокусе стрелками
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (d && el.matches(".ard-node:not(.ard-node--static)") && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      const c = el.closest(".ard-node-canvas"), k = e.shiftKey ? +(c?.dataset.stepBig || 50) : +(c?.dataset.step || 10);
+      e.preventDefault(); moveNode(el, d[0] * k, d[1] * k);
+    }
+  });
+  // Щелчок мимо или уход фокуса с холста — отменить связь
+  document.addEventListener("pointerdown", (e) => {
+    document.querySelectorAll(".ard-node-canvas[data-linking]").forEach((c) => { if (!(e.target instanceof Element) || !e.target.closest(".ard-node-port[data-link=\"ok\"]")) cancelNodeLink(c, "pointer", { focus: false }); });
+  }, true);
+  document.addEventListener("focusout", (e) => {
+    const c = e.target instanceof Element && ndCanvasOf(e.target); if (!c || !ndLinks.get(c)) return;
+    if (e.relatedTarget instanceof Element && c.contains(e.relatedTarget)) return;
+    setTimeout(() => { if (ndLinks.get(c) && !c.contains(document.activeElement)) cancelNodeLink(c, "blur", { focus: false }); }, 0);
+  });
+}
+
+/* ---------- Подтверждение расхода .ard-run-confirm ---------- */
+// <button … data-confirm aria-haspopup="dialog" aria-controls="id"> (.ard-node-run__go, «Повторить», .ard-run-op) и рядом
+// <div class="ard-run-confirm" id role="dialog" aria-labelledby hidden>: заголовок, [data-run-model], [data-run-cost], [data-run-cancel], [data-run-confirm].
+// Щелчок по кнопке с data-confirm открывает поповер с моделью и ценой, фокус — на «Отмена»; Esc и «Отмена» закрывают (ard-run-cancel { reason }),
+// «Запустить» шлёт ard-run-confirm { model, cost } на кнопку. Первый ли это платный запуск — решает продукт: снимает data-confirm, когда не нужно.
+// Это только интерфейс: списание, ключи и платежи — у продукта. Под [data-ard-owned] — только события (ard-run-ask, ard-run-confirm, ard-run-cancel).
+const ndRunTrig = new WeakMap();
+const ndRunInfo = (btn) => {
+  const run = btn.closest(".ard-node-run"), op = btn.closest(".ard-run-op") || (btn.matches(".ard-run-op") ? btn : null);
+  // Поле «Модель» ноды — кнопка меню в строке запуска: название и версия — её части с текстом
+  const pick = run?.querySelector('button[aria-haspopup="menu"]');
+  const model = btn.dataset.model || op?.querySelector(".ard-run-op__model")?.textContent.trim()
+    || [...(pick?.children || [])].map((x) => x.textContent.trim()).filter(Boolean).join(" ") || "";
+  const cost = btn.dataset.cost || op?.querySelector(".ard-run-op__cost")?.textContent.trim() || run?.querySelector(".ard-node-run__cost")?.textContent.trim() || "";
+  return { model, cost };
+};
+/** Открыть подтверждение у кнопки trigger: { model, cost } — подставить в поповер (иначе берутся из ноды или кнопки ИИ-операции). */
+export function openRunConfirm(pop, trigger, info = {}) {
+  if (!pop) return;
+  const d = { ...(trigger ? ndRunInfo(trigger) : {}), ...info };
+  if (ndOwned(pop)) { ndEmit(trigger || pop, "ard-run-ask", d); return; }
+  pop.querySelectorAll("[data-run-model]").forEach((x) => { x.textContent = d.model || ""; });
+  pop.querySelectorAll("[data-run-cost]").forEach((x) => { x.textContent = d.cost || ""; });
+  pop.dataset.model = d.model || ""; pop.dataset.cost = d.cost || "";
+  if (trigger) { ndRunTrig.set(pop, trigger); trigger.setAttribute("aria-expanded", "true"); }
+  if (!pop.hasAttribute("role")) pop.setAttribute("role", "dialog");
+  pop.hidden = false;
+  (pop.querySelector("[data-run-cancel]") || pop).focus();
+}
+/** Закрыть: reason — "cancel" | "escape" | "outside" | "confirm"; кроме "confirm" шлёт ard-run-cancel { reason }. Фокус возвращается на кнопку. */
+export function closeRunConfirm(pop, reason = "cancel", { focus = true } = {}) {
+  if (!pop || pop.hidden) return;
+  const trigger = ndRunTrig.get(pop);
+  if (reason !== "confirm") ndEmit(trigger || pop, "ard-run-cancel", { reason, model: pop.dataset.model || "", cost: pop.dataset.cost || "" });
+  if (ndOwned(pop)) return;
+  pop.hidden = true; trigger?.setAttribute("aria-expanded", "false");
+  if (focus) trigger?.focus();
+}
+let ndRunOn = false;
+export function startRunConfirms(root = document) {
+  (root.matches?.(".ard-run-confirm") ? [root] : [...(root.querySelectorAll?.(".ard-run-confirm") || [])]).forEach((p) => { if (!ndOwned(p)) { if (!p.hasAttribute("role")) p.setAttribute("role", "dialog"); if (!p.hasAttribute("tabindex")) p.tabIndex = -1; } });
+  if (ndRunOn) return; ndRunOn = true;
+  const popOf = (btn) => { const id = btn.getAttribute("aria-controls"); const p = id && document.getElementById(id); return p?.matches(".ard-run-confirm") ? p : null; };
+  // Захват: панель инструментов останавливает всплытие щелчка
+  document.addEventListener("click", (e) => {
+    if (!(e.target instanceof Element)) return;
+    const pop = e.target.closest(".ard-run-confirm");
+    if (pop) {
+      const trigger = ndRunTrig.get(pop);
+      if (e.target.closest("[data-run-confirm]")) { e.preventDefault(); ndEmit(trigger || pop, "ard-run-confirm", { model: pop.dataset.model || "", cost: pop.dataset.cost || "" }); closeRunConfirm(pop, "confirm"); }
+      else if (e.target.closest("[data-run-cancel]")) { e.preventDefault(); closeRunConfirm(pop, "cancel"); }
+      return;
+    }
+    const btn = e.target.closest("[data-confirm][aria-controls]"), p = btn && popOf(btn); if (!p || btn.disabled) return;
+    e.preventDefault(); e.stopPropagation();
+    p.hidden ? openRunConfirm(p, btn) : closeRunConfirm(p, "cancel");
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    const pop = e.target instanceof Element ? e.target.closest(".ard-run-confirm") : null; if (!pop || pop.hidden) return;
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeRunConfirm(pop, "escape"); return; }
+    if (e.key === "Tab") {
+      const f = [...pop.querySelectorAll("button:not(:disabled), [href], input:not(:disabled), [tabindex='0']")].filter(ndShown); if (!f.length) return;
+      const i = f.indexOf(e.target); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+    }
+  });
+  document.addEventListener("pointerdown", (e) => {
+    document.querySelectorAll(".ard-run-confirm:not([hidden])").forEach((p) => {
+      const t = e.target instanceof Element ? e.target : null, trig = ndRunTrig.get(p);
+      if (t && (p.contains(t) || trig?.contains(t))) return; closeRunConfirm(p, "outside", { focus: false });
+    });
+  });
+}
+
+/** Всё сразу: палитры, мини-карты, пути связей, подписи портов, клавиатура холста и подтверждение расхода. */
+export function startNodes(root = document) { startNodePalette(root); startMinimaps(root); layoutNodeEdges(root); startNodeKeyboard(root); startRunConfirms(root); }
 
 /* ======================= Монтаж: таймлайн, плеер, субтитры ======================= */
 // Заявка Fima, режим монтажа нодового проекта (спека Fima NODES.md §3 и §6, 23.12.2026). Стили — ard-montage.css.
@@ -3188,7 +4149,11 @@ export function startNodes(root = document) { startNodePalette(root); startMinim
 // у клипа --ard-clip-start, --ard-clip-dur, --ard-clip-in (сдвиг в исходнике), --ard-clip-src (длина исходника, необязательно).
 // События (всплывают, отменяемые): ard-timeline-seek { time, frame, final }, ard-clip-select { id, additive },
 // ard-clip-move { id, start, track, final }, ard-clip-trim { id, edge, start, duration, in, final },
-// ard-player-command { command, value }, ard-player-time { time }, ard-subtitle-change { id, text | start, end }, ard-subtitle-seek { id, time }.
+// ard-player-command { command, value }, ard-player-time { time }, ard-subtitle-change { id, text | start, end }, ard-subtitle-seek { id, time },
+// ard-subtitle-invalid { id, edge, value, reason }.
+// Клавиатура клипа (дорожка — listbox, один Tab-стоп): ←/→ — соседний клип, ↑/↓ — клип соседней дорожки, Home/End, Enter/пробел — выбрать;
+// Alt+←/→ — перенос на кадр, Alt+↑/↓ — на соседнюю дорожку той же природы; [ / Shift+[ — начало на кадр раньше/позже,
+// ] / Shift+] и Alt+Shift+←/→ — конец. Головка: ←/→ — кадр, Shift — секунда, PageUp/PageDown — 10 секунд, Home/End.
 
 /** Значения по умолчанию: 25 кадров в секунду, 40 px на секунду, деления шкалы не теснее 72 px. */
 export const MONTAGE = { fps: 25, pps: 40, minTickGap: 72 };
@@ -3219,6 +4184,42 @@ export function parseTimecode(str, fps = MONTAGE.fps) {
   const [hh, mm, ss, ff] = [...Array(4 - parts.length).fill(0), ...parts.map(Number)];
   if (mm > 59 || ss > 59 || ff >= fps) return null;
   return ((hh * 60 + mm) * 60 + ss) + ff / fps;
+}
+
+// Склонение: 1 секунда, 2 секунды, 5 секунд
+const ardMtPlural = (n, [one, few, many]) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+const ardMtLang = (el) => ((el?.closest?.("[lang]")?.lang || document.documentElement.lang || "ru").slice(0, 2) === "en" ? "en" : "ru");
+const ARD_MT_WORDS = {
+  ru: { h: ["час", "часа", "часов"], m: ["минута", "минуты", "минут"], s: ["секунда", "секунды", "секунд"], f: ["кадр", "кадра", "кадров"], frame: "кадр",
+    start: "начало", length: "длина", clip: "Клип", paused: "Пауза", tcBad: (fps) => `Формат ЧЧ:ММ:СС:КК, кадров меньше ${fps}`, order: "Начало должно быть раньше конца" },
+  en: { h: ["hour", "hours", "hours"], m: ["minute", "minutes", "minutes"], s: ["second", "seconds", "seconds"], f: ["frame", "frames", "frames"], frame: "frame",
+    start: "start", length: "length", clip: "Clip", paused: "Paused", tcBad: (fps) => `Format HH:MM:SS:FF, fewer than ${fps} frames`, order: "Start must be before end" },
+};
+const ardMtUnit = (n, forms, lang) => `${n} ${lang === "en" ? (n === 1 ? forms[0] : forms[1]) : ardMtPlural(n, forms)}`;
+
+/**
+ * Время словами для скринридера: 2 с при 25 к/с → «2 секунды, кадр 0» (en — «2 seconds, frame 0»), 65,12 → «1 минута 5 секунд, кадр 3».
+ * frames: "always" (по умолчанию, для головки) или "auto" — без кадра, если он нулевой, иначе «7 секунд 10 кадров» (для длины клипа).
+ */
+export function timecodeWords(sec, fps = MONTAGE.fps, lang = "ru", { frames = "always" } = {}) {
+  fps = Math.max(1, Math.round(fps) || MONTAGE.fps); const L = ARD_MT_WORDS[lang === "en" ? "en" : "ru"], lg = lang === "en" ? "en" : "ru";
+  let f = Math.max(0, Math.round((+sec || 0) * fps));
+  const ff = f % fps; f = (f - ff) / fps;
+  const ss = f % 60; f = (f - ss) / 60;
+  const mm = f % 60, hh = (f - mm) / 60;
+  const parts = [];
+  if (hh) parts.push(ardMtUnit(hh, L.h, lg));
+  if (mm) parts.push(ardMtUnit(mm, L.m, lg));
+  if (ss || !parts.length) parts.push(ardMtUnit(ss, L.s, lg));
+  const time = parts.join(" ");
+  if (frames === "auto") return ff ? (ss || hh || mm ? `${time} ${ardMtUnit(ff, L.f, lg)}` : ardMtUnit(ff, L.f, lg)) : time;
+  return `${time}, ${L.frame} ${ff}`;
+}
+
+/** Доступное имя клипа: «Город, начало 7 секунд, длина 9 секунд». Продукт под [data-ard-owned] ставит его в aria-label сам. */
+export function clipLabel({ name = "", start = 0, duration = 0, fps = MONTAGE.fps, lang = "ru" } = {}) {
+  const L = ARD_MT_WORDS[lang === "en" ? "en" : "ru"], w = (t) => timecodeWords(t, fps, lang, { frames: "auto" });
+  return `${String(name).trim() || L.clip}, ${L.start} ${w(start)}, ${L.length} ${w(duration)}`;
 }
 
 /**
@@ -3280,7 +4281,31 @@ export function setTimelineTime(tl, time) {
   const sc = timelineScale(tl), t = sc.clamp(time);
   tl.style.setProperty("--ard-tl-time", String(ardMtRound(t)));
   const ph = tl.querySelector(".ard-timeline__playhead");
-  if (ph) { ph.setAttribute("aria-valuenow", String(ardMtRound(t))); ph.setAttribute("aria-valuetext", formatTimecode(t, sc.fps)); }
+  if (ph) { ph.setAttribute("aria-valuenow", String(ardMtRound(t))); ph.setAttribute("aria-valuetext", timecodeWords(t, sc.fps, ardMtLang(tl))); }
+}
+
+// Клипы дорожки по времени (порядок для стрелок), не по DOM
+const ardMtLaneClips = (lane) => [...(lane?.querySelectorAll(":scope > .ard-clip") || [])].sort((a, b) => ardMtNum(a, "--ard-clip-start") - ardMtNum(b, "--ard-clip-start"));
+const ardMtLanes = (tl) => [...tl.querySelectorAll(".ard-timeline__track > .ard-timeline__lane")];
+/** Имена клипов (начало и длина словами) и один Tab-стоп на дорожку: выбранный клип, иначе первый. */
+function ardMtNameClips(tl) {
+  if (ardMtOwned(tl)) return;
+  const fps = timelineScale(tl).fps, lang = ardMtLang(tl);
+  ardMtLanes(tl).forEach((lane) => {
+    if (lane.getAttribute("role") === "listbox") {
+      if (!lane.hasAttribute("aria-orientation")) lane.setAttribute("aria-orientation", "horizontal");
+      if (!lane.hasAttribute("aria-multiselectable")) lane.setAttribute("aria-multiselectable", "true");
+    }
+    const clips = ardMtLaneClips(lane); if (!clips.length) return;
+    const zero = clips.filter((c) => c.getAttribute("tabindex") === "0");
+    const cur = clips.find((c) => c === document.activeElement) || (zero.length === 1 ? zero[0] : null) || clips.find((c) => c.getAttribute("aria-selected") === "true") || clips[0];
+    clips.forEach((c) => {
+      c.setAttribute("tabindex", c === cur ? "0" : "-1");
+      const s = ardMtClipState(c), name = c.dataset.name || c.querySelector(".ard-clip__label")?.textContent || "";
+      const label = clipLabel({ name, start: s.start, duration: s.dur, fps, lang });
+      if (c.getAttribute("aria-label") !== label) c.setAttribute("aria-label", label);
+    });
+  });
 }
 
 /** Перерисовать шкалу и волны таймлайна (после смены масштаба или новых клипов). Вызывается и сама — на прокрутке и смене style. */
@@ -3291,8 +4316,9 @@ export function refreshTimeline(tl) {
   if (ph) {
     ph.setAttribute("aria-valuemin", "0");
     if (Number.isFinite(sc.duration)) ph.setAttribute("aria-valuemax", String(sc.duration));
-    const t = ardMtNum(tl, "--ard-tl-time", 0); ph.setAttribute("aria-valuenow", String(ardMtRound(t))); ph.setAttribute("aria-valuetext", formatTimecode(t, sc.fps));
+    const t = ardMtNum(tl, "--ard-tl-time", 0); ph.setAttribute("aria-valuenow", String(ardMtRound(t))); ph.setAttribute("aria-valuetext", timecodeWords(t, sc.fps, ardMtLang(tl)));
   }
+  ardMtNameClips(tl);
   if (ruler) {
     // Видимый отрезок с запасом в экран по обе стороны: длинный проект не рисует тысячи делений
     const vis = Math.max(0, tl.scrollLeft - sc.head), w = tl.clientWidth || 1200;
@@ -3321,6 +4347,8 @@ function ardMtInitTimeline(tl) {
   refreshTimeline(tl);
   let raf = 0; tl.addEventListener("scroll", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => refreshTimeline(tl)); }, { passive: true });
   new MutationObserver(() => refreshTimeline(tl)).observe(tl, { attributes: true, attributeFilter: ["style", "data-fps"] });
+  // Новый клип, другое название — имена и Tab-стопы заново (свои aria-label и tabindex сюда не попадают: только узлы и текст)
+  new MutationObserver(() => ardMtNameClips(tl)).observe(tl, { childList: true, characterData: true, subtree: true });
 }
 
 const ardMtClipState = (clip) => ({ start: ardMtNum(clip, "--ard-clip-start"), dur: ardMtNum(clip, "--ard-clip-dur"), in: ardMtNum(clip, "--ard-clip-in"), src: ardMtNum(clip, "--ard-clip-src", Infinity) });
@@ -3342,6 +4370,22 @@ function ardMtApplyClip(clip, { start, duration, in: inPt }) {
   if (start !== undefined) clip.style.setProperty("--ard-clip-start", String(start));
   if (duration !== undefined) clip.style.setProperty("--ard-clip-dur", String(duration));
   if (inPt !== undefined) clip.style.setProperty("--ard-clip-in", String(inPt));
+  const tl = clip.closest(".ard-timeline"); if (tl) ardMtNameClips(tl);
+}
+// Перенос на другую дорожку без продукта: узел переезжает в её полосу, фокус остаётся на клипе
+function ardMtApplyTrack(tl, clip, trackId) {
+  if (ardMtOwned(clip)) return;
+  const track = [...tl.querySelectorAll(":scope > .ard-timeline__track")].find((t) => ardMtTrackId(t) === trackId);
+  const lane = track?.querySelector(".ard-timeline__lane"); if (!lane || lane === clip.parentElement) return;
+  const had = clip.matches(":focus"); lane.append(clip); if (had) clip.focus({ preventScroll: true });
+  ardMtNameClips(tl);
+}
+// Соседняя дорожка той же природы (видео к видео) выше (-1) или ниже (+1)
+function ardMtNextTrack(tl, clip, dir) {
+  const own = clip.closest(".ard-timeline__track"), kind = own?.dataset.kind;
+  const all = [...tl.querySelectorAll(":scope > .ard-timeline__track")], i = all.indexOf(own);
+  for (let k = i + dir; k >= 0 && k < all.length; k += dir) if (all[k].dataset.kind === kind && !all[k].hasAttribute("data-locked")) return all[k];
+  return null;
 }
 // Перенос и обрезка: dt — сдвиг в секундах (уже по кадрам). → detail события
 function ardMtClipEdit(tl, clip, mode, s, dt, track, final) {
@@ -3390,7 +4434,7 @@ function ardMtTimelineDown(e) {
       const track = ardMtTrackId(over && over.closest(".ard-timeline") === tl && over.dataset.kind === kind ? over : clip.closest(".ard-timeline__track"));
       const [name, detail, apply] = ardMtClipEdit(tl, clip, mode, s, dt, track, final);
       const key = JSON.stringify(detail); if (key === last && !final) return; last = key;
-      if (ardMtFire(clip, name, detail)) ardMtApplyClip(clip, apply);
+      if (ardMtFire(clip, name, detail)) { ardMtApplyClip(clip, apply); if (final && mode === "move") ardMtApplyTrack(tl, clip, track); }
     };
     clip.classList.add(trim ? "is-trimming" : "is-dragging");
     move = (ev) => go(ev, false);
@@ -3405,22 +4449,57 @@ function ardMtTimelineDown(e) {
   addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
 }
 
+// Фокус на другой клип: один Tab-стоп на дорожку переезжает вместе с ним (под [data-ard-owned] tabindex ведёт продукт)
+function ardMtFocusClip(tl, clip) {
+  if (!clip) return;
+  if (!ardMtOwned(tl)) ardMtLaneClips(clip.parentElement).forEach((c) => c.setAttribute("tabindex", c === clip ? "0" : "-1"));
+  clip.focus(); clip.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+}
+function ardMtClipKey(e, tl, clip) {
+  const sc = timelineScale(tl), f = sc.frame, locked = !!clip.closest("[data-locked]");
+  const edit = (mode, dt, track) => {
+    e.preventDefault(); if (locked) return;
+    const t = track ?? ardMtTrackId(clip.closest(".ard-timeline__track"));
+    const [name, detail, apply] = ardMtClipEdit(tl, clip, mode, ardMtClipState(clip), dt, t, true);
+    if (ardMtFire(clip, name, detail)) { ardMtApplyClip(clip, apply); if (mode === "move") ardMtApplyTrack(tl, clip, t); }
+  };
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ardMtSelect(tl, clip, e.shiftKey || e.metaKey || e.ctrlKey); return; }
+  // Обрезка: [ — начало на кадр раньше, Shift+[ — позже; ] — конец на кадр позже, Shift+] — раньше. По e.code: работает и в русской раскладке
+  if (e.code === "BracketLeft" && !e.altKey && !e.metaKey && !e.ctrlKey) return edit("start", e.shiftKey ? f : -f);
+  if (e.code === "BracketRight" && !e.altKey && !e.metaKey && !e.ctrlKey) return edit("end", e.shiftKey ? -f : f);
+  const dir = { ArrowLeft: -1, ArrowRight: 1 }[e.key], vert = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+  // Alt+Shift+←/→ — конец клипа на кадр; Alt+←/→ — весь клип на кадр; Alt+↑/↓ — на соседнюю дорожку той же природы
+  if (dir && e.altKey && e.shiftKey) return edit("end", dir * f);
+  if (dir && e.altKey) return edit("move", dir * f);
+  if (vert && e.altKey) { const tr = ardMtNextTrack(tl, clip, vert); if (tr) edit("move", 0, ardMtTrackId(tr)); else e.preventDefault(); return; }
+  if (e.altKey || e.metaKey || e.ctrlKey) return;
+  // Список клипов: ←/→ — соседний клип дорожки, Home/End — первый и последний, ↑/↓ — ближайший по времени клип соседней дорожки
+  const lane = clip.parentElement, clips = ardMtLaneClips(lane), i = clips.indexOf(clip);
+  if (dir) { e.preventDefault(); ardMtFocusClip(tl, clips[i + dir]); return; }
+  if (e.key === "Home" || e.key === "End") { e.preventDefault(); ardMtFocusClip(tl, e.key === "Home" ? clips[0] : clips.at(-1)); return; }
+  if (vert) {
+    e.preventDefault();
+    const lanes = ardMtLanes(tl).filter((l) => l.querySelector(":scope > .ard-clip")), li = lanes.indexOf(lane), next = lanes[li + vert];
+    if (!next) return;
+    const at = ardMtNum(clip, "--ard-clip-start") + ardMtNum(clip, "--ard-clip-dur") / 2;
+    const near = ardMtLaneClips(next).map((c) => { const s = ardMtClipState(c); return [c, at < s.start ? s.start - at : at > s.start + s.dur ? at - s.start - s.dur : 0]; }).sort((a, b) => a[1] - b[1])[0]?.[0];
+    ardMtFocusClip(tl, near);
+  }
+}
+
 function ardMtTimelineKey(e) {
   if (!(e.target instanceof Element) || ardMtField(e.target)) return;
   const tl = e.target.closest(".ard-timeline"); if (!tl) return;
-  const sc = timelineScale(tl), t = ardMtNum(tl, "--ard-tl-time", 0);
   const clip = e.target.closest(".ard-clip");
-  if (clip && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); ardMtSelect(tl, clip, e.shiftKey); return; }
-  const step = e.shiftKey ? 1 : sc.frame, dir = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-  // Alt + ←/→ на клипе — сдвинуть клип на кадр (Shift — на секунду)
-  if (clip && dir && e.altKey && !clip.closest("[data-locked]")) {
-    e.preventDefault();
-    const [name, detail, apply] = ardMtClipEdit(tl, clip, "move", ardMtClipState(clip), dir * step, ardMtTrackId(clip.closest(".ard-timeline__track")), true);
-    if (ardMtFire(clip, name, detail)) ardMtApplyClip(clip, apply);
-    return;
-  }
+  if (clip) { ardMtClipKey(e, tl, clip); return; }
+  if (e.target.closest("button, a, .ard-timeline__track-head")) return;
+  // Головка (и сам таймлайн): ←/→ — кадр, Shift — секунда, PageUp/PageDown — 10 секунд, Home/End — начало и конец
+  const sc = timelineScale(tl), t = ardMtNum(tl, "--ard-tl-time", 0);
+  const dir = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1 }[e.key], page = { PageDown: -1, PageUp: 1 }[e.key];
+  if (e.altKey || e.metaKey || e.ctrlKey) return;
   let next;
-  if (dir) next = sc.snap(t) + dir * step;
+  if (dir) next = sc.snap(t) + dir * (e.shiftKey ? 1 : sc.frame);
+  else if (page) next = sc.snap(t) + page * 10;
   else if (e.key === "Home") next = 0;
   else if (e.key === "End") next = Number.isFinite(sc.duration) ? sc.duration : Math.max(0, ...[...tl.querySelectorAll(".ard-clip")].map((c) => { const s = ardMtClipState(c); return s.start + s.dur; }));
   else return;
@@ -3436,12 +4515,41 @@ export function startTimelines(root = document) {
   root.addEventListener("keydown", ardMtTimelineKey);
   // Таймлайн, отрисованный позже (Vue смонтировал после запуска), включается при первом фокусе или наведении
   const late = (e) => { const tl = e.target instanceof Element && e.target.closest(".ard-timeline"); if (tl) ardMtInitTimeline(tl); };
+  // Фокус на клипе щелчком или Tab — Tab-стоп дорожки переезжает на него
+  root.addEventListener("focusin", (e) => {
+    const clip = e.target instanceof Element && e.target.closest(".ard-clip");
+    if (clip && clip.getAttribute("tabindex") !== "0" && !ardMtOwned(clip)) ardMtLaneClips(clip.parentElement).forEach((c) => c.setAttribute("tabindex", c === clip ? "0" : "-1"));
+  });
   root.addEventListener("focusin", late); root.addEventListener("pointerover", late);
 }
 
 /* ---------- Плеер ---------- */
 const ardMtPlayers = new WeakMap();
 const ardMtPlayerRoots = new WeakSet();
+const ardMtSaid = new WeakMap();   // плеер → { time, playing, timer } для объявлений
+
+// Время в <output> не объявляется на каждом кадре (aria-live="off"); вслух — отдельная область, только на паузе и при перемотке
+function ardMtPlayerLive(pl) {
+  let live = pl.querySelector(":scope > .ard-player__live");
+  if (!live) { live = document.createElement("span"); live.className = "ard-player__live ard-montage-sr"; live.setAttribute("role", "status"); pl.append(live); }
+  pl.querySelectorAll(".ard-player__time").forEach((o) => { if (o.getAttribute("aria-live") !== "off") o.setAttribute("aria-live", "off"); });
+  return live;
+}
+function ardMtPlayerSay(pl, time, playing) {
+  const prev = ardMtSaid.get(pl) || {}, fps = parseFloat(pl.dataset.fps) || MONTAGE.fps;
+  const cur = { time: time ?? prev.time, playing: playing ?? prev.playing, timer: prev.timer };
+  ardMtSaid.set(pl, cur);
+  if (prev.time === undefined && prev.playing === undefined) return;   // первое состояние — не повод говорить
+  const paused = prev.playing && cur.playing === false, seeked = !cur.playing && cur.time !== undefined && cur.time !== prev.time;
+  if (!paused && !seeked) return;
+  // Головка — слайдер, он и так произносит время: второй голос не нужен
+  if (!paused && document.activeElement?.closest?.('[role="slider"]')) return;
+  clearTimeout(cur.timer);
+  cur.timer = setTimeout(() => {
+    const lang = ardMtLang(pl), words = timecodeWords((ardMtSaid.get(pl)?.time ?? 0) / fps, fps, lang);
+    ardMtPlayerLive(pl).textContent = paused ? `${ARD_MT_WORDS[lang].paused}, ${words}` : words;
+  }, paused ? 0 : 350);
+}
 
 /**
  * Показать состояние плеера без <video> (кадр рисует продукт: WebCodecs, canvas): время, длительность, старт/пауза, звук.
@@ -3449,12 +4557,14 @@ const ardMtPlayerRoots = new WeakSet();
  */
 export function setPlayerState(pl, { time, duration, playing, muted, volume } = {}) {
   if (!pl || ardMtOwned(pl)) return;
-  const fps = parseFloat(pl.dataset.fps) || MONTAGE.fps, en = (pl.closest("[lang]")?.lang || document.documentElement.lang) === "en";
+  const fps = parseFloat(pl.dataset.fps) || MONTAGE.fps;
+  ardMtPlayerLive(pl); ardMtPlayerSay(pl, time === undefined ? undefined : Math.round(time * fps), playing === undefined ? undefined : !!playing);
   if (time !== undefined) pl.querySelectorAll(".ard-player__time").forEach((o) => { o.textContent = formatTimecode(time, fps); });
   if (duration !== undefined && Number.isFinite(duration)) pl.querySelectorAll(".ard-player__duration").forEach((o) => { o.textContent = formatTimecode(duration, fps); });
   if (playing !== undefined) {
     pl.classList.toggle("is-playing", !!playing);
-    pl.querySelectorAll('[data-player="play"]').forEach((b) => { b.setAttribute("aria-pressed", String(!!playing)); b.setAttribute("aria-label", playing ? (en ? "Pause" : "Пауза") : (en ? "Play" : "Воспроизвести")); });
+    // Меняется одно — aria-pressed; подпись кнопки постоянная («Воспроизвести»), иначе скринридер слышит «Пауза, нажата»
+    pl.querySelectorAll('[data-player="play"]').forEach((b) => b.setAttribute("aria-pressed", String(!!playing)));
   }
   if (muted !== undefined) pl.querySelectorAll('[data-player="mute"]').forEach((b) => b.setAttribute("aria-pressed", String(!!muted)));
   if (volume !== undefined) pl.querySelectorAll('input[data-player="volume"]').forEach((r) => { r.value = String(volume); r.style.setProperty("--ard-fill", `${Math.round(volume * 100)}%`); });
@@ -3467,7 +4577,9 @@ function ardMtVideoRender(pl, v) {
 function ardMtInitPlayer(pl) {
   if (ardMtPlayers.has(pl)) return;
   const v = pl.querySelector("video"); ardMtPlayers.set(pl, { v });
-  if (!v || ardMtOwned(pl)) return;
+  if (ardMtOwned(pl)) return;
+  ardMtPlayerLive(pl);
+  if (!v) return;
   let raf = 0;
   const tick = () => { ardMtVideoRender(pl, v); if (!v.paused && !v.ended) raf = requestAnimationFrame(tick); };
   ["play", "pause", "seeked", "timeupdate", "loadedmetadata", "volumechange", "ended"].forEach((n) => v.addEventListener(n, () => { cancelAnimationFrame(raf); tick(); }));
@@ -3522,6 +4634,27 @@ export function startPlayers(root = document) {
 /* ---------- Субтитры ---------- */
 const ardMtSubRoots = new WeakSet();
 const ardMtSaved = new WeakMap();   // поле → значение при входе (Esc возвращает его)
+let ardMtUid = 0;
+// Строка ошибки реплики (role="status") и связь полей времени с подсказкой формата и ошибкой — до первой правки,
+// чтобы область уже была в дереве доступности, когда в неё придёт текст
+function ardMtSubPrepare(cue) {
+  if (!cue || ardMtOwned(cue)) return null;
+  const times = cue.querySelector(".ard-subtitles__times"); if (!times) return null;
+  let err = cue.querySelector(".ard-subtitles__error");
+  if (!err) { err = document.createElement("span"); err.className = "ard-subtitles__error"; err.setAttribute("role", "status"); times.append(err); }
+  const hint = cue.querySelector(".ard-subtitles__hint");
+  [err, hint].forEach((el) => { if (el && !el.id) el.id = `ard-sub-${++ardMtUid}`; });
+  cue.querySelectorAll(".ard-subtitles__time").forEach((f) => {
+    const ids = [hint?.id, err.id].filter(Boolean).join(" ");
+    if (f.getAttribute("aria-describedby") !== ids) f.setAttribute("aria-describedby", ids);
+  });
+  return err;
+}
+function ardMtSubError(cue, field, text) {
+  const err = ardMtSubPrepare(cue);
+  if (text) field.setAttribute("aria-invalid", "true"); else field.removeAttribute("aria-invalid");
+  if (err) { const any = cue.querySelector('.ard-subtitles__time[aria-invalid="true"]'); if (text || !any) err.textContent = text || ""; }
+}
 
 /**
  * Подсветить текущую реплику (aria-current) по времени и докрутить к ней список. → id реплики или null.
@@ -3554,12 +4687,14 @@ function ardMtSubCommit(field) {
   const edge = field.dataset.edge === "end" ? "end" : "start", t = parseTimecode(field.value, fps);
   const start = edge === "start" ? t : parseFloat(cue.dataset.start), end = edge === "end" ? t : parseFloat(cue.dataset.end);
   if (t === null || !(end > start)) {
-    // Ошибка: поле подсвечено, значение возвращается
-    if (!ardMtOwned(list)) { field.setAttribute("aria-invalid", "true"); field.value = was ?? field.value; setTimeout(() => field.removeAttribute("aria-invalid"), 1200); }
+    // Ошибка: значение остаётся до исправления, под полем — текст ошибки (role="status"), aria-invalid; продукту — ard-subtitle-invalid
+    const reason = t === null ? "format" : "order", lang = ardMtLang(list);
+    ardMtFire(cue, "ard-subtitle-invalid", { id, edge, value: field.value, reason });
+    if (!ardMtOwned(list)) ardMtSubError(cue, field, reason === "format" ? ARD_MT_WORDS[lang].tcBad(fps) : ARD_MT_WORDS[lang].order);
     return;
   }
   const tc = formatTimecode(t, fps);
-  if (!ardMtOwned(list)) field.value = tc;
+  if (!ardMtOwned(list)) { field.value = tc; ardMtSubError(cue, field, ""); }
   if (tc === formatTimecode(parseFloat(cue.dataset[edge]), fps)) return;
   ardMtSaved.set(field, tc);
   if (ardMtFire(cue, "ard-subtitle-change", { id, start: ardMtRound(start), end: ardMtRound(end) }) && !ardMtOwned(list)) { cue.dataset.start = String(ardMtRound(start)); cue.dataset.end = String(ardMtRound(end)); }
@@ -3567,18 +4702,30 @@ function ardMtSubCommit(field) {
 
 /**
  * Полосы субтитров .ard-subtitles внутри root: правка текста (Enter — сохранить, Shift+Enter — строка, Esc — вернуть)
- * и времени (поле тайм-кода, неверное значение возвращается) → ard-subtitle-change; щелчок по номеру → ard-subtitle-seek.
+ * и времени (поле тайм-кода) → ard-subtitle-change; неверное время остаётся в поле с текстом ошибки под ним (role="status",
+ * aria-invalid) и ard-subtitle-invalid { id, edge, value, reason: "format" | "order" }; Esc возвращает последнее верное.
+ * Щелчок по номеру → ard-subtitle-seek.
  */
 export function startSubtitles(root = document) {
   if (ardMtSubRoots.has(root)) return;
   ardMtSubRoots.add(root);
   const sel = ".ard-subtitles__text, .ard-subtitles__time";
-  root.addEventListener("focusin", (e) => { const f = e.target instanceof Element && e.target.closest(sel); if (f && f.closest(".ard-subtitles")) ardMtSaved.set(f, f.value); });
+  root.querySelectorAll?.(".ard-subtitles__cue").forEach(ardMtSubPrepare);
+  root.addEventListener("focusin", (e) => {
+    const f = e.target instanceof Element && e.target.closest(sel); if (!f || !f.closest(".ard-subtitles")) return;
+    ardMtSubPrepare(f.closest(".ard-subtitles__cue"));
+    // Неверное значение не становится «прежним»: Esc вернёт последнее верное
+    if (f.getAttribute("aria-invalid") !== "true" || !ardMtSaved.has(f)) ardMtSaved.set(f, f.value);
+  });
   root.addEventListener("focusout", (e) => { const f = e.target instanceof Element && e.target.closest(sel); if (f && f.closest(".ard-subtitles")) ardMtSubCommit(f); });
   root.addEventListener("keydown", (e) => {
     const f = e.target instanceof Element && e.target.closest(sel); if (!f || !f.closest(".ard-subtitles") || e.isComposing) return;
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ardMtSubCommit(f); if (f.matches(".ard-subtitles__time")) f.select?.(); }
-    else if (e.key === "Escape" && ardMtSaved.has(f)) { e.preventDefault(); if (!ardMtOwned(f)) { f.value = ardMtSaved.get(f); f.dispatchEvent(new Event("input", { bubbles: true })); } f.blur(); }
+    else if (e.key === "Escape" && ardMtSaved.has(f)) {
+      e.preventDefault();
+      if (!ardMtOwned(f)) { f.value = ardMtSaved.get(f); f.dispatchEvent(new Event("input", { bubbles: true })); if (f.matches(".ard-subtitles__time")) ardMtSubError(f.closest(".ard-subtitles__cue"), f, ""); }
+      f.blur();
+    }
   });
   root.addEventListener("click", (e) => {
     const b = e.target instanceof Element && e.target.closest(".ard-subtitles__seek"), cue = b?.closest(".ard-subtitles__cue");
@@ -3588,6 +4735,149 @@ export function startSubtitles(root = document) {
 
 /** Таймлайны, плееры и субтитры вместе. */
 export function startMontage(root = document) { startTimelines(root); startPlayers(root); startSubtitles(root); }
+
+/* ======================= Аннотации как в Figma Dev Mode (спека Fima FI-49, 24.12.2026) ======================= */
+// Ярлык на холсте .ard-annotation и правка в боковой панели .ard-annotation-editor. Стили — ard-annotations.css.
+// Аннотации (текст, свойства, категория, позиция) держит продукт: система рисует и шлёт события. Обработчики — делегированием
+// на document, узлы не переставляются. Внутри [data-ard-owned] (React, Vue) DOM не меняется вовсе — только события.
+// Модуль склеивается в dist/atomic-rd.js: имена верхнего уровня — с приставкой an или со словом Annotation.
+//   startAnnotations(root)       — Markdown из data-md в __text, tabindex у ярлыков; события:
+//     ard-annotation-select { id }  — щелчок по ярлыку, Enter или пробел на нём (без [data-ard-owned] ставит data-selected);
+//     ard-annotation-edit { id }    — двойной щелчок по ярлыку или F2;
+//     ard-annotation-change { id, text?, properties?, categoryId? } — правка в редакторе (текст, чип свойства, категория);
+//     ard-annotation-delete { id }, ard-annotation-done { id } — кнопки редактора (⌘/Ctrl+Enter в поле — «Готово»).
+//   annotationMarkdown(md)       — безопасный HTML: **жирный**, *курсив*, [ссылка](https://…), перенос строки
+//   ANNOTATION_CATEGORIES, ANNOTATION_PROPS — 8 цветов категорий Figma и ключи свойств как в Figma API
+
+export const ANNOTATION_CATEGORIES = Object.freeze(["yellow", "orange", "red", "pink", "violet", "blue", "teal", "green"]);
+export const ANNOTATION_PROPS = Object.freeze(["width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight", "fills", "strokes", "strokeWeight",
+  "cornerRadius", "effects", "textStyle", "textAlignHorizontal", "fontFamily", "fontSize", "fontStyle", "lineHeight", "letterSpacing",
+  "itemSpacing", "padding", "layoutMode", "alignItems", "opacity", "mainComponent"]);
+
+const anOwned = (el) => !!el?.closest?.("[data-ard-owned]");
+const anEmit = (el, type, detail) => el.dispatchEvent(new CustomEvent(type, { bubbles: true, detail }));
+const anEsc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const anInline = (s) => s
+  .replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, "<strong>$1</strong>").replace(/__(?=\S)([\s\S]*?\S)__/g, "<strong>$1</strong>")
+  .replace(/(^|[^*\w])\*(?=\S)([^*]*?\S)\*(?![*\w])/g, "$1<em>$2</em>").replace(/(^|[^_\w])_(?=\S)([^_]*?\S)_(?![_\w])/g, "$1<em>$2</em>");
+
+/** Markdown аннотации → безопасный HTML: всё экранируется, ссылки — только http(s), mailto, # и / (остальные остаются текстом). */
+export function annotationMarkdown(md = "") {
+  const links = [];
+  let s = anEsc(md).replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (m, text, url) => {
+    const raw = url.replace(/&amp;/g, "&");
+    if (!/^(https?:|mailto:|#|\/(?!\/))/i.test(raw)) return m;
+    links.push(`<a href="${url}"${/^https?:/i.test(raw) ? ' target="_blank" rel="noopener noreferrer"' : ""}>${anInline(text)}</a>`);
+    return `\u0000${links.length - 1}\u0000`;
+  });
+  s = anInline(s).replace(/\r?\n/g, "<br>");
+  return s.replace(/\u0000(\d+)\u0000/g, (m, i) => links[+i]);
+}
+
+const anOf = (el) => el?.closest?.(".ard-annotation");
+const anLabel = (t) => (t instanceof Element ? t.closest(".ard-annotation__label") : null);
+const anEditor = (t) => (t instanceof Element ? t.closest(".ard-annotation-editor") : null);
+const anId = (el) => el?.dataset.id || "";
+
+function anSelect(ann) {
+  if (!ann) return;
+  if (!anOwned(ann)) {
+    const scope = ann.closest(".ard-annotations") || ann.parentElement;
+    scope?.querySelectorAll(":scope > .ard-annotation[data-selected]").forEach((a) => { if (a !== ann) a.removeAttribute("data-selected"); });
+    ann.setAttribute("data-selected", "");
+  }
+  anEmit(ann, "ard-annotation-select", { id: anId(ann) });
+}
+
+/* ---------- Редактор: категория ---------- */
+const anMenu = (ed) => ed.querySelector(".ard-annotation-editor__menu");
+const anTrigger = (ed) => ed.querySelector(".ard-annotation-editor__category > [aria-haspopup]");
+const anItems = (ed) => [...(anMenu(ed)?.querySelectorAll("[data-category]") || [])];
+function anOpenMenu(ed, open) {
+  const menu = anMenu(ed), btn = anTrigger(ed); if (!menu || !btn || anOwned(ed)) return;
+  menu.hidden = !open; btn.setAttribute("aria-expanded", String(open));
+  if (open) (anItems(ed).find((x) => x.getAttribute("aria-checked") === "true") || anItems(ed)[0])?.focus();
+}
+function anPickCategory(ed, item) {
+  const v = item.dataset.category, categoryId = v && v !== "none" ? v : null;
+  if (!anOwned(ed)) {
+    anItems(ed).forEach((x) => x.setAttribute("aria-checked", String(x === item)));
+    const btn = anTrigger(ed), sw = btn?.querySelector(".ard-annotation__swatch"), name = btn?.querySelector(".ard-annotation-editor__category-name");
+    if (sw) sw.className = `ard-annotation__swatch ard-annotation__swatch--${categoryId || "none"}`;
+    if (name) name.textContent = item.querySelector(".ard-annotation-editor__category-name")?.textContent.trim() || item.textContent.trim();
+    anOpenMenu(ed, false); btn?.focus();
+  }
+  anEmit(ed, "ard-annotation-change", { id: anId(ed), categoryId });
+}
+
+/* ---------- Подготовка разметки ---------- */
+function anPrepare(root) {
+  const all = (sel) => (root.matches?.(sel) ? [root] : []).concat([...(root.querySelectorAll?.(sel) || [])]);
+  all(".ard-annotation__text[data-md]").forEach((el) => { if (!anOwned(el)) el.innerHTML = annotationMarkdown(el.dataset.md); });
+  all(".ard-annotation__label").forEach((el) => { if (!anOwned(el) && !el.hasAttribute("tabindex")) el.tabIndex = 0; });
+  all(".ard-annotation-editor").forEach((ed) => {
+    if (anOwned(ed)) return;
+    const menu = anMenu(ed), btn = anTrigger(ed); if (!menu || !btn) return;
+    menu.id ||= `ard-annotation-menu-${Math.random().toString(36).slice(2, 8)}`;
+    btn.setAttribute("aria-controls", menu.id); if (!btn.hasAttribute("aria-expanded")) btn.setAttribute("aria-expanded", String(!menu.hidden));
+    anItems(ed).forEach((x) => { x.tabIndex = -1; });
+  });
+}
+
+let anOn = false;
+/** Аннотации на странице: разметка (Markdown, tabindex) и обработчики — один раз на документ. */
+export function startAnnotations(root = document) {
+  anPrepare(root);
+  if (anOn) return; anOn = true;
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target : null; if (!t) return;
+    const label = anLabel(t);
+    if (label) { if (!t.closest("a[href]")) anSelect(anOf(label)); return; }
+    const ed = anEditor(t);
+    // Щелчок мимо открытого меню категории закрывает его
+    document.querySelectorAll(".ard-annotation-editor__menu:not([hidden])").forEach((m) => { const host = m.closest(".ard-annotation-editor"); if (host && !m.parentElement.contains(t)) anOpenMenu(host, false); });
+    if (!ed) return;
+    const chip = t.closest("[data-prop]");
+    if (chip && ed.contains(chip)) {
+      const on = chip.getAttribute("aria-pressed") !== "true";
+      const properties = [...ed.querySelectorAll("[data-prop]")].filter((c) => (c === chip ? on : c.getAttribute("aria-pressed") === "true")).map((c) => c.dataset.prop);
+      if (!anOwned(ed)) chip.setAttribute("aria-pressed", String(on));
+      anEmit(ed, "ard-annotation-change", { id: anId(ed), properties });
+      return;
+    }
+    const item = t.closest("[data-category]");
+    if (item && anMenu(ed)?.contains(item)) { anPickCategory(ed, item); return; }
+    const btn = t.closest(".ard-annotation-editor__category > [aria-haspopup]");
+    if (btn) { anOpenMenu(ed, anMenu(ed)?.hidden); return; }
+    if (t.closest("[data-annotation-delete]")) { anEmit(ed, "ard-annotation-delete", { id: anId(ed) }); return; }
+    if (t.closest("[data-annotation-done]")) anEmit(ed, "ard-annotation-done", { id: anId(ed) });
+  });
+  document.addEventListener("dblclick", (e) => {
+    const label = anLabel(e.target); if (!label || e.target.closest("a[href]")) return;
+    anEmit(anOf(label), "ard-annotation-edit", { id: anId(anOf(label)) });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
+    const t = e.target instanceof Element ? e.target : null; if (!t) return;
+    if (t.matches(".ard-annotation__label")) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); anSelect(anOf(t)); }
+      else if (e.key === "F2") { e.preventDefault(); anEmit(anOf(t), "ard-annotation-edit", { id: anId(anOf(t)) }); }
+      return;
+    }
+    const ed = anEditor(t); if (!ed) return;
+    if (t.matches(".ard-annotation-editor textarea") && e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); anEmit(ed, "ard-annotation-done", { id: anId(ed) }); return; }
+    const menu = anMenu(ed); if (!menu || !menu.contains(t) || anOwned(ed)) return;
+    const items = anItems(ed), i = items.indexOf(t.closest("[data-category]"));
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus(); }
+    else if (e.key === "Home" || e.key === "End") { e.preventDefault(); items[e.key === "Home" ? 0 : items.length - 1]?.focus(); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); anOpenMenu(ed, false); anTrigger(ed)?.focus(); }
+    else if (e.key === "Tab") anOpenMenu(ed, false);
+  });
+  document.addEventListener("input", (e) => {
+    const t = e.target; if (!(t instanceof HTMLTextAreaElement) || !t.closest(".ard-annotation-editor .field")) return;
+    anEmit(anEditor(t), "ard-annotation-change", { id: anId(anEditor(t)), text: t.value });
+  });
+}
 
 /* ======================= Вывод логики в интерфейс продуктов (поручение 23.12.2026) ======================= */
 // Список устройств .ard-devices, окно «Новый вход» .ard-login-request, конфликт синхронизации .ard-sync-conflict и строка
@@ -3723,7 +5013,27 @@ export function openLoginRequest(card) {
   if (!card) return;
   const was = document.activeElement; if (was instanceof HTMLElement && !card.contains(was) && was !== document.body) lgxFocusBack.set(card, was);
   card.hidden = false; if (!card.hasAttribute("tabindex")) card.tabIndex = -1;
-  card.focus({ preventScroll: true });
+  if (!lgxOwned(card)) lgxDescribe(card);
+  // Фокус — на «Отклонить» (accessibility-review Fima 24.12): Enter сразу после появления окна не выдаёт ключи без сверки слов
+  const deny = card.querySelector('[data-login-answer="deny"]:not(:disabled)');
+  (deny || card).focus({ preventScroll: true });
+}
+// Слова и строка «Ключ изменился» звучат при открытии: aria-describedby карточки — к уже заданным добавляются их id
+function lgxDescribe(card) {
+  const ids = (card.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+  card.querySelectorAll(":scope .ard-login-request__words, :scope .ard-login-request__changed").forEach((el, i) => {
+    if (!el.id) el.id = `${card.id || "ard-login"}-${el.classList.contains("ard-login-request__words") ? "words" : "changed"}-${++lgxSeq}`;
+    if (!ids.includes(el.id)) ids.push(el.id);
+  });
+  if (ids.length) card.setAttribute("aria-describedby", ids.join(" "));
+  // Модальный показ (role="dialog" или внутри .dialog-root): aria-modal, Tab держится внутри (onKey)
+  if (card.matches('[role="dialog"], [role="alertdialog"]') || card.closest(".dialog-root")) card.setAttribute("aria-modal", "true");
+}
+let lgxSeq = 0;
+// Слова отпечатка — ровно четыре: иначе сверка теряет смысл, а сетка 2×2 — ряд
+function lgxCheckWords(w) {
+  const n = [...w.children].filter((c) => !c.classList.contains("ard-login-request__sr")).length;
+  if (n !== 4 && typeof console !== "undefined") console.warn(`Atomic RD: в .ard-login-request__words ${n} слов вместо четырёх`, w);
 }
 /** Ответ на запрос: allow | deny | expired. Событие ard-login-request (отменяемое), затем итог на месте кнопок и фокус обратно. */
 export function answerLoginRequest(card, answer, { at = new Date(), text } = {}) {
@@ -3788,6 +5098,7 @@ function lgxWords(host) {
   const list = [...(host.matches(".ard-login-request__words") ? [host] : []), ...host.querySelectorAll(".ard-login-request__words")];
   list.forEach((w) => {
     if (lgxOwned(w) || w.querySelector(":scope > .ard-login-request__sr")) return;
+    lgxCheckWords(w);
     const kids = [...w.children], words = kids.map((c) => c.textContent.trim()).filter(Boolean);
     kids.forEach((c) => c.setAttribute("aria-hidden", "true"));
     const sr = document.createElement("span"); sr.className = "ard-login-request__sr"; sr.textContent = words.join(" "); w.prepend(sr);
@@ -3837,7 +5148,11 @@ export function startLoginRequests(root = document) {
     const t = e.target instanceof Element ? e.target : null, card = t?.closest(".ard-login-request");
     if (!card || lgxDone(card) || e.isComposing) return;
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (card.hasAttribute("data-confirm")) cancelLoginRequest(card); else answerLoginRequest(card, "deny"); return; }
-    if (e.key === "Enter" && !t.closest("button, a[href], input, textarea, select, summary") && !card.hasAttribute("data-confirm")) { e.preventDefault(); allow(card); }
+    // Enter на самой карточке ничего не разрешает: «Разрешить» — только своей кнопкой (accessibility-review Fima 24.12)
+    if (e.key === "Tab" && card.getAttribute("aria-modal") === "true") {
+      const f = [...card.querySelectorAll("button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex='-1'])")].filter((x) => !x.closest("[hidden]") && x.getClientRects().length);
+      if (f.length && (e.shiftKey ? document.activeElement === f[0] || document.activeElement === card : document.activeElement === f[f.length - 1])) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
+    }
   };
   root.addEventListener("click", onClick); root.addEventListener("keydown", onKey);
   lgxScanRequests(root.documentElement || root);
@@ -3969,6 +5284,63 @@ export function startSyncConflicts(root = document) {
   const mo = typeof MutationObserver === "function" ? new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach(lgxMarkDiffs))) : null;
   mo?.observe(root.documentElement || root, { childList: true, subtree: true });
   return lgxConflicts = { destroy() { root.removeEventListener("click", onClick); mo?.disconnect(); lgxConflicts = undefined; } };
+}
+
+/* ======================= Esc: встроиться в стек Esc продукта ======================= */
+// Окна и попапы ARD ловят Esc на корне документа. Если у продукта свой общий обработчик Esc (стек слоёв: закрыть верхний),
+// он срабатывает раньше и закрывает то, что под окном ARD (Fima Space 24.12: «Новый вход» закрывался вместе с панелью).
+// handlesEscape(e) отвечает заранее, заберёт ли этот Esc система. Тогда продукт пропускает его:
+//   document.addEventListener("keydown", (e) => { if (e.key !== "Escape" || AtomicRD.handlesEscape(e)) return; productStack.closeTop(); }, true);
+// Свой слой продукт может пометить [data-ard-esc]: Esc в нём тоже считается занятым.
+// Под [data-ard-owned] ответ тот же: система шлёт событие (cancel / deny / close), а закрывает продукт.
+export const ARD_ESCAPE = [
+  ".ard-login-request[data-state=\"pending\"]",          // «Новый вход»: Esc — «Запретить» или отмена второго шага
+  ".ard-device[data-confirm]", ".ard-devices__foot[data-confirm]",
+  ".ard-ws-notice[data-confirm]",                        // «Ключ изменился»: Esc — «Отмена»
+  ".dialog-root[data-ai-dialog]", ".ard-ai-models:not([hidden])", ".ard-node-palette",
+  ".ard-upload:not([data-collapsed])", ".ard-annotation-editor .ard-menu:not([hidden])",
+  ".ard-comment-thread:not([hidden])", ".ard-mention-list:not([hidden])",   // тред комментария и список «@»
+  ".ard-node-canvas[data-linking]", ".ard-run-confirm:not([hidden])",     // связь портов с клавиатуры и подтверждение расхода (нодовый холст)
+  ".ard-crm-composer--inline", ".ard-ai-mine--edit", "[data-ard-esc]",
+].join(", ");
+/** true — Esc из этого события заберёт система (окно, попап, второй шаг); продукт его пропускает. */
+export function handlesEscape(e) {
+  if (!e || e.key !== "Escape" || e.isComposing) return false;
+  if (typeof document !== "undefined" && document.querySelector?.(".ard-lightbox:not([hidden])")) return true;
+  const t = e.target instanceof Element ? e.target : null; if (!t) return false;
+  if (t.closest(ARD_ESCAPE)) return true;
+  // Открытый попап, которым управляет фокус (меню модели, «@», выпадающий список): aria-expanded на поле или кнопке
+  const host = t.closest('[aria-expanded="true"][aria-controls], [role="combobox"][aria-expanded="true"]');
+  return !!host && (host.matches(".gsel, .ard-ai-pick, .ard-ai-composer__tool, [role=\"combobox\"]") || !!host.closest(".ard-ai-composer, .ard-annotation-editor"));
+}
+
+/* ======================= «Показать пароль» .ard-input-group__button--reveal ======================= */
+// Стиль был, поведения не было: оно жило только в демо витрины (accessibility-review Fima 24.12.2026). Кнопка переключает type поля
+// password ↔ text, aria-pressed и подпись («Показать пароль» / «Скрыть пароль»), иконка eye ↔ eye-off, если она размечена data-icon.
+// Фокус остаётся на кнопке. Событие ard-reveal { shown } — отменяемое; под [data-ard-owned] — только событие, поле меняет продукт.
+//   <div class="ard-input-group"><input type="password" …><button class="ard-input-group__button ard-input-group__button--reveal" type="button"
+//      aria-pressed="false" aria-label="Показать пароль"><span data-icon="eye"></span></button></div>
+const rvOwned = (el) => !!el?.closest?.("[data-ard-owned]");
+const rvEn = (el) => (el.closest("[lang]")?.getAttribute("lang") || document.documentElement.lang || "ru").startsWith("en");
+/** Показать или скрыть пароль у кнопки --reveal. shown — принудительно; без него — переключить. → новое состояние или null. */
+export function toggleReveal(btn, shown) {
+  const inp = btn?.closest(".ard-input-group")?.querySelector("input"); if (!inp) return null;
+  const next = shown ?? btn.getAttribute("aria-pressed") !== "true";
+  if (!btn.dispatchEvent(new CustomEvent("ard-reveal", { bubbles: true, cancelable: true, detail: { shown: next } }))) return null;
+  if (rvOwned(btn)) return next;
+  inp.type = next ? "text" : "password"; btn.setAttribute("aria-pressed", String(next));
+  const en = rvEn(btn), show = btn.dataset.labelShow || (en ? "Show password" : "Показать пароль"), hide = btn.dataset.labelHide || (en ? "Hide password" : "Скрыть пароль");
+  btn.setAttribute("aria-label", next ? hide : show); if (btn.dataset.tip) btn.dataset.tip = next ? hide : show;
+  const ic = btn.querySelector("[data-icon]");
+  if (ic && /^eye(-off)?$/.test(ic.dataset.icon)) { ic.dataset.icon = next ? "eye-off" : "eye"; ic.replaceChildren(); const fill = globalThis.AtomicRD?.fillIcons; fill?.(btn); }
+  return next;
+}
+let rvStarted;
+export function startRevealButtons(root = document) {
+  if (rvStarted) return rvStarted;
+  const onClick = (e) => { const b = e.target instanceof Element && e.target.closest(".ard-input-group__button--reveal"); if (b && !b.disabled) toggleReveal(b); };
+  root.addEventListener("click", onClick);
+  return rvStarted = { destroy() { root.removeEventListener("click", onClick); rvStarted = undefined; } };
 }
 
 /* ======================= Тип файла → как открыть (просьба Fima Space и Fima, 23.12.2026) ======================= */
@@ -4241,9 +5613,11 @@ export function setTheme(v) {
   v === "system" ? delete document.documentElement.dataset.theme : (document.documentElement.dataset.theme = v);
 }
 // Метки ard:private-* сборка build.sh заменяет вызовами закрытой части (ИИ-чат); в открытом ядре они остаются комментариями
-export function init() { fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); startCompare(); startToasters(); startAutoGrow(); startEditor(); startDropZones(); startUploadPanels(); startFilterBars(); startDocTabs(); startNodes(); startTimelines(); startPlayers(); startSubtitles(); startDevices(); startLoginRequests(); startLoginWaits(); startSyncConflicts(); /* ard:private-init */ }
+export function init() { startRevealButtons(); fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); startCompare(); startCarousels(); startClamps(); startToasters(); startAutoGrow(); startEditor(); startDropZones(); startUploadPanels(); startFilterBars(); startDocTabs(); startTrees(); startNodes(); startTimelines(); startPlayers(); startSubtitles(); startAnnotations(); startDevices(); startLoginRequests(); startLoginWaits(); startSyncConflicts(); startCommentThreads(); /* ard:private-init */ }
 // Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
-globalThis.AtomicRD = { setIconSource, startDevices, askDeviceSignout, cancelDeviceSignout, signOutDevice, startLoginRequests, openLoginRequest, answerLoginRequest, failLoginRequest, askLoginRequest, cancelLoginRequest, startLoginWaits, openLoginWait, setLoginWait, setLoginWaitOffline, fileKind, fimaThumb, isZip, TEXT_VIEW_MAX, startSyncConflicts, resolveSyncConflict, parseScheme, renderScheme, clusterPins, clusterView, COMMENT_PIN, startAutoGrow, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startPropSections, setPropSection, virtualTree, toast, startToasters, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, enhanceSelect, syncSelect, releaseSelect, nodeEdgePath, nodePortCenter, layoutNodeEdges, nodePortsCompatible, markNodeLinks, clearNodeLinks, startNodePalette, openNodePalette, closeNodePalette, filterNodePalette, startMinimaps, setMinimapView, startNodes, MONTAGE, formatTimecode, parseTimecode, timelineScale, timelineTicks, waveformPath, setTimelineTime, refreshTimeline, startTimelines, setPlayerState, startPlayers, setSubtitlesTime, startSubtitles, startMontage, /* ard:private-exports */ };
+globalThis.AtomicRD = { setIconSource, handlesEscape, ARD_ESCAPE, startRevealButtons, toggleReveal, startDevices, askDeviceSignout, cancelDeviceSignout, signOutDevice, startLoginRequests, openLoginRequest, answerLoginRequest, failLoginRequest, askLoginRequest, cancelLoginRequest, startLoginWaits, openLoginWait, setLoginWait, setLoginWaitOffline, fileKind, fimaThumb, isZip, TEXT_VIEW_MAX, startSyncConflicts, resolveSyncConflict, parseScheme, renderScheme, clusterPins, clusterView, COMMENT_PIN, startAutoGrow, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startPropSections, setPropSection, virtualTree, toast, startToasters, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, startTrees, focusTreeItem, selectTreeItem, toggleTreeItem, enhanceSelect, syncSelect, releaseSelect, nodeEdgePath, nodePortCenter, layoutNodeEdges, nodePortsCompatible, markNodeLinks, clearNodeLinks, startNodePalette, openNodePalette, closeNodePalette, filterNodePalette, startMinimaps, setMinimapView, startNodes, MONTAGE, formatTimecode, parseTimecode, timecodeWords, clipLabel, timelineScale, timelineTicks, waveformPath, setTimelineTime, refreshTimeline, startTimelines, setPlayerState, startPlayers, setSubtitlesTime, startSubtitles, startMontage, startCarousels, refreshCarousels, goCarousel, startClamps, setClamp, ANNOTATION_CATEGORIES, ANNOTATION_PROPS, annotationMarkdown, startAnnotations, startCommentThreads, openCommentThread, closeCommentThread, setCommentResolved, updateMentions, closeMentions, pickMention, /* ard:private-exports */ };
+// Нодовый холст: клавиатура, состояние, подтверждение расхода (26.5.35.0) — отдельной строкой
+Object.assign(globalThis.AtomicRD, { nodePortLabel, labelNodePorts, startNodeKeyboard, startNodeLink, cancelNodeLink, connectNodePorts, removeNodeEdge, moveNode, setNodeState, startRunConfirms, openRunConfirm, closeRunConfirm });
 // Автозапуск. <html data-ard-manual> — ручной режим: модуль только экспортирует функции, продукт сам вызывает нужные
 // (React, Vue: DOM принадлежит фреймворку — fillIcons, startGlassSelects и доски его переставили бы). То же без атрибута —
 // вход atomic-rd-core.mjs: сборка вырезает строку ниже (спека Fima Space, 01.12.2026)

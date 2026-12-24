@@ -9,6 +9,10 @@
 //   markNodeLinks(root, port)       — пока тянут связь от порта: data-link="ok|no" на портах других нод; clearNodeLinks(root) — снять
 //   startNodePalette(root)          — поиск, ↑/↓, Enter → ard-node-pick, Esc → ard-node-palette-close; openNodePalette(el, at), closeNodePalette(el)
 //   startMinimaps(root)             — перетаскивание рамки, щелчок, стрелки → ard-minimap-move { x, y, width, height, phase }; setMinimapView(el, view)
+//   nodePortLabel(port), labelNodePorts(root) — имя точки порта «Вход: Референсы, картинка» из подписи и data-type
+//   startNodeKeyboard(root)         — связь Enter → Enter, Esc, Delete на связи, стрелки на ноде; startNodeLink, cancelNodeLink, connectNodePorts, removeNodeEdge, moveNode
+//   setNodeState(node, state, opts) — data-state, шапка (значок и слово) и живая область холста «Баннер: готово»
+//   startRunConfirms(root)          — подтверждение расхода .ard-run-confirm у кнопки с data-confirm; openRunConfirm, closeRunConfirm
 
 const ndOwned = (el) => !!el?.closest?.("[data-ard-owned]");
 const ndEmit = (el, type, detail, cancelable = false) => el.dispatchEvent(new CustomEvent(type, { bubbles: true, cancelable, detail }));
@@ -44,6 +48,7 @@ export function layoutNodeEdges(root = document) {
       if (!path.dataset.type && a.dataset.type) path.dataset.type = a.dataset.type;
       a.toggleAttribute("data-connected", true); b.toggleAttribute("data-connected", true);
     });
+    labelNodePorts(scope);
   });
 }
 const ndType = (t) => (t === "model3d" ? "3d" : t || "any");
@@ -177,5 +182,289 @@ export function startMinimaps(root = document) {
   });
 }
 
-/** Всё сразу: палитры, мини-карты и пути связей на странице. */
-export function startNodes(root = document) { startNodePalette(root); startMinimaps(root); layoutNodeEdges(root); }
+/* ---------- Имена портов, состояние ноды, клавиатура (разбор Fima FI-46, WCAG 2.2 AA, 24.12.2026) ---------- */
+// Точка порта — <button class="ard-node-port__dot">: имя «Вход: Референсы, картинка» собирается из направления, подписи и data-type.
+// Связь с клавиатуры: Enter (или Пробел) на порту — начать; фокус ходит только по портам с data-link="ok" (стрелки, Tab), Enter — соединить,
+// Esc — отменить. Связь .ard-node-edge получает фокус, Delete / Backspace — удалить. Нода в фокусе двигается стрелками (Shift — крупный шаг).
+// События: ard-node-link-start { from, type }, ard-node-link { from, to, type }, ard-node-link-cancel { from, reason }, ard-node-unlink { from, to },
+// ard-node-move { id, x, y, dx, dy }. Отменяемые (кроме cancel): без preventDefault система сама кладёт/убирает путь и ставит left/top.
+// Внутри [data-ard-owned] система только шлёт события: разметку, пути и позиции не трогает, живую область не пишет.
+const ND_TYPES = {
+  ru: { text: "текст", image: "картинка", video: "видео", audio: "аудио", layers: "слои", "3d": "3D-модель", file: "файл", any: "любой тип" },
+  en: { text: "text", image: "image", video: "video", audio: "audio", layers: "layers", "3d": "3D model", file: "file", any: "any type" },
+};
+const ND_T = {
+  ru: { in: "Вход", out: "Выход", run: "выполняется", error: "ошибка", done: "готово", idle: "ожидает", Run: "Выполняется", Error: "Ошибка", Done: "Готово",
+    start: (p, n) => `Связь от «${p}». ${n ? "Стрелки или Tab — выбрать порт, Enter — соединить, Esc — отмена" : "Совместимых портов нет"}`,
+    linked: (a, b) => `Соединено: ${a} → ${b}`, cancel: "Связь отменена", unlinked: (a, b) => `Связь удалена: ${a} → ${b}`,
+    edge: (a, b) => `Связь: ${a} → ${b}`, del: "Delete — удалить" },
+  en: { in: "Input", out: "Output", run: "running", error: "error", done: "done", idle: "idle", Run: "Running", Error: "Error", Done: "Done",
+    start: (p, n) => `Linking from “${p}”. ${n ? "Arrows or Tab pick a port, Enter connects, Esc cancels" : "No compatible ports"}`,
+    linked: (a, b) => `Connected: ${a} → ${b}`, cancel: "Linking cancelled", unlinked: (a, b) => `Link removed: ${a} → ${b}`,
+    edge: (a, b) => `Link: ${a} → ${b}`, del: "Delete removes it" },
+};
+const ndLang = (el) => ((el?.closest?.("[lang]")?.getAttribute("lang") || document.documentElement.lang || "ru").toLowerCase().startsWith("en") ? "en" : "ru");
+const ndText = (el) => ND_T[ndLang(el)];
+const ndPortRef = (port) => `${port.closest(".ard-node")?.dataset.nodeId || ""}:${port.dataset.port || ""}`;
+const ndNodeTitle = (node) => node?.querySelector(".ard-node__title")?.textContent.trim() || node?.getAttribute("aria-label") || "";
+const ndPortName = (port) => port.querySelector(".ard-node-port__label")?.textContent.trim() || port.dataset.label || port.dataset.port || "";
+const ndCanvasOf = (el) => el.closest(".ard-node-canvas") || el.closest(".ard-node-canvas__world") || el.closest(".ard-node") || document.body;
+const ndWorldOf = (el) => el.closest(".ard-node-canvas__world") || el.closest(".ard-node-canvas") || el.parentElement || document;
+const ndShown = (el) => !!el.getClientRects().length;
+
+/** Имя порта для диктора: «Вход: Референсы, картинка» / «Output: Image» — направление, подпись и тип (тип не повторяется, если совпал с подписью). */
+export function nodePortLabel(port) {
+  const lang = ndLang(port), t = ND_T[lang], type = ND_TYPES[lang][ndType(port.dataset.type)] || ND_TYPES[lang].any, name = ndPortName(port);
+  const dir = port.dataset.dir === "out" ? t.out : t.in;
+  return !name || name.toLowerCase() === type.toLowerCase() ? `${dir}: ${name || type}` : `${dir}: ${name}, ${type}`;
+}
+/** Подписать точки портов и связи в root: aria-label из nodePortLabel; старая разметка <span aria-hidden> становится кнопкой. */
+export function labelNodePorts(root = document) {
+  root.querySelectorAll?.(".ard-node-port").forEach((port) => {
+    const dot = port.querySelector(".ard-node-port__dot"); if (!dot || ndOwned(dot)) return;
+    // Образец без поведения (.ard-node--static, точка — <span aria-hidden>) не становится кнопкой
+    if (dot.tagName !== "BUTTON" && (dot.getAttribute("aria-hidden") === "true" && port.closest(".ard-node--static"))) return;
+    if (dot.tagName !== "BUTTON") { dot.removeAttribute("aria-hidden"); dot.setAttribute("role", "button"); if (!dot.hasAttribute("tabindex")) dot.tabIndex = 0; }
+    if (!dot.hasAttribute("aria-label") || dot.hasAttribute("data-ard-auto-label")) { const v = nodePortLabel(port); if (dot.getAttribute("aria-label") !== v) dot.setAttribute("aria-label", v); dot.setAttribute("data-ard-auto-label", ""); }
+  });
+  root.querySelectorAll?.(".ard-node-edge[data-from][data-to]:not([data-pending])").forEach((path) => {
+    if (ndOwned(path)) return;
+    const layer = path.closest(".ard-node-edges"); if (layer?.getAttribute("aria-hidden") === "true") { layer.removeAttribute("aria-hidden"); layer.setAttribute("role", "group"); }
+    const scope = ndWorldOf(path), a = ndPort(scope, path.dataset.from, "out"), b = ndPort(scope, path.dataset.to, "in"); if (!a || !b) return;
+    if (!path.hasAttribute("tabindex")) path.setAttribute("tabindex", "0");
+    if (!path.hasAttribute("role")) path.setAttribute("role", "button");
+    if (!path.hasAttribute("aria-label") || path.hasAttribute("data-ard-auto-label")) {
+      const t = ndText(path), side = (p) => `${ndNodeTitle(p.closest(".ard-node"))}, ${ndPortName(p)}`;
+      const v = `${t.edge(side(a), side(b))}. ${t.del}`; if (path.getAttribute("aria-label") !== v) path.setAttribute("aria-label", v); path.setAttribute("data-ard-auto-label", "");
+    }
+    path.setAttribute("aria-keyshortcuts", "Delete");
+  });
+}
+
+/* Живая область холста: .ard-node-canvas__status[role=status], одна на холст; продукт может положить свою */
+function ndAnnounce(el, text) {
+  const canvas = el.closest(".ard-node-canvas") || el.closest(".ard-node-canvas__world"); if (!canvas || !text) return;
+  let live = canvas.querySelector(":scope > .ard-node-canvas__status");
+  if (!live) { if (ndOwned(canvas)) return; live = document.createElement("p"); live.className = "ard-node-canvas__status"; live.setAttribute("role", "status"); live.setAttribute("aria-live", "polite"); canvas.append(live); }
+  if (ndOwned(live)) return;
+  live.textContent = ""; requestAnimationFrame(() => { live.textContent = text; });
+}
+
+const ND_ICON = {
+  run: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
+  error: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+  done: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+};
+/** Состояние ноды: state — "run" | "error" | "done" | null (обычная). { progress } 0…1 — полоса и проценты, { label } — своё слово в шапке,
+ *  { message } — договорить в живой области. Шапка — значок и слово; живая область холста скажет «Баннер: готово», «Баннер: ошибка».
+ *  Помощник вызывает продукт, поэтому он работает и под [data-ard-owned]; живую область там пишет только уже положенную продуктом. */
+export function setNodeState(node, state, { progress, label, message, announce = true } = {}) {
+  if (!node) return;
+  const prev = node.dataset.state || null, t = ndText(node); state = state === "idle" || !state ? null : state;
+  state ? (node.dataset.state = state) : node.removeAttribute("data-state");
+  state === "run" ? node.setAttribute("aria-busy", "true") : node.removeAttribute("aria-busy");
+  if (state === "run" && progress != null) node.style.setProperty("--ard-node-progress", String(ndClamp(+progress, 0, 1)));
+  else if (state !== "run") node.style.removeProperty("--ard-node-progress");
+  const head = node.querySelector(".ard-node__head");
+  let box = node.querySelector(".ard-node__state");
+  if (state && head) {
+    if (!box) { box = document.createElement("span"); box.className = "ard-node__state"; head.insertBefore(box, head.querySelector(".ard-node__menu")); }
+    const word = label || (state === "run" ? (progress != null ? `${Math.round(ndClamp(+progress, 0, 1) * 100)} %` : t.Run) : state === "error" ? t.Error : state === "done" ? t.Done : state);
+    box.innerHTML = `${ND_ICON[state] ? `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ND_ICON[state]}</svg>` : ""}`;
+    box.append(word);
+  } else if (box && !state) box.textContent = "";
+  if (announce && state !== prev) ndAnnounce(node, `${ndNodeTitle(node)}: ${t[state || "idle"] || state}${message ? `. ${message}` : ""}`);
+}
+
+/* ---------- Связь с клавиатуры ---------- */
+const ndLinks = new WeakMap(); // холст → { source, targets }
+const ndTargets = (canvas, port) => {
+  const node = port.closest(".ard-node"), want = port.dataset.dir === "in" ? "out" : "in";
+  return [...canvas.querySelectorAll(`.ard-node-port[data-dir="${want}"]`)].filter((p) => p.closest(".ard-node") !== node && ndShown(p)
+    && (want === "in" ? nodePortsCompatible(port.dataset.type, p.dataset.type) : nodePortsCompatible(p.dataset.type, port.dataset.type)));
+};
+const ndDot = (port) => port.querySelector(".ard-node-port__dot") || port;
+/** Начать связь от порта (как Enter на его точке): совместимые порты получают data-link="ok", фокус — на первый из них. */
+export function startNodeLink(port) {
+  const canvas = ndCanvasOf(port); cancelNodeLink(canvas, "restart", { focus: false, quiet: true });
+  const targets = ndTargets(canvas, port), t = ndText(port), owned = ndOwned(port);
+  if (!ndEmit(port, "ard-node-link-start", { from: ndPortRef(port), dir: port.dataset.dir || "out", type: ndType(port.dataset.type) }, true)) return false;
+  if (!targets.length) { ndAnnounce(port, t.start(nodePortLabel(port), 0)); return false; }
+  if (!owned) { markNodeLinks(canvas, port); canvas.setAttribute("data-linking", ""); port.setAttribute("data-link-source", ""); }
+  ndLinks.set(canvas, { source: port, targets });
+  ndAnnounce(port, t.start(nodePortLabel(port), targets.length));
+  ndDot(targets[0]).focus();
+  return true;
+}
+/** Отменить связь, начатую с клавиатуры: снять разметку, вернуть фокус на исходный порт, событие ard-node-link-cancel { from, reason }. */
+export function cancelNodeLink(root = document, reason = "escape", { focus = true, quiet = false } = {}) {
+  const canvas = root.matches?.(".ard-node-canvas, .ard-node-canvas__world") ? ndCanvasOf(root) : root.querySelector?.(".ard-node-canvas[data-linking]") || root;
+  const st = ndLinks.get(canvas); if (!st) return false;
+  ndLinks.delete(canvas); canvas.removeAttribute("data-linking"); st.source.removeAttribute("data-link-source"); clearNodeLinks(canvas);
+  if (reason !== "linked" && reason !== "restart") ndEmit(st.source, "ard-node-link-cancel", { from: ndPortRef(st.source), reason });
+  if (!quiet && reason !== "linked") ndAnnounce(st.source, ndText(st.source).cancel);
+  if (focus) ndDot(st.source).focus();
+  return true;
+}
+/** Соединить выход и вход (порядок любой): событие ard-node-link { from, to, type } (отменяемое). Без preventDefault и вне [data-ard-owned]
+ *  система кладёт <path class="ard-node-edge" data-from data-to> в слой связей и считает путь. false — порты несовместимы или событие отменено. */
+export function connectNodePorts(a, b) {
+  if (!a || !b) return false;
+  const [from, to] = a.dataset.dir === "out" ? [a, b] : [b, a];
+  if (from.dataset.dir !== "out" || to.dataset.dir !== "in" || from.closest(".ard-node") === to.closest(".ard-node") || !nodePortsCompatible(from.dataset.type, to.dataset.type)) return false;
+  const detail = { from: ndPortRef(from), to: ndPortRef(to), type: ndType(from.dataset.type) };
+  if (!ndEmit(to, "ard-node-link", detail, true)) return false;
+  const world = ndWorldOf(from), layer = world.querySelector?.(".ard-node-edges");
+  if (layer && !ndOwned(layer) && !layer.querySelector(`.ard-node-edge[data-from="${CSS.escape(detail.from)}"][data-to="${CSS.escape(detail.to)}"]`)) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("class", "ard-node-edge"); path.dataset.from = detail.from; path.dataset.to = detail.to;
+    layer.insertBefore(path, layer.querySelector("[data-pending]")); layoutNodeEdges(layer); labelNodePorts(world);
+  }
+  return true;
+}
+/** Удалить связь (как Delete на ней): событие ard-node-unlink { from, to } (отменяемое); без preventDefault путь уходит из слоя. */
+export function removeNodeEdge(path) {
+  if (!path) return false;
+  const detail = { from: path.dataset.from, to: path.dataset.to };
+  if (!ndEmit(path, "ard-node-unlink", detail, true) || ndOwned(path)) return false;
+  const layer = path.closest(".ard-node-edges"), scope = ndWorldOf(layer || path);
+  path.remove();
+  [[detail.from, "out"], [detail.to, "in"]].forEach(([ref, dir]) => {
+    const p = ndPort(scope, ref, dir); if (!p) return;
+    const still = layer?.querySelector(`.ard-node-edge[data-${dir === "out" ? "from" : "to"}="${CSS.escape(ref)}"]`); if (!still) p.removeAttribute("data-connected");
+  });
+  return true;
+}
+/** Сдвинуть ноду на dx, dy: событие ard-node-move { id, x, y, dx, dy } (отменяемое); без preventDefault — left/top и пересчёт связей. */
+export function moveNode(node, dx, dy) {
+  const x = Math.max(0, node.offsetLeft + dx), y = Math.max(0, node.offsetTop + dy);
+  if (!ndEmit(node, "ard-node-move", { id: node.dataset.nodeId || "", x, y, dx, dy }, true) || ndOwned(node)) return false;
+  node.style.left = `${x}px`; node.style.top = `${y}px`; layoutNodeEdges(ndWorldOf(node));
+  return true;
+}
+let ndKbdOn = false;
+/** Клавиатура холста: подписи портов и связей, связь Enter → Enter, Esc, Delete на связи, стрелки на ноде. Шаг — data-step (10) и data-step-big (50) холста. */
+export function startNodeKeyboard(root = document) {
+  labelNodePorts(root);
+  if (ndKbdOn) return; ndKbdOn = true;
+  document.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.isComposing || !(e.target instanceof Element)) return;
+    const el = e.target, port = el.closest(".ard-node-port"), canvas = ndCanvasOf(port || el);
+    const st = canvas && ndLinks.get(canvas);
+    // Идёт связь: фокус — только по совместимым портам
+    if (st) {
+      const i = port ? st.targets.indexOf(port) : -1;
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cancelNodeLink(canvas, "escape"); return; }
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key] ?? (e.key === "Tab" ? (e.shiftKey ? -1 : 1) : 0);
+      if (step) { e.preventDefault(); const n = st.targets.length; ndDot(st.targets[((i < 0 ? (step > 0 ? -1 : 0) : i) + step + n) % n]).focus(); return; }
+      if ((e.key === "Enter" || e.key === " ") && port) {
+        e.preventDefault();
+        if (i >= 0) { const src = st.source, ok = connectNodePorts(src, port); cancelNodeLink(canvas, ok ? "linked" : "refused", { focus: !ok }); if (ok) ndAnnounce(port, ndText(port).linked(`${ndNodeTitle(src.closest(".ard-node"))}, ${ndPortName(src)}`, `${ndNodeTitle(port.closest(".ard-node"))}, ${ndPortName(port)}`)); }
+        else if (port === st.source) cancelNodeLink(canvas, "escape");
+        return;
+      }
+      return;
+    }
+    // Начать связь: Enter или Пробел на точке порта
+    if ((e.key === "Enter" || e.key === " ") && port && el.closest(".ard-node-port__dot") && !port.closest(".ard-node--static")) { e.preventDefault(); startNodeLink(port); return; }
+    // Удалить связь
+    if ((e.key === "Delete" || e.key === "Backspace") && el.matches(".ard-node-edge[data-from][data-to]")) {
+      e.preventDefault(); const t = ndText(el), layer = el.closest(".ard-node-edges"), all = [...(layer?.querySelectorAll(".ard-node-edge[tabindex]") || [])], i = all.indexOf(el);
+      const scope = ndWorldOf(layer || el), to = ndPort(scope, el.dataset.to, "in"), from = ndPort(scope, el.dataset.from, "out");
+      const said = t.unlinked(`${ndNodeTitle(from?.closest(".ard-node"))}, ${from ? ndPortName(from) : ""}`, `${ndNodeTitle(to?.closest(".ard-node"))}, ${to ? ndPortName(to) : ""}`);
+      if (removeNodeEdge(el)) { ndAnnounce(layer || scope, said); const next = all.filter((x) => x !== el)[Math.min(i, all.length - 2)]; (next?.isConnected ? next : to && ndDot(to))?.focus?.(); }
+      return;
+    }
+    // Сдвиг ноды в фокусе стрелками
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (d && el.matches(".ard-node:not(.ard-node--static)") && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      const c = el.closest(".ard-node-canvas"), k = e.shiftKey ? +(c?.dataset.stepBig || 50) : +(c?.dataset.step || 10);
+      e.preventDefault(); moveNode(el, d[0] * k, d[1] * k);
+    }
+  });
+  // Щелчок мимо или уход фокуса с холста — отменить связь
+  document.addEventListener("pointerdown", (e) => {
+    document.querySelectorAll(".ard-node-canvas[data-linking]").forEach((c) => { if (!(e.target instanceof Element) || !e.target.closest(".ard-node-port[data-link=\"ok\"]")) cancelNodeLink(c, "pointer", { focus: false }); });
+  }, true);
+  document.addEventListener("focusout", (e) => {
+    const c = e.target instanceof Element && ndCanvasOf(e.target); if (!c || !ndLinks.get(c)) return;
+    if (e.relatedTarget instanceof Element && c.contains(e.relatedTarget)) return;
+    setTimeout(() => { if (ndLinks.get(c) && !c.contains(document.activeElement)) cancelNodeLink(c, "blur", { focus: false }); }, 0);
+  });
+}
+
+/* ---------- Подтверждение расхода .ard-run-confirm ---------- */
+// <button … data-confirm aria-haspopup="dialog" aria-controls="id"> (.ard-node-run__go, «Повторить», .ard-run-op) и рядом
+// <div class="ard-run-confirm" id role="dialog" aria-labelledby hidden>: заголовок, [data-run-model], [data-run-cost], [data-run-cancel], [data-run-confirm].
+// Щелчок по кнопке с data-confirm открывает поповер с моделью и ценой, фокус — на «Отмена»; Esc и «Отмена» закрывают (ard-run-cancel { reason }),
+// «Запустить» шлёт ard-run-confirm { model, cost } на кнопку. Первый ли это платный запуск — решает продукт: снимает data-confirm, когда не нужно.
+// Это только интерфейс: списание, ключи и платежи — у продукта. Под [data-ard-owned] — только события (ard-run-ask, ard-run-confirm, ard-run-cancel).
+const ndRunTrig = new WeakMap();
+const ndRunInfo = (btn) => {
+  const run = btn.closest(".ard-node-run"), op = btn.closest(".ard-run-op") || (btn.matches(".ard-run-op") ? btn : null);
+  // Поле «Модель» ноды — кнопка меню в строке запуска: название и версия — её части с текстом
+  const pick = run?.querySelector('button[aria-haspopup="menu"]');
+  const model = btn.dataset.model || op?.querySelector(".ard-run-op__model")?.textContent.trim()
+    || [...(pick?.children || [])].map((x) => x.textContent.trim()).filter(Boolean).join(" ") || "";
+  const cost = btn.dataset.cost || op?.querySelector(".ard-run-op__cost")?.textContent.trim() || run?.querySelector(".ard-node-run__cost")?.textContent.trim() || "";
+  return { model, cost };
+};
+/** Открыть подтверждение у кнопки trigger: { model, cost } — подставить в поповер (иначе берутся из ноды или кнопки ИИ-операции). */
+export function openRunConfirm(pop, trigger, info = {}) {
+  if (!pop) return;
+  const d = { ...(trigger ? ndRunInfo(trigger) : {}), ...info };
+  if (ndOwned(pop)) { ndEmit(trigger || pop, "ard-run-ask", d); return; }
+  pop.querySelectorAll("[data-run-model]").forEach((x) => { x.textContent = d.model || ""; });
+  pop.querySelectorAll("[data-run-cost]").forEach((x) => { x.textContent = d.cost || ""; });
+  pop.dataset.model = d.model || ""; pop.dataset.cost = d.cost || "";
+  if (trigger) { ndRunTrig.set(pop, trigger); trigger.setAttribute("aria-expanded", "true"); }
+  if (!pop.hasAttribute("role")) pop.setAttribute("role", "dialog");
+  pop.hidden = false;
+  (pop.querySelector("[data-run-cancel]") || pop).focus();
+}
+/** Закрыть: reason — "cancel" | "escape" | "outside" | "confirm"; кроме "confirm" шлёт ard-run-cancel { reason }. Фокус возвращается на кнопку. */
+export function closeRunConfirm(pop, reason = "cancel", { focus = true } = {}) {
+  if (!pop || pop.hidden) return;
+  const trigger = ndRunTrig.get(pop);
+  if (reason !== "confirm") ndEmit(trigger || pop, "ard-run-cancel", { reason, model: pop.dataset.model || "", cost: pop.dataset.cost || "" });
+  if (ndOwned(pop)) return;
+  pop.hidden = true; trigger?.setAttribute("aria-expanded", "false");
+  if (focus) trigger?.focus();
+}
+let ndRunOn = false;
+export function startRunConfirms(root = document) {
+  (root.matches?.(".ard-run-confirm") ? [root] : [...(root.querySelectorAll?.(".ard-run-confirm") || [])]).forEach((p) => { if (!ndOwned(p)) { if (!p.hasAttribute("role")) p.setAttribute("role", "dialog"); if (!p.hasAttribute("tabindex")) p.tabIndex = -1; } });
+  if (ndRunOn) return; ndRunOn = true;
+  const popOf = (btn) => { const id = btn.getAttribute("aria-controls"); const p = id && document.getElementById(id); return p?.matches(".ard-run-confirm") ? p : null; };
+  // Захват: панель инструментов останавливает всплытие щелчка
+  document.addEventListener("click", (e) => {
+    if (!(e.target instanceof Element)) return;
+    const pop = e.target.closest(".ard-run-confirm");
+    if (pop) {
+      const trigger = ndRunTrig.get(pop);
+      if (e.target.closest("[data-run-confirm]")) { e.preventDefault(); ndEmit(trigger || pop, "ard-run-confirm", { model: pop.dataset.model || "", cost: pop.dataset.cost || "" }); closeRunConfirm(pop, "confirm"); }
+      else if (e.target.closest("[data-run-cancel]")) { e.preventDefault(); closeRunConfirm(pop, "cancel"); }
+      return;
+    }
+    const btn = e.target.closest("[data-confirm][aria-controls]"), p = btn && popOf(btn); if (!p || btn.disabled) return;
+    e.preventDefault(); e.stopPropagation();
+    p.hidden ? openRunConfirm(p, btn) : closeRunConfirm(p, "cancel");
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    const pop = e.target instanceof Element ? e.target.closest(".ard-run-confirm") : null; if (!pop || pop.hidden) return;
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeRunConfirm(pop, "escape"); return; }
+    if (e.key === "Tab") {
+      const f = [...pop.querySelectorAll("button:not(:disabled), [href], input:not(:disabled), [tabindex='0']")].filter(ndShown); if (!f.length) return;
+      const i = f.indexOf(e.target); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+    }
+  });
+  document.addEventListener("pointerdown", (e) => {
+    document.querySelectorAll(".ard-run-confirm:not([hidden])").forEach((p) => {
+      const t = e.target instanceof Element ? e.target : null, trig = ndRunTrig.get(p);
+      if (t && (p.contains(t) || trig?.contains(t))) return; closeRunConfirm(p, "outside", { focus: false });
+    });
+  });
+}
+
+/** Всё сразу: палитры, мини-карты, пути связей, подписи портов, клавиатура холста и подтверждение расхода. */
+export function startNodes(root = document) { startNodePalette(root); startMinimaps(root); layoutNodeEdges(root); startNodeKeyboard(root); startRunConfirms(root); }

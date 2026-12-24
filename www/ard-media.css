@@ -524,7 +524,7 @@ html:is(.glass-none, [data-glass="none"]) .ard-media-top:has(+ .ard-media-scroll
 .ard-media-rail--icons > .ard-media-rail__item:nth-child(2) { margin-top: auto; }
 .ard-media-rail--icons > .ard-media-rail__item:last-child { margin-bottom: auto; }
 .ard-media-rail--icons .ard-media-logo { margin-bottom: 8px; }
-.ard-media-rail--icons .ard-media-rail__item { justify-content: center; width: 56px; height: 48px; padding: 0; border-radius: var(--ard-r-sm); color: var(--muted); }
+.ard-media-rail--icons .ard-media-rail__item { justify-content: center; width: 56px; height: 48px; padding: 0; border-radius: var(--ard-r-sm); color: var(--ard-icon-muted); }
 .ard-media-rail--icons .ard-media-rail__item[aria-current="page"] { background: none; color: var(--ink); }
 .ard-media-rail--icons .ard-media-rail__item svg { width: 26px; height: 26px; }
 .ard-media-rail__item--compose { background: color-mix(in srgb, var(--ink) 7%, transparent); }

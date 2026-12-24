@@ -38,8 +38,8 @@
 :is(.ard-node, .ard-node-port, .ard-node-edge, .ard-minimap__node, .ard-node-palette__item)[data-type="file"] { --ard-port-c: var(--ard-port-file); }
 
 /* Подписи: --muted с подмесом --ink — AA при 11 px в обеих темах (как --ard-editor-label) */
-:where(.ard-node, .ard-node-palette, .ard-minimap, .ard-node-run) { --ard-node-label: color-mix(in srgb, var(--muted) 78%, var(--ink)); }
-:where(.ard-node, .ard-node-palette, .ard-node-run) svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:where(.ard-node, .ard-node-palette, .ard-minimap, .ard-node-run, .ard-run-op, .ard-run-confirm) { --ard-node-label: color-mix(in srgb, var(--muted) 78%, var(--ink)); }
+:where(.ard-node, .ard-node-palette, .ard-node-run, .ard-run-op, .ard-run-confirm) svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ======================= Холст ======================= */
 /* .ard-node-canvas — рамка холста с сеткой точек; .ard-node-canvas__world — мир в координатах холста (продукт ставит transform: сдвиг и масштаб).
@@ -51,6 +51,8 @@
 .ard-node-canvas__world { position: absolute; inset: 0 auto auto 0; width: var(--ard-world-w, 100%); height: var(--ard-world-h, 100%); transform-origin: 0 0; }
 .ard-node-canvas > .ard-minimap { position: absolute; right: var(--ard-pad-here); bottom: var(--ard-pad-here); z-index: 3; border-radius: var(--ard-r-in); }
 .ard-node-canvas > .ard-node-palette { position: absolute; z-index: 4; }
+/* Живая область холста (role="status"): «Баннер: готово», ход связи с клавиатуры. Не видна, читается диктором; кладёт setNodeState() или продукт */
+.ard-node-canvas__status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* ======================= Нода .ard-node ======================= */
 /* Шапка 32 (значок типа, название, состояние, меню) → порты: входы слева, выходы справа → тело (превью, видео, промпт) → подвал (.ard-node-run).
@@ -122,12 +124,14 @@ textarea.ard-node__prompt:focus-visible { outline: 2px solid var(--ard-focus-c, 
 /* ======================= Порт .ard-node-port ======================= */
 /* Строка 22: точка на рамке ноды и подпись. data-dir="in" — слева, "out" — справа. data-type — тип данных: цвет и форма точки.
    Пока тянут связь: data-link="ok" — можно соединить (точка крупнее с кольцом), "no" — несовместим (приглушён, курсор запрета).
-   data-connected — к порту идёт связь (точка залита полностью у полых форм). */
-.ard-node-port { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 22px; padding: 0 12px; color: var(--ard-node-label); font-size: 11px; }
+   data-connected — к порту идёт связь (точка залита полностью у полых форм).
+   Точка — <button class="ard-node-port__dot"> с именем «Вход: Референсы, картинка» (nodePortLabel из подписи и data-type); хит-зона 24 × 24,
+   строка 24 — зоны соседних портов не налегают (WCAG 2.5.8). Связь с клавиатуры: Enter на точке → data-link-source у порта и data-linking у холста. */
+.ard-node-port { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; height: 24px; padding: 0 12px; color: var(--ard-node-label); font-size: 11px; }
 .ard-node-port[data-dir="out"] { flex-direction: row-reverse; }
 .ard-node-port__label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ard-node-port__dot { position: absolute; top: 50%; left: -7.5px; display: grid; place-items: center; width: 14px; height: 14px; margin-top: -7px; padding: 0; border: 0;
-  border-radius: 50%; corner-shape: round; background: var(--card); cursor: crosshair; touch-action: none;
+  border-radius: 50%; corner-shape: round; background: var(--card); color: inherit; font: inherit; -webkit-appearance: none; appearance: none; cursor: crosshair; touch-action: none;
   transition: transform var(--ard-dur-short) var(--ard-ease-standard), box-shadow var(--ard-dur-short) var(--ard-ease-standard); }
 .ard-node-port[data-dir="out"] .ard-node-port__dot { left: auto; right: -7.5px; }
 .ard-node-port__dot::before { content: ""; width: 10px; height: 10px; background: var(--ard-port-c); }
@@ -141,13 +145,17 @@ textarea.ard-node__prompt:focus-visible { outline: 2px solid var(--ard-focus-c, 
 .ard-node-port[data-type="file"] .ard-node-port__dot::before { width: 9px; clip-path: polygon(0 0, 62% 0, 100% 38%, 100% 100%, 0 100%); }
 .ard-node-port:not([data-type]) .ard-node-port__dot::before, .ard-node-port[data-type="any"] .ard-node-port__dot::before { border-radius: 50%; background: none; box-shadow: inset 0 0 0 2.5px var(--ard-port-c); }
 .ard-node-port:is([data-type="layers"], [data-type="any"], :not([data-type]))[data-connected] .ard-node-port__dot::before { background: var(--ard-port-c); }
+.ard-node-port__dot::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; corner-shape: round; }
 .ard-node-port__dot:hover { transform: scale(1.2); }
-.ard-node-port__dot:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
 .ard-node-port[data-link="ok"] { color: var(--ink); font-weight: 600; }
 .ard-node-port[data-link="ok"] .ard-node-port__dot { transform: scale(1.3); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ard-port-c); }
 .ard-node-port[data-link="no"] { opacity: .38; }
 .ard-node-port[data-link="no"] .ard-node-port__dot { cursor: not-allowed; }
 .ard-node-port[data-link="no"] .ard-node-port__label { text-decoration: line-through; }
+.ard-node-port[data-link-source] { color: var(--ink); font-weight: 600; }
+.ard-node-port[data-link-source] .ard-node-port__dot { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
+/* Кольцо фокуса — поверх кольца типа и источника: --ard-focus-c, ≥ 3:1 к карточке */
+.ard-node-port .ard-node-port__dot:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ard-focus-c, var(--ink)); }
 
 /* ======================= Связи .ard-node-edges / .ard-node-edge ======================= */
 /* <svg class="ard-node-edges"> на весь мир, под нодами; <path class="ard-node-edge" data-type d="nodeEdgePath(from, to)">.
@@ -160,6 +168,9 @@ textarea.ard-node__prompt:focus-visible { outline: 2px solid var(--ard-focus-c, 
 .ard-node-edge[data-selected] { stroke-width: 3; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ard-port-c) 60%, transparent)); }
 .ard-node-edge[data-pending] { stroke-dasharray: 6 5; pointer-events: none; animation: ard-node-dash .6s linear infinite; }
 .ard-node-edge[data-link="no"] { stroke: var(--warn); }
+/* Связь в фокусе (tabindex и имя ставит labelNodePorts; Delete — удалить): линия цветом кольца фокуса, толще */
+.ard-node-edge:focus { outline: none; }
+.ard-node-edge:focus-visible { stroke: var(--ard-focus-c, var(--ink)); stroke-width: 4; }
 @keyframes ard-node-dash { to { stroke-dashoffset: -11; } }
 
 /* ======================= Палитра .ard-node-palette ======================= */
@@ -200,7 +211,14 @@ textarea.ard-node__prompt:focus-visible { outline: 2px solid var(--ard-focus-c, 
 /* Поле «Модель» (переключатель модели ИИ-набора: кнопка и меню, плотность — в стилях ИИ-набора), оценка стоимости и «Запустить».
    Стоимость считает продукт по модели и параметрам; до запуска видна всегда — вызов по API платный. */
 .ard-node__foot { container: ard-node-run / inline-size; }
+/* Узко (26.5.35.0): название модели сжимается с многоточием (версия — первой), цена и «Запустить» видны целиком; уже 220 — цена уходит второй строкой */
 .ard-node-run { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0; }
+@container ard-node-run (max-width: 220px) {
+  .ard-node-run { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+  .ard-node-run > [aria-haspopup="menu"] { justify-self: start; max-width: 100%; }
+  .ard-node-run > .ard-node-run__go { grid-column: 2; grid-row: 1; }
+  .ard-node-run > .ard-node-run__cost { grid-column: 1 / -1; grid-row: 2; margin-left: 0; white-space: normal; }
+}
 .ard-node-run__cost { flex: none; display: inline-flex; align-items: center; gap: 3px; margin-left: auto; color: var(--ard-node-label); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ard-node-run__cost svg { width: 12px; height: 12px; }
 .ard-node-run__go { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 26px; padding: 0 10px; border: 0;
@@ -210,6 +228,56 @@ textarea.ard-node__prompt:focus-visible { outline: 2px solid var(--ard-focus-c, 
 .ard-node-run__go:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
 .ard-node-run__go:disabled { opacity: var(--ard-disabled, .4); cursor: default; }
 .ard-node-run__go[data-stop] { background: var(--field); color: var(--ink); }
+.ard-node:has(.ard-run-confirm:not([hidden])) { z-index: 5; }
+.ard-node-run > .ard-run-confirm { top: calc(100% + 6px); right: -8px; }
+.ard-node-run > .ard-run-confirm[data-side="top"] { top: auto; bottom: calc(100% + 6px); }
+
+/* ======================= Кнопка ИИ-операции .ard-run-op ======================= */
+/* Платная операция на панели инструментов (монтаж: «Автосубтитры», «Автомонтаж»): значок, название, модель и цена — цена видна всегда,
+   уже 480 остаются значок и цена (название — для диктора и в data-tip). <button class="ard-run-op" data-confirm aria-haspopup="dialog" aria-controls="…"> → __icon, __name, __model, __cost.
+   В .ard-toolbar — пункт обхода стрелками (startToolbars) и не «инструмент»: не нажимается, а запускает. Рядом — .ard-run-confirm. */
+.ard-run-op { position: relative; display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; height: 32px; padding: 0 8px 0 6px; border: 0;
+  border-radius: var(--ard-r-in, var(--ard-r-sm)); background: none; color: var(--ink); font: inherit; font-size: 12px; line-height: 16px; white-space: nowrap; cursor: pointer; }
+.ard-run-op:hover, .ard-run-op[aria-expanded="true"] { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.ard-run-op:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ard-focus-c, var(--ink)); }
+.ard-run-op:disabled { opacity: var(--ard-disabled, .4); cursor: default; }
+.ard-run-op__icon { display: grid; place-items: center; flex: none; color: var(--ink); }
+.ard-run-op__icon svg, .ard-run-op > svg:first-child { width: 18px; height: 18px; }
+.ard-run-op__name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.ard-run-op__model { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ard-node-label); font-size: 11px; }
+.ard-run-op__cost { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; height: 20px; border-radius: var(--ard-r-full); corner-shape: round;
+  background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ard-run-op__cost svg { width: 12px; height: 12px; }
+.ard-run-op[data-state="run"] .ard-run-op__icon svg { animation: ard-spin 1s linear infinite; }
+/* Узко (телефон): видны значок и цена, название и модель — только для диктора и в подсказке data-tip; цена не прячется никогда */
+@media (max-width: 480px) {
+  .ard-run-op { gap: 4px; padding: 0 6px; }
+  .ard-run-op__name, .ard-run-op__model { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.ard-toolbar .ard-run-confirm { left: 0; bottom: calc(100% + 10px); }
+.ard-toolbar[data-menu="down"] .ard-run-confirm { bottom: auto; top: calc(100% + 10px); }
+
+/* ======================= Подтверждение расхода .ard-run-confirm ======================= */
+/* Поповер у кнопки с data-confirm: первый платный запуск ноды, «Повторить», ИИ-операция. Модель и цена — [data-run-model], [data-run-cost];
+   «Отмена» [data-run-cancel] получает фокус при открытии, Esc закрывает; «Запустить» [data-run-confirm] шлёт ard-run-confirm. Только интерфейс: платёж — у продукта. */
+.ard-run-confirm { --ard-r-here: var(--ard-r-md); --ard-pad-here: 12px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  position: absolute; z-index: 8; display: grid; gap: 8px; width: min(248px, calc(100vw - 32px)); padding: var(--ard-pad-here); border: 1px solid var(--line);
+  border-radius: var(--ard-r-here); background: var(--card); color: var(--ink); box-shadow: 0 8px 28px rgb(0 0 0 / .18);
+  font-size: 13px; line-height: 18px; font-weight: 400; text-align: left; white-space: normal; cursor: default; user-select: text; -webkit-user-select: text; }
+.ard-run-confirm[hidden] { display: none; }
+.ard-run-confirm:focus { outline: none; }
+.ard-run-confirm__title { margin: 0; font-weight: 700; }
+.ard-run-confirm__rows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; margin: 0; font-size: 12px; line-height: 16px; }
+.ard-run-confirm__rows dt { color: var(--ard-node-label); }
+.ard-run-confirm__rows dd { margin: 0; text-align: right; overflow-wrap: anywhere; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ard-run-confirm__note { margin: 0; color: var(--ard-node-label); font-size: 11px; line-height: 14px; }
+.ard-run-confirm__actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.ard-run-confirm__btn { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 12px; border: 0; border-radius: var(--ard-r-in);
+  background: var(--field); color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.ard-run-confirm__btn:hover { background: color-mix(in srgb, var(--field) 80%, var(--ink)); }
+.ard-run-confirm__btn--go { background: var(--ctl); color: var(--ctl-fg); }
+.ard-run-confirm__btn--go:hover { background: color-mix(in srgb, var(--ctl) 88%, var(--ctl-fg)); }
+.ard-run-confirm__btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ard-focus-c, var(--ink)); }
 
 @media (prefers-reduced-motion: reduce) {
   .ard-node-port__dot, .ard-node-edge, .ard-node__head::after { transition: none; }

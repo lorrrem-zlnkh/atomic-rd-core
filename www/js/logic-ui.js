@@ -132,7 +132,27 @@ export function openLoginRequest(card) {
   if (!card) return;
   const was = document.activeElement; if (was instanceof HTMLElement && !card.contains(was) && was !== document.body) lgxFocusBack.set(card, was);
   card.hidden = false; if (!card.hasAttribute("tabindex")) card.tabIndex = -1;
-  card.focus({ preventScroll: true });
+  if (!lgxOwned(card)) lgxDescribe(card);
+  // Фокус — на «Отклонить» (accessibility-review Fima 24.12): Enter сразу после появления окна не выдаёт ключи без сверки слов
+  const deny = card.querySelector('[data-login-answer="deny"]:not(:disabled)');
+  (deny || card).focus({ preventScroll: true });
+}
+// Слова и строка «Ключ изменился» звучат при открытии: aria-describedby карточки — к уже заданным добавляются их id
+function lgxDescribe(card) {
+  const ids = (card.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+  card.querySelectorAll(":scope .ard-login-request__words, :scope .ard-login-request__changed").forEach((el, i) => {
+    if (!el.id) el.id = `${card.id || "ard-login"}-${el.classList.contains("ard-login-request__words") ? "words" : "changed"}-${++lgxSeq}`;
+    if (!ids.includes(el.id)) ids.push(el.id);
+  });
+  if (ids.length) card.setAttribute("aria-describedby", ids.join(" "));
+  // Модальный показ (role="dialog" или внутри .dialog-root): aria-modal, Tab держится внутри (onKey)
+  if (card.matches('[role="dialog"], [role="alertdialog"]') || card.closest(".dialog-root")) card.setAttribute("aria-modal", "true");
+}
+let lgxSeq = 0;
+// Слова отпечатка — ровно четыре: иначе сверка теряет смысл, а сетка 2×2 — ряд
+function lgxCheckWords(w) {
+  const n = [...w.children].filter((c) => !c.classList.contains("ard-login-request__sr")).length;
+  if (n !== 4 && typeof console !== "undefined") console.warn(`Atomic RD: в .ard-login-request__words ${n} слов вместо четырёх`, w);
 }
 /** Ответ на запрос: allow | deny | expired. Событие ard-login-request (отменяемое), затем итог на месте кнопок и фокус обратно. */
 export function answerLoginRequest(card, answer, { at = new Date(), text } = {}) {
@@ -197,6 +217,7 @@ function lgxWords(host) {
   const list = [...(host.matches(".ard-login-request__words") ? [host] : []), ...host.querySelectorAll(".ard-login-request__words")];
   list.forEach((w) => {
     if (lgxOwned(w) || w.querySelector(":scope > .ard-login-request__sr")) return;
+    lgxCheckWords(w);
     const kids = [...w.children], words = kids.map((c) => c.textContent.trim()).filter(Boolean);
     kids.forEach((c) => c.setAttribute("aria-hidden", "true"));
     const sr = document.createElement("span"); sr.className = "ard-login-request__sr"; sr.textContent = words.join(" "); w.prepend(sr);
@@ -246,7 +267,11 @@ export function startLoginRequests(root = document) {
     const t = e.target instanceof Element ? e.target : null, card = t?.closest(".ard-login-request");
     if (!card || lgxDone(card) || e.isComposing) return;
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (card.hasAttribute("data-confirm")) cancelLoginRequest(card); else answerLoginRequest(card, "deny"); return; }
-    if (e.key === "Enter" && !t.closest("button, a[href], input, textarea, select, summary") && !card.hasAttribute("data-confirm")) { e.preventDefault(); allow(card); }
+    // Enter на самой карточке ничего не разрешает: «Разрешить» — только своей кнопкой (accessibility-review Fima 24.12)
+    if (e.key === "Tab" && card.getAttribute("aria-modal") === "true") {
+      const f = [...card.querySelectorAll("button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex='-1'])")].filter((x) => !x.closest("[hidden]") && x.getClientRects().length);
+      if (f.length && (e.shiftKey ? document.activeElement === f[0] || document.activeElement === card : document.activeElement === f[f.length - 1])) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
+    }
   };
   root.addEventListener("click", onClick); root.addEventListener("keydown", onKey);
   lgxScanRequests(root.documentElement || root);

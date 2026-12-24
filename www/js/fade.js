@@ -7,7 +7,7 @@
 // Однострочный текст компонентов: правила, где раньше стояло многоточие (text-overflow: clip в CSS)
 const TEXT = [
   ".ard-fade-text", ".row .t", ".row .s", ".ard-shots__file small", ".ard-checklist__title", ".ard-checklist__sub", ".gsel span", ".leg > span:not(.bar):not(.v)", ".shot-file small", ".day .names span", ".ic span",
-  ".ard-appbar__title", ".ard-list-item__headline", ".ard-navdrawer__label", ".ard-searchbar__text", ".ard-combobox__input", ".ard-combobox__text", ".ard-tree__label",
+  ".ard-appbar__title", ".ard-list-item__headline", ".ard-navdrawer__label", ".ard-searchbar__text", ".ard-combobox__input", ".ard-combobox__text",
   ".ard-acc-balance__cap", ".ard-acc-conv__top b", ".ard-acc-menu__item b", ".ard-acc-person .ard-acc-tile__cap", ".ard-acc-row__sub", ".ard-acc-row__title", ".ard-acc-thread__who b",
   ".ard-call-fav__name span", ".ard-call-recent__name", ".ard-chat-row__name", ".ard-keypad__number", ".ard-gcall-bar__name", ".ard-gcall-person__name", ".ard-gcall-tile__name",
   ".ard-crm-deal__company", ".ard-crm-deal__step", ".ard-crm-funnel__name", ".ard-crm-leaders__who b", ".ard-crm-minideal__name",

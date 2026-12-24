@@ -173,7 +173,7 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
 .ard-toolbar__tool:focus-visible, .ard-toolbar__more:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
 .ard-toolbar__tool:disabled { opacity: var(--ard-disabled); cursor: default; }
 .ard-toolbar__group { position: relative; display: inline-flex; align-items: center; }
-.ard-toolbar__more { width: 14px; border-radius: var(--ard-r-xs); color: var(--muted); }
+.ard-toolbar__more { width: 14px; border-radius: var(--ard-r-xs); color: var(--ard-icon-muted); }
 .ard-toolbar__more svg { width: 12px; height: 12px; transition: transform var(--ard-dur-short) var(--ard-ease-standard); }
 .ard-toolbar__more[aria-expanded="true"] { color: var(--ink); }
 .ard-toolbar__more[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -219,7 +219,7 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
 .ard-tree--virtual .ard-tree__viewport { position: relative; height: var(--ard-layers-h, 320px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .ard-tree--virtual .ard-tree__spacer-y { width: 1px; }
 .ard-tree--virtual .ard-tree__rows { position: absolute; top: 0; left: 0; right: 0; }
-.ard-tree--virtual .ard-tree__item:focus-visible > .ard-tree__row { box-shadow: inset 0 0 0 2px var(--accent); }
+.ard-tree--virtual .ard-tree__item:focus-visible > .ard-tree__row { box-shadow: inset 0 0 0 2px var(--ard-focus-c, var(--ink)), inset 0 0 0 4px var(--bg); }
 
 /* ======================= Секция свойств .ard-prop-section ======================= */
 /* Плотная секция правой панели: заголовок с раскрытием, кнопки действий справа, свёрнутое состояние. Секции разделены линией. */
@@ -230,7 +230,7 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
 .ard-prop-section__head { display: flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 8px; }
 .ard-prop-section__toggle { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; height: 28px; padding: 0 4px; border: 0; border-radius: var(--ard-r-xs); background: none;
   color: var(--ink); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
-.ard-prop-section__toggle svg { width: 12px; height: 12px; color: var(--muted); transition: transform var(--ard-dur-short) var(--ard-ease-standard); }
+.ard-prop-section__toggle svg { width: 12px; height: 12px; color: var(--ard-icon-muted); transition: transform var(--ard-dur-short) var(--ard-ease-standard); }
 .ard-prop-section__toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
 .ard-prop-section__toggle:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: -2px; }
 .ard-prop-section__title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
@@ -274,13 +274,23 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
 .ard-comment-pin:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
 .ard-comment-pin[data-active] { box-shadow: 0 0 0 2px var(--ink), 0 4px 14px rgb(0 0 0 / .18); }
 .ard-comment-pin[data-dragging] { cursor: grabbing; box-shadow: 0 6px 18px rgb(0 0 0 / .22), 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
-.ard-comment-pin[data-resolved] { filter: grayscale(1); opacity: .75; }
+/* Решён (accessibility-review 24.12.2026, 1.4.3 и 1.4.1): не прозрачность, а серый аватар --muted с инициалами --card (≥ 4.5:1 в обеих темах)
+   и значок-галочка внизу справа: круг --ink в кольце --card, галочка --card — отличие не только цветом */
+.ard-comment-pin[data-resolved] .ard-comment-pin__face { background: var(--muted); color: var(--card); }
+.ard-comment-pin[data-resolved] img.ard-comment-pin__face, .ard-comment-pin[data-resolved] .ard-comment-pin__face img { filter: grayscale(1); }
+.ard-comment-pin[data-resolved]::before, .ard-comment-pin[data-resolved]::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; pointer-events: none; }
+.ard-comment-pin[data-resolved]::before { border-radius: var(--ard-r-full); corner-shape: round; background: var(--ink); box-shadow: 0 0 0 2px var(--card); }
+.ard-comment-pin[data-resolved]::after { background: var(--card);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 10px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 10px no-repeat; }
+/* Перенос с клавиатуры (M): метка в data-dragging, кольцо фокуса остаётся */
+.ard-comment-pin[data-dragging]:focus-visible { box-shadow: var(--ard-focus-ring), 0 6px 18px rgb(0 0 0 / .22); }
 .ard-comment-pin[data-draft] { width: var(--ard-comment-pin); height: var(--ard-comment-pin); background: var(--accent); pointer-events: none; }
 .ard-comment-pin[data-draft] > * { display: none; }
 .ard-comment-pin__face { flex: none; width: 24px; height: 24px; font-size: 10px; }
 .ard-comment-pin__face img, img.ard-comment-pin__face { width: 24px; height: 24px; border-radius: var(--ard-r-full); corner-shape: round; object-fit: cover; }
 .ard-comment-pin__dot { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: var(--ard-r-full); corner-shape: round;
-  background: var(--accent); box-shadow: 0 0 0 2px var(--card); pointer-events: none; }
+  background: var(--accent); box-shadow: inset 0 0 0 1px var(--ink), 0 0 0 2px var(--card); pointer-events: none; } /* 1.4.11: обводка --ink 1 px — лимон на белом 1.31:1 */
 .ard-comment-pin:not([data-unread]) .ard-comment-pin__dot { display: none; }
 /* Начало комментария раскрывается на месте: сетка 0fr → 1fr, без замера в JS */
 .ard-comment-pin__preview { display: grid; grid-template-columns: 0fr; grid-template-rows: 0fr; opacity: 0;
@@ -299,3 +309,54 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
 .ard-comment-cluster:hover { box-shadow: 0 4px 14px rgb(0 0 0 / .18), 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); }
 .ard-comment-cluster:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
 @media (prefers-reduced-motion: reduce) { .ard-comment-pin, .ard-comment-pin__preview { transition: none; } }
+/* Слой меток: role="group" с aria-label, один Tab-стоп (roving tabindex), стрелки — по меткам в порядке чтения; M — перенос.
+   __status — объявление режима переноса для чтеца (startCommentThreads создаёт его сам) */
+.ard-comment-pins__status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ======================= Тред комментариев (Fima, design-critique и accessibility-review 24.12.2026) =======================
+   .ard-comment-thread — карточка ветки 320, как в Figma: шапка __head (✓ «Решено» ↔ «Открыть снова» с aria-pressed, ⋯ — меню
+   «Изменить» / «Удалить» по правам data-can-edit / data-can-delete, × «Закрыть»), системная подпись __note («Слой удалён»),
+   лента ответов __log (role="log", aria-live="polite") и поле ответа .ard-crm-composer--inline. Поведение — startCommentThreads(). */
+.ard-comment-thread { --ard-r-here: var(--ard-r-surface); --ard-pad-here: 12px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  position: relative; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; width: 320px; max-width: calc(100vw - 32px); max-height: min(560px, 80dvh);
+  border-radius: var(--ard-r-here); background: var(--card); color: var(--ink);
+  box-shadow: 0 8px 28px rgb(0 0 0 / .16), 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); }
+.ard-comment-thread[hidden] { display: none; }
+.ard-comment-thread__head { display: flex; align-items: center; gap: 2px; min-height: 48px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--ard-hairline); }
+.ard-comment-thread__title { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: 14px; font-weight: 700; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; }
+.ard-comment-thread__btn { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--ard-r-full); corner-shape: round;
+  background: none; color: var(--subtle); font: inherit; cursor: pointer; transition: background var(--ard-dur-short), color var(--ard-dur-short); }
+.ard-comment-thread__btn svg { width: 18px; height: 18px; }
+.ard-comment-thread__btn:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+.ard-comment-thread__btn:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-comment-thread__btn[aria-pressed="true"], .ard-comment-thread__btn[aria-pressed="true"]:hover { background: var(--ink); color: var(--card); }
+.ard-comment-thread__more { position: relative; display: inline-flex; }
+.ard-menu.ard-comment-thread__menu { position: absolute; z-index: 3; top: calc(100% + 4px); right: 0; min-width: 180px; }
+.ard-comment-thread__menu .ard-menu__item { min-height: 36px; font-size: 13px; }
+/* Пункты по правам: без data-can-edit нет «Изменить», без data-can-delete — «Удалить», без обоих — и самой ⋯ */
+.ard-comment-thread:not([data-can-edit]) .ard-comment-thread__menu [data-act="edit"],
+.ard-comment-thread:not([data-can-delete]) .ard-comment-thread__menu [data-act="delete"],
+.ard-comment-thread__menu [role="menuitem"][hidden],
+.ard-comment-thread:not([data-can-edit], [data-can-delete]) .ard-comment-thread__more { display: none; }
+.ard-comment-thread__note { margin: 0; padding: 8px 16px; border-bottom: 1px solid var(--ard-hairline); background: color-mix(in srgb, var(--ink) 4%, transparent);
+  color: var(--subtle); font-size: 12px; line-height: 16px; }
+.ard-comment-thread__note:empty, .ard-comment-thread__note[hidden] { display: none; }
+.ard-comment-thread__log { display: grid; align-content: start; gap: 12px; min-height: 0; padding: 12px 16px; overflow-y: auto; overscroll-behavior: contain; }
+.ard-comment-thread__face { flex: none; width: 24px; height: 24px; font-size: 10px; }
+.ard-comment-thread > .ard-crm-composer--inline { margin: 0 var(--ard-pad-here) var(--ard-pad-here); }
+
+/* ======================= Упоминания в поле ответа (.ard-crm-composer) =======================
+   После «@» над полем — список .ard-mention-list (role="listbox"): участники и агенты с бейджем «ИИ». У поля aria-controls,
+   aria-expanded, aria-activedescendant; ↑↓ — по списку, Enter или Tab — вставить «@Имя », Esc — закрыть только список. */
+.ard-menu.ard-mention-list { position: absolute; z-index: 4; left: 0; bottom: calc(100% + 4px); width: min(280px, calc(100vw - 32px)); min-width: 0; max-width: none;
+  max-height: 240px; overflow-y: auto; overscroll-behavior: contain; align-content: start; }
+.ard-menu__item.ard-mention-list__item { min-height: 40px; gap: 8px; font-size: 13px; text-align: start; cursor: pointer; }
+.ard-mention-list__item[hidden] { display: none; }
+/* Выбранный пункт (aria-activedescendant) — заливка и кольцо фокуса: фокус остаётся в поле, видно, куда он указывает (2.4.7) */
+.ard-mention-list__item[aria-selected="true"] { background: color-mix(in srgb, var(--ink) 8%, transparent); box-shadow: inset 0 0 0 2px var(--ard-focus-c); }
+.ard-mention-list__face { flex: none; width: 24px; height: 24px; font-size: 10px; }
+.ard-mention-list__name { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); white-space: nowrap; text-overflow: ellipsis; }
+.ard-mention-list__sub { flex: none; color: var(--muted); font-size: 12px; }
+.ard-mention-list__badge { flex: none; padding: 1px 6px; border-radius: var(--ard-r-full); corner-shape: round; background: color-mix(in srgb, var(--accent) 40%, transparent);
+  color: var(--ink); font-size: 11px; line-height: 14px; font-weight: 700; }
+.ard-mention-list__empty { padding: 8px 12px; color: var(--muted); font-size: 13px; line-height: 18px; }

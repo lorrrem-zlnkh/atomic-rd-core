@@ -224,7 +224,7 @@
    изгиб у края добавляет js/liquid.js (Chromium), остальное — чистый CSS. Значения по умолчанию и готовые стили — в ard-glass.css. */
 :where(.ard-liquid) { position: relative; border-radius: var(--ard-r-surface); }
 .ard-liquid.ard-liquid.ard-liquid {
-  --ink: var(--ard-liquid-ink); --subtle: color-mix(in srgb, var(--ard-liquid-ink) 92%, transparent); --muted: color-mix(in srgb, var(--ard-liquid-ink) 66%, transparent);
+  --ink: var(--ard-liquid-ink); --subtle: color-mix(in srgb, var(--ard-liquid-ink) 92%, transparent); --muted: color-mix(in srgb, var(--ard-liquid-ink) 66%, transparent); --ard-icon-muted: var(--muted);
   --ard-hairline: color-mix(in srgb, var(--ard-liquid-ink) 18%, transparent);
   color: var(--ard-liquid-ink); text-shadow: var(--ard-liquid-text-shadow); border: 0; isolation: isolate;
   background: color-mix(in srgb, var(--ard-liquid-tint) var(--ard-liquid-tint-opacity), transparent);

@@ -22,7 +22,11 @@
 // у клипа --ard-clip-start, --ard-clip-dur, --ard-clip-in (сдвиг в исходнике), --ard-clip-src (длина исходника, необязательно).
 // События (всплывают, отменяемые): ard-timeline-seek { time, frame, final }, ard-clip-select { id, additive },
 // ard-clip-move { id, start, track, final }, ard-clip-trim { id, edge, start, duration, in, final },
-// ard-player-command { command, value }, ard-player-time { time }, ard-subtitle-change { id, text | start, end }, ard-subtitle-seek { id, time }.
+// ard-player-command { command, value }, ard-player-time { time }, ard-subtitle-change { id, text | start, end }, ard-subtitle-seek { id, time },
+// ard-subtitle-invalid { id, edge, value, reason }.
+// Клавиатура клипа (дорожка — listbox, один Tab-стоп): ←/→ — соседний клип, ↑/↓ — клип соседней дорожки, Home/End, Enter/пробел — выбрать;
+// Alt+←/→ — перенос на кадр, Alt+↑/↓ — на соседнюю дорожку той же природы; [ / Shift+[ — начало на кадр раньше/позже,
+// ] / Shift+] и Alt+Shift+←/→ — конец. Головка: ←/→ — кадр, Shift — секунда, PageUp/PageDown — 10 секунд, Home/End.
 
 /** Значения по умолчанию: 25 кадров в секунду, 40 px на секунду, деления шкалы не теснее 72 px. */
 export const MONTAGE = { fps: 25, pps: 40, minTickGap: 72 };
@@ -53,6 +57,42 @@ export function parseTimecode(str, fps = MONTAGE.fps) {
   const [hh, mm, ss, ff] = [...Array(4 - parts.length).fill(0), ...parts.map(Number)];
   if (mm > 59 || ss > 59 || ff >= fps) return null;
   return ((hh * 60 + mm) * 60 + ss) + ff / fps;
+}
+
+// Склонение: 1 секунда, 2 секунды, 5 секунд
+const ardMtPlural = (n, [one, few, many]) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+const ardMtLang = (el) => ((el?.closest?.("[lang]")?.lang || document.documentElement.lang || "ru").slice(0, 2) === "en" ? "en" : "ru");
+const ARD_MT_WORDS = {
+  ru: { h: ["час", "часа", "часов"], m: ["минута", "минуты", "минут"], s: ["секунда", "секунды", "секунд"], f: ["кадр", "кадра", "кадров"], frame: "кадр",
+    start: "начало", length: "длина", clip: "Клип", paused: "Пауза", tcBad: (fps) => `Формат ЧЧ:ММ:СС:КК, кадров меньше ${fps}`, order: "Начало должно быть раньше конца" },
+  en: { h: ["hour", "hours", "hours"], m: ["minute", "minutes", "minutes"], s: ["second", "seconds", "seconds"], f: ["frame", "frames", "frames"], frame: "frame",
+    start: "start", length: "length", clip: "Clip", paused: "Paused", tcBad: (fps) => `Format HH:MM:SS:FF, fewer than ${fps} frames`, order: "Start must be before end" },
+};
+const ardMtUnit = (n, forms, lang) => `${n} ${lang === "en" ? (n === 1 ? forms[0] : forms[1]) : ardMtPlural(n, forms)}`;
+
+/**
+ * Время словами для скринридера: 2 с при 25 к/с → «2 секунды, кадр 0» (en — «2 seconds, frame 0»), 65,12 → «1 минута 5 секунд, кадр 3».
+ * frames: "always" (по умолчанию, для головки) или "auto" — без кадра, если он нулевой, иначе «7 секунд 10 кадров» (для длины клипа).
+ */
+export function timecodeWords(sec, fps = MONTAGE.fps, lang = "ru", { frames = "always" } = {}) {
+  fps = Math.max(1, Math.round(fps) || MONTAGE.fps); const L = ARD_MT_WORDS[lang === "en" ? "en" : "ru"], lg = lang === "en" ? "en" : "ru";
+  let f = Math.max(0, Math.round((+sec || 0) * fps));
+  const ff = f % fps; f = (f - ff) / fps;
+  const ss = f % 60; f = (f - ss) / 60;
+  const mm = f % 60, hh = (f - mm) / 60;
+  const parts = [];
+  if (hh) parts.push(ardMtUnit(hh, L.h, lg));
+  if (mm) parts.push(ardMtUnit(mm, L.m, lg));
+  if (ss || !parts.length) parts.push(ardMtUnit(ss, L.s, lg));
+  const time = parts.join(" ");
+  if (frames === "auto") return ff ? (ss || hh || mm ? `${time} ${ardMtUnit(ff, L.f, lg)}` : ardMtUnit(ff, L.f, lg)) : time;
+  return `${time}, ${L.frame} ${ff}`;
+}
+
+/** Доступное имя клипа: «Город, начало 7 секунд, длина 9 секунд». Продукт под [data-ard-owned] ставит его в aria-label сам. */
+export function clipLabel({ name = "", start = 0, duration = 0, fps = MONTAGE.fps, lang = "ru" } = {}) {
+  const L = ARD_MT_WORDS[lang === "en" ? "en" : "ru"], w = (t) => timecodeWords(t, fps, lang, { frames: "auto" });
+  return `${String(name).trim() || L.clip}, ${L.start} ${w(start)}, ${L.length} ${w(duration)}`;
 }
 
 /**
@@ -114,7 +154,31 @@ export function setTimelineTime(tl, time) {
   const sc = timelineScale(tl), t = sc.clamp(time);
   tl.style.setProperty("--ard-tl-time", String(ardMtRound(t)));
   const ph = tl.querySelector(".ard-timeline__playhead");
-  if (ph) { ph.setAttribute("aria-valuenow", String(ardMtRound(t))); ph.setAttribute("aria-valuetext", formatTimecode(t, sc.fps)); }
+  if (ph) { ph.setAttribute("aria-valuenow", String(ardMtRound(t))); ph.setAttribute("aria-valuetext", timecodeWords(t, sc.fps, ardMtLang(tl))); }
+}
+
+// Клипы дорожки по времени (порядок для стрелок), не по DOM
+const ardMtLaneClips = (lane) => [...(lane?.querySelectorAll(":scope > .ard-clip") || [])].sort((a, b) => ardMtNum(a, "--ard-clip-start") - ardMtNum(b, "--ard-clip-start"));
+const ardMtLanes = (tl) => [...tl.querySelectorAll(".ard-timeline__track > .ard-timeline__lane")];
+/** Имена клипов (начало и длина словами) и один Tab-стоп на дорожку: выбранный клип, иначе первый. */
+function ardMtNameClips(tl) {
+  if (ardMtOwned(tl)) return;
+  const fps = timelineScale(tl).fps, lang = ardMtLang(tl);
+  ardMtLanes(tl).forEach((lane) => {
+    if (lane.getAttribute("role") === "listbox") {
+      if (!lane.hasAttribute("aria-orientation")) lane.setAttribute("aria-orientation", "horizontal");
+      if (!lane.hasAttribute("aria-multiselectable")) lane.setAttribute("aria-multiselectable", "true");
+    }
+    const clips = ardMtLaneClips(lane); if (!clips.length) return;
+    const zero = clips.filter((c) => c.getAttribute("tabindex") === "0");
+    const cur = clips.find((c) => c === document.activeElement) || (zero.length === 1 ? zero[0] : null) || clips.find((c) => c.getAttribute("aria-selected") === "true") || clips[0];
+    clips.forEach((c) => {
+      c.setAttribute("tabindex", c === cur ? "0" : "-1");
+      const s = ardMtClipState(c), name = c.dataset.name || c.querySelector(".ard-clip__label")?.textContent || "";
+      const label = clipLabel({ name, start: s.start, duration: s.dur, fps, lang });
+      if (c.getAttribute("aria-label") !== label) c.setAttribute("aria-label", label);
+    });
+  });
 }
 
 /** Перерисовать шкалу и волны таймлайна (после смены масштаба или новых клипов). Вызывается и сама — на прокрутке и смене style. */
@@ -125,8 +189,9 @@ export function refreshTimeline(tl) {
   if (ph) {
     ph.setAttribute("aria-valuemin", "0");
     if (Number.isFinite(sc.duration)) ph.setAttribute("aria-valuemax", String(sc.duration));
-    const t = ardMtNum(tl, "--ard-tl-time", 0); ph.setAttribute("aria-valuenow", String(ardMtRound(t))); ph.setAttribute("aria-valuetext", formatTimecode(t, sc.fps));
+    const t = ardMtNum(tl, "--ard-tl-time", 0); ph.setAttribute("aria-valuenow", String(ardMtRound(t))); ph.setAttribute("aria-valuetext", timecodeWords(t, sc.fps, ardMtLang(tl)));
   }
+  ardMtNameClips(tl);
   if (ruler) {
     // Видимый отрезок с запасом в экран по обе стороны: длинный проект не рисует тысячи делений
     const vis = Math.max(0, tl.scrollLeft - sc.head), w = tl.clientWidth || 1200;
@@ -155,6 +220,8 @@ function ardMtInitTimeline(tl) {
   refreshTimeline(tl);
   let raf = 0; tl.addEventListener("scroll", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => refreshTimeline(tl)); }, { passive: true });
   new MutationObserver(() => refreshTimeline(tl)).observe(tl, { attributes: true, attributeFilter: ["style", "data-fps"] });
+  // Новый клип, другое название — имена и Tab-стопы заново (свои aria-label и tabindex сюда не попадают: только узлы и текст)
+  new MutationObserver(() => ardMtNameClips(tl)).observe(tl, { childList: true, characterData: true, subtree: true });
 }
 
 const ardMtClipState = (clip) => ({ start: ardMtNum(clip, "--ard-clip-start"), dur: ardMtNum(clip, "--ard-clip-dur"), in: ardMtNum(clip, "--ard-clip-in"), src: ardMtNum(clip, "--ard-clip-src", Infinity) });
@@ -176,6 +243,22 @@ function ardMtApplyClip(clip, { start, duration, in: inPt }) {
   if (start !== undefined) clip.style.setProperty("--ard-clip-start", String(start));
   if (duration !== undefined) clip.style.setProperty("--ard-clip-dur", String(duration));
   if (inPt !== undefined) clip.style.setProperty("--ard-clip-in", String(inPt));
+  const tl = clip.closest(".ard-timeline"); if (tl) ardMtNameClips(tl);
+}
+// Перенос на другую дорожку без продукта: узел переезжает в её полосу, фокус остаётся на клипе
+function ardMtApplyTrack(tl, clip, trackId) {
+  if (ardMtOwned(clip)) return;
+  const track = [...tl.querySelectorAll(":scope > .ard-timeline__track")].find((t) => ardMtTrackId(t) === trackId);
+  const lane = track?.querySelector(".ard-timeline__lane"); if (!lane || lane === clip.parentElement) return;
+  const had = clip.matches(":focus"); lane.append(clip); if (had) clip.focus({ preventScroll: true });
+  ardMtNameClips(tl);
+}
+// Соседняя дорожка той же природы (видео к видео) выше (-1) или ниже (+1)
+function ardMtNextTrack(tl, clip, dir) {
+  const own = clip.closest(".ard-timeline__track"), kind = own?.dataset.kind;
+  const all = [...tl.querySelectorAll(":scope > .ard-timeline__track")], i = all.indexOf(own);
+  for (let k = i + dir; k >= 0 && k < all.length; k += dir) if (all[k].dataset.kind === kind && !all[k].hasAttribute("data-locked")) return all[k];
+  return null;
 }
 // Перенос и обрезка: dt — сдвиг в секундах (уже по кадрам). → detail события
 function ardMtClipEdit(tl, clip, mode, s, dt, track, final) {
@@ -224,7 +307,7 @@ function ardMtTimelineDown(e) {
       const track = ardMtTrackId(over && over.closest(".ard-timeline") === tl && over.dataset.kind === kind ? over : clip.closest(".ard-timeline__track"));
       const [name, detail, apply] = ardMtClipEdit(tl, clip, mode, s, dt, track, final);
       const key = JSON.stringify(detail); if (key === last && !final) return; last = key;
-      if (ardMtFire(clip, name, detail)) ardMtApplyClip(clip, apply);
+      if (ardMtFire(clip, name, detail)) { ardMtApplyClip(clip, apply); if (final && mode === "move") ardMtApplyTrack(tl, clip, track); }
     };
     clip.classList.add(trim ? "is-trimming" : "is-dragging");
     move = (ev) => go(ev, false);
@@ -239,22 +322,57 @@ function ardMtTimelineDown(e) {
   addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
 }
 
+// Фокус на другой клип: один Tab-стоп на дорожку переезжает вместе с ним (под [data-ard-owned] tabindex ведёт продукт)
+function ardMtFocusClip(tl, clip) {
+  if (!clip) return;
+  if (!ardMtOwned(tl)) ardMtLaneClips(clip.parentElement).forEach((c) => c.setAttribute("tabindex", c === clip ? "0" : "-1"));
+  clip.focus(); clip.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+}
+function ardMtClipKey(e, tl, clip) {
+  const sc = timelineScale(tl), f = sc.frame, locked = !!clip.closest("[data-locked]");
+  const edit = (mode, dt, track) => {
+    e.preventDefault(); if (locked) return;
+    const t = track ?? ardMtTrackId(clip.closest(".ard-timeline__track"));
+    const [name, detail, apply] = ardMtClipEdit(tl, clip, mode, ardMtClipState(clip), dt, t, true);
+    if (ardMtFire(clip, name, detail)) { ardMtApplyClip(clip, apply); if (mode === "move") ardMtApplyTrack(tl, clip, t); }
+  };
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ardMtSelect(tl, clip, e.shiftKey || e.metaKey || e.ctrlKey); return; }
+  // Обрезка: [ — начало на кадр раньше, Shift+[ — позже; ] — конец на кадр позже, Shift+] — раньше. По e.code: работает и в русской раскладке
+  if (e.code === "BracketLeft" && !e.altKey && !e.metaKey && !e.ctrlKey) return edit("start", e.shiftKey ? f : -f);
+  if (e.code === "BracketRight" && !e.altKey && !e.metaKey && !e.ctrlKey) return edit("end", e.shiftKey ? -f : f);
+  const dir = { ArrowLeft: -1, ArrowRight: 1 }[e.key], vert = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+  // Alt+Shift+←/→ — конец клипа на кадр; Alt+←/→ — весь клип на кадр; Alt+↑/↓ — на соседнюю дорожку той же природы
+  if (dir && e.altKey && e.shiftKey) return edit("end", dir * f);
+  if (dir && e.altKey) return edit("move", dir * f);
+  if (vert && e.altKey) { const tr = ardMtNextTrack(tl, clip, vert); if (tr) edit("move", 0, ardMtTrackId(tr)); else e.preventDefault(); return; }
+  if (e.altKey || e.metaKey || e.ctrlKey) return;
+  // Список клипов: ←/→ — соседний клип дорожки, Home/End — первый и последний, ↑/↓ — ближайший по времени клип соседней дорожки
+  const lane = clip.parentElement, clips = ardMtLaneClips(lane), i = clips.indexOf(clip);
+  if (dir) { e.preventDefault(); ardMtFocusClip(tl, clips[i + dir]); return; }
+  if (e.key === "Home" || e.key === "End") { e.preventDefault(); ardMtFocusClip(tl, e.key === "Home" ? clips[0] : clips.at(-1)); return; }
+  if (vert) {
+    e.preventDefault();
+    const lanes = ardMtLanes(tl).filter((l) => l.querySelector(":scope > .ard-clip")), li = lanes.indexOf(lane), next = lanes[li + vert];
+    if (!next) return;
+    const at = ardMtNum(clip, "--ard-clip-start") + ardMtNum(clip, "--ard-clip-dur") / 2;
+    const near = ardMtLaneClips(next).map((c) => { const s = ardMtClipState(c); return [c, at < s.start ? s.start - at : at > s.start + s.dur ? at - s.start - s.dur : 0]; }).sort((a, b) => a[1] - b[1])[0]?.[0];
+    ardMtFocusClip(tl, near);
+  }
+}
+
 function ardMtTimelineKey(e) {
   if (!(e.target instanceof Element) || ardMtField(e.target)) return;
   const tl = e.target.closest(".ard-timeline"); if (!tl) return;
-  const sc = timelineScale(tl), t = ardMtNum(tl, "--ard-tl-time", 0);
   const clip = e.target.closest(".ard-clip");
-  if (clip && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); ardMtSelect(tl, clip, e.shiftKey); return; }
-  const step = e.shiftKey ? 1 : sc.frame, dir = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-  // Alt + ←/→ на клипе — сдвинуть клип на кадр (Shift — на секунду)
-  if (clip && dir && e.altKey && !clip.closest("[data-locked]")) {
-    e.preventDefault();
-    const [name, detail, apply] = ardMtClipEdit(tl, clip, "move", ardMtClipState(clip), dir * step, ardMtTrackId(clip.closest(".ard-timeline__track")), true);
-    if (ardMtFire(clip, name, detail)) ardMtApplyClip(clip, apply);
-    return;
-  }
+  if (clip) { ardMtClipKey(e, tl, clip); return; }
+  if (e.target.closest("button, a, .ard-timeline__track-head")) return;
+  // Головка (и сам таймлайн): ←/→ — кадр, Shift — секунда, PageUp/PageDown — 10 секунд, Home/End — начало и конец
+  const sc = timelineScale(tl), t = ardMtNum(tl, "--ard-tl-time", 0);
+  const dir = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1 }[e.key], page = { PageDown: -1, PageUp: 1 }[e.key];
+  if (e.altKey || e.metaKey || e.ctrlKey) return;
   let next;
-  if (dir) next = sc.snap(t) + dir * step;
+  if (dir) next = sc.snap(t) + dir * (e.shiftKey ? 1 : sc.frame);
+  else if (page) next = sc.snap(t) + page * 10;
   else if (e.key === "Home") next = 0;
   else if (e.key === "End") next = Number.isFinite(sc.duration) ? sc.duration : Math.max(0, ...[...tl.querySelectorAll(".ard-clip")].map((c) => { const s = ardMtClipState(c); return s.start + s.dur; }));
   else return;
@@ -270,12 +388,41 @@ export function startTimelines(root = document) {
   root.addEventListener("keydown", ardMtTimelineKey);
   // Таймлайн, отрисованный позже (Vue смонтировал после запуска), включается при первом фокусе или наведении
   const late = (e) => { const tl = e.target instanceof Element && e.target.closest(".ard-timeline"); if (tl) ardMtInitTimeline(tl); };
+  // Фокус на клипе щелчком или Tab — Tab-стоп дорожки переезжает на него
+  root.addEventListener("focusin", (e) => {
+    const clip = e.target instanceof Element && e.target.closest(".ard-clip");
+    if (clip && clip.getAttribute("tabindex") !== "0" && !ardMtOwned(clip)) ardMtLaneClips(clip.parentElement).forEach((c) => c.setAttribute("tabindex", c === clip ? "0" : "-1"));
+  });
   root.addEventListener("focusin", late); root.addEventListener("pointerover", late);
 }
 
 /* ---------- Плеер ---------- */
 const ardMtPlayers = new WeakMap();
 const ardMtPlayerRoots = new WeakSet();
+const ardMtSaid = new WeakMap();   // плеер → { time, playing, timer } для объявлений
+
+// Время в <output> не объявляется на каждом кадре (aria-live="off"); вслух — отдельная область, только на паузе и при перемотке
+function ardMtPlayerLive(pl) {
+  let live = pl.querySelector(":scope > .ard-player__live");
+  if (!live) { live = document.createElement("span"); live.className = "ard-player__live ard-montage-sr"; live.setAttribute("role", "status"); pl.append(live); }
+  pl.querySelectorAll(".ard-player__time").forEach((o) => { if (o.getAttribute("aria-live") !== "off") o.setAttribute("aria-live", "off"); });
+  return live;
+}
+function ardMtPlayerSay(pl, time, playing) {
+  const prev = ardMtSaid.get(pl) || {}, fps = parseFloat(pl.dataset.fps) || MONTAGE.fps;
+  const cur = { time: time ?? prev.time, playing: playing ?? prev.playing, timer: prev.timer };
+  ardMtSaid.set(pl, cur);
+  if (prev.time === undefined && prev.playing === undefined) return;   // первое состояние — не повод говорить
+  const paused = prev.playing && cur.playing === false, seeked = !cur.playing && cur.time !== undefined && cur.time !== prev.time;
+  if (!paused && !seeked) return;
+  // Головка — слайдер, он и так произносит время: второй голос не нужен
+  if (!paused && document.activeElement?.closest?.('[role="slider"]')) return;
+  clearTimeout(cur.timer);
+  cur.timer = setTimeout(() => {
+    const lang = ardMtLang(pl), words = timecodeWords((ardMtSaid.get(pl)?.time ?? 0) / fps, fps, lang);
+    ardMtPlayerLive(pl).textContent = paused ? `${ARD_MT_WORDS[lang].paused}, ${words}` : words;
+  }, paused ? 0 : 350);
+}
 
 /**
  * Показать состояние плеера без <video> (кадр рисует продукт: WebCodecs, canvas): время, длительность, старт/пауза, звук.
@@ -283,12 +430,14 @@ const ardMtPlayerRoots = new WeakSet();
  */
 export function setPlayerState(pl, { time, duration, playing, muted, volume } = {}) {
   if (!pl || ardMtOwned(pl)) return;
-  const fps = parseFloat(pl.dataset.fps) || MONTAGE.fps, en = (pl.closest("[lang]")?.lang || document.documentElement.lang) === "en";
+  const fps = parseFloat(pl.dataset.fps) || MONTAGE.fps;
+  ardMtPlayerLive(pl); ardMtPlayerSay(pl, time === undefined ? undefined : Math.round(time * fps), playing === undefined ? undefined : !!playing);
   if (time !== undefined) pl.querySelectorAll(".ard-player__time").forEach((o) => { o.textContent = formatTimecode(time, fps); });
   if (duration !== undefined && Number.isFinite(duration)) pl.querySelectorAll(".ard-player__duration").forEach((o) => { o.textContent = formatTimecode(duration, fps); });
   if (playing !== undefined) {
     pl.classList.toggle("is-playing", !!playing);
-    pl.querySelectorAll('[data-player="play"]').forEach((b) => { b.setAttribute("aria-pressed", String(!!playing)); b.setAttribute("aria-label", playing ? (en ? "Pause" : "Пауза") : (en ? "Play" : "Воспроизвести")); });
+    // Меняется одно — aria-pressed; подпись кнопки постоянная («Воспроизвести»), иначе скринридер слышит «Пауза, нажата»
+    pl.querySelectorAll('[data-player="play"]').forEach((b) => b.setAttribute("aria-pressed", String(!!playing)));
   }
   if (muted !== undefined) pl.querySelectorAll('[data-player="mute"]').forEach((b) => b.setAttribute("aria-pressed", String(!!muted)));
   if (volume !== undefined) pl.querySelectorAll('input[data-player="volume"]').forEach((r) => { r.value = String(volume); r.style.setProperty("--ard-fill", `${Math.round(volume * 100)}%`); });
@@ -301,7 +450,9 @@ function ardMtVideoRender(pl, v) {
 function ardMtInitPlayer(pl) {
   if (ardMtPlayers.has(pl)) return;
   const v = pl.querySelector("video"); ardMtPlayers.set(pl, { v });
-  if (!v || ardMtOwned(pl)) return;
+  if (ardMtOwned(pl)) return;
+  ardMtPlayerLive(pl);
+  if (!v) return;
   let raf = 0;
   const tick = () => { ardMtVideoRender(pl, v); if (!v.paused && !v.ended) raf = requestAnimationFrame(tick); };
   ["play", "pause", "seeked", "timeupdate", "loadedmetadata", "volumechange", "ended"].forEach((n) => v.addEventListener(n, () => { cancelAnimationFrame(raf); tick(); }));
@@ -356,6 +507,27 @@ export function startPlayers(root = document) {
 /* ---------- Субтитры ---------- */
 const ardMtSubRoots = new WeakSet();
 const ardMtSaved = new WeakMap();   // поле → значение при входе (Esc возвращает его)
+let ardMtUid = 0;
+// Строка ошибки реплики (role="status") и связь полей времени с подсказкой формата и ошибкой — до первой правки,
+// чтобы область уже была в дереве доступности, когда в неё придёт текст
+function ardMtSubPrepare(cue) {
+  if (!cue || ardMtOwned(cue)) return null;
+  const times = cue.querySelector(".ard-subtitles__times"); if (!times) return null;
+  let err = cue.querySelector(".ard-subtitles__error");
+  if (!err) { err = document.createElement("span"); err.className = "ard-subtitles__error"; err.setAttribute("role", "status"); times.append(err); }
+  const hint = cue.querySelector(".ard-subtitles__hint");
+  [err, hint].forEach((el) => { if (el && !el.id) el.id = `ard-sub-${++ardMtUid}`; });
+  cue.querySelectorAll(".ard-subtitles__time").forEach((f) => {
+    const ids = [hint?.id, err.id].filter(Boolean).join(" ");
+    if (f.getAttribute("aria-describedby") !== ids) f.setAttribute("aria-describedby", ids);
+  });
+  return err;
+}
+function ardMtSubError(cue, field, text) {
+  const err = ardMtSubPrepare(cue);
+  if (text) field.setAttribute("aria-invalid", "true"); else field.removeAttribute("aria-invalid");
+  if (err) { const any = cue.querySelector('.ard-subtitles__time[aria-invalid="true"]'); if (text || !any) err.textContent = text || ""; }
+}
 
 /**
  * Подсветить текущую реплику (aria-current) по времени и докрутить к ней список. → id реплики или null.
@@ -388,12 +560,14 @@ function ardMtSubCommit(field) {
   const edge = field.dataset.edge === "end" ? "end" : "start", t = parseTimecode(field.value, fps);
   const start = edge === "start" ? t : parseFloat(cue.dataset.start), end = edge === "end" ? t : parseFloat(cue.dataset.end);
   if (t === null || !(end > start)) {
-    // Ошибка: поле подсвечено, значение возвращается
-    if (!ardMtOwned(list)) { field.setAttribute("aria-invalid", "true"); field.value = was ?? field.value; setTimeout(() => field.removeAttribute("aria-invalid"), 1200); }
+    // Ошибка: значение остаётся до исправления, под полем — текст ошибки (role="status"), aria-invalid; продукту — ard-subtitle-invalid
+    const reason = t === null ? "format" : "order", lang = ardMtLang(list);
+    ardMtFire(cue, "ard-subtitle-invalid", { id, edge, value: field.value, reason });
+    if (!ardMtOwned(list)) ardMtSubError(cue, field, reason === "format" ? ARD_MT_WORDS[lang].tcBad(fps) : ARD_MT_WORDS[lang].order);
     return;
   }
   const tc = formatTimecode(t, fps);
-  if (!ardMtOwned(list)) field.value = tc;
+  if (!ardMtOwned(list)) { field.value = tc; ardMtSubError(cue, field, ""); }
   if (tc === formatTimecode(parseFloat(cue.dataset[edge]), fps)) return;
   ardMtSaved.set(field, tc);
   if (ardMtFire(cue, "ard-subtitle-change", { id, start: ardMtRound(start), end: ardMtRound(end) }) && !ardMtOwned(list)) { cue.dataset.start = String(ardMtRound(start)); cue.dataset.end = String(ardMtRound(end)); }
@@ -401,18 +575,30 @@ function ardMtSubCommit(field) {
 
 /**
  * Полосы субтитров .ard-subtitles внутри root: правка текста (Enter — сохранить, Shift+Enter — строка, Esc — вернуть)
- * и времени (поле тайм-кода, неверное значение возвращается) → ard-subtitle-change; щелчок по номеру → ard-subtitle-seek.
+ * и времени (поле тайм-кода) → ard-subtitle-change; неверное время остаётся в поле с текстом ошибки под ним (role="status",
+ * aria-invalid) и ard-subtitle-invalid { id, edge, value, reason: "format" | "order" }; Esc возвращает последнее верное.
+ * Щелчок по номеру → ard-subtitle-seek.
  */
 export function startSubtitles(root = document) {
   if (ardMtSubRoots.has(root)) return;
   ardMtSubRoots.add(root);
   const sel = ".ard-subtitles__text, .ard-subtitles__time";
-  root.addEventListener("focusin", (e) => { const f = e.target instanceof Element && e.target.closest(sel); if (f && f.closest(".ard-subtitles")) ardMtSaved.set(f, f.value); });
+  root.querySelectorAll?.(".ard-subtitles__cue").forEach(ardMtSubPrepare);
+  root.addEventListener("focusin", (e) => {
+    const f = e.target instanceof Element && e.target.closest(sel); if (!f || !f.closest(".ard-subtitles")) return;
+    ardMtSubPrepare(f.closest(".ard-subtitles__cue"));
+    // Неверное значение не становится «прежним»: Esc вернёт последнее верное
+    if (f.getAttribute("aria-invalid") !== "true" || !ardMtSaved.has(f)) ardMtSaved.set(f, f.value);
+  });
   root.addEventListener("focusout", (e) => { const f = e.target instanceof Element && e.target.closest(sel); if (f && f.closest(".ard-subtitles")) ardMtSubCommit(f); });
   root.addEventListener("keydown", (e) => {
     const f = e.target instanceof Element && e.target.closest(sel); if (!f || !f.closest(".ard-subtitles") || e.isComposing) return;
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ardMtSubCommit(f); if (f.matches(".ard-subtitles__time")) f.select?.(); }
-    else if (e.key === "Escape" && ardMtSaved.has(f)) { e.preventDefault(); if (!ardMtOwned(f)) { f.value = ardMtSaved.get(f); f.dispatchEvent(new Event("input", { bubbles: true })); } f.blur(); }
+    else if (e.key === "Escape" && ardMtSaved.has(f)) {
+      e.preventDefault();
+      if (!ardMtOwned(f)) { f.value = ardMtSaved.get(f); f.dispatchEvent(new Event("input", { bubbles: true })); if (f.matches(".ard-subtitles__time")) ardMtSubError(f.closest(".ard-subtitles__cue"), f, ""); }
+      f.blur();
+    }
   });
   root.addEventListener("click", (e) => {
     const b = e.target instanceof Element && e.target.closest(".ard-subtitles__seek"), cue = b?.closest(".ard-subtitles__cue");

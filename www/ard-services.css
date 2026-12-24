@@ -144,6 +144,47 @@ html:is(.glass-none, [data-glass="none"]) .ard-svc-top:has(+ .ard-svc-screen__sc
 .ard-svc-rest__info { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; line-height: 18px; color: var(--muted); }
 .ard-svc-rest__info > span { display: inline-flex; align-items: center; gap: 5px; }
 .ard-svc-rest__info svg { width: 15px; height: 15px; }
+/* Карточка предложения каталога (спека Мспорта, 26.5.35.0): настоящее фото, «Избранное», логотип организации, метро, организатор,
+   действие внизу. Карточка — <article>, ссылка — название (растянута на всю карточку), кнопки поверх ссылки.
+   <article class="ard-svc-rest ard-svc-rest--offer">
+     <div class="ard-svc-rest__photo"><img src="…" alt=""><button class="ard-svc-rest__fav" type="button" aria-pressed="false" aria-label="В избранное: …"><span data-icon="heart"></span></button>
+       <img class="ard-svc-rest__logo" src="…" alt="Организация"></div>
+     <div class="ard-svc-rest__body"><a class="ard-svc-rest__name ard-svc-rest__link" href="…">…</a>
+       <span class="ard-svc-rest__metro" style="--metro-line: #…">Станция</span>
+       <span class="ard-svc-rest__info"><span class="ard-svc-rest__org"><img src="…" alt="">Организатор</span></span>
+       <div class="ard-svc-rest__action"><span class="ard-svc-rest__price">от 1 200 ₽</span><a class="btn sm" href="…">Записаться</a></div></div>
+   </article>
+   Действие прижато к низу: в ряду сетки карточки одной высоты (li — сетка), тело — колонка, у действия margin-top: auto.
+   Бейджей поверх фото у этой карточки нет: на фото только «Избранное» и логотип. Цвет сердца — --ard-svc-fav. */
+.ard-svc-rests > li { display: grid; min-width: 0; }
+/* Сетка по ширине: колонки от 240, на телефоне — одна */
+.ard-svc-rests--auto { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.ard-svc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ard-svc-rest--offer { position: relative; grid-template-rows: auto 1fr; color: var(--ink); }
+.ard-svc-rest--offer:hover { transform: none; }
+.ard-svc-rest--offer .ard-svc-rest__photo { height: var(--ard-svc-rest-photo-h, 168px); }
+.ard-svc-rest__photo > img:not(.ard-svc-rest__logo) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ard-svc-rest__fav { position: absolute; z-index: 2; top: 10px; right: 10px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--ard-r-full); corner-shape: round;
+  background: var(--glass-strong); color: var(--ink); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--glass-hl); cursor: pointer; }
+.ard-svc-rest__fav svg { width: 20px; height: 20px; transition: transform var(--ard-dur-short) var(--ard-ease-standard); }
+.ard-svc-rest__fav[aria-pressed="true"] { color: var(--ard-svc-fav, var(--warn)); }
+.ard-svc-rest__fav[aria-pressed="true"] svg { fill: currentColor; }
+.ard-svc-rest__fav:active svg { transform: scale(.88); }
+.ard-svc-rest__fav:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.ard-svc-rest__logo { position: absolute; z-index: 1; left: 10px; bottom: 10px; width: 38px; height: 38px; border-radius: var(--ard-r-full); corner-shape: round; object-fit: cover; background: var(--card); box-shadow: 0 0 0 2px var(--card); }
+.ard-svc-rest--offer .ard-svc-rest__body { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; }
+.ard-svc-rest__link { color: inherit; text-decoration: none; }
+.ard-svc-rest__link::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.ard-svc-rest__link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ard-svc-rest__link:focus-visible { outline: none; }
+.ard-svc-rest__link:focus-visible::after { box-shadow: inset 0 0 0 2px var(--ard-focus-c, var(--ink)); }
+.ard-svc-rest__metro { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; line-height: 18px; color: var(--subtle); }
+.ard-svc-rest__metro::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: var(--ard-r-full); corner-shape: round; background: var(--metro-line, var(--muted)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--metro-line, var(--muted)) 22%, transparent); }
+.ard-svc-rest__org { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--subtle); }
+.ard-svc-rest__org img { flex: none; width: 20px; height: 20px; border-radius: var(--ard-r-full); corner-shape: round; object-fit: cover; background: var(--line-soft); }
+.ard-svc-rest__action { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 6px; }
+.ard-svc-rest__price { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: var(--ard-r-full); corner-shape: round; background: color-mix(in srgb, var(--ink) 6%, transparent);
+  font-size: 14px; line-height: 20px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Сводка ресторана: рейтинг, время, доставка */
 .ard-svc-rinfo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -237,7 +278,7 @@ html:is(.glass-none, [data-glass="none"]) .ard-svc-top:has(+ .ard-svc-screen__sc
 .ard-svc-opt__text { display: grid; flex: 1; min-width: 0; }
 .ard-svc-opt__text b { font-size: 15px; line-height: 20px; font-weight: 700; }
 .ard-svc-opt__text small { font-size: 13px; line-height: 17px; color: var(--muted); overflow: hidden; text-overflow: clip; white-space: nowrap; }
-.ard-svc-opt__chev { width: 18px !important; height: 18px !important; color: var(--muted); }
+.ard-svc-opt__chev { width: 18px !important; height: 18px !important; color: var(--ard-icon-muted); }
 .ard-svc-opt__value { font-weight: 800; font-variant-numeric: tabular-nums; }
 .ard-svc-promo { width: 100%; }
 .ard-svc-promo .ard-input-group__input { text-transform: uppercase; font-weight: 700; letter-spacing: .04em; }
@@ -606,7 +647,7 @@ html:is(.glass-none, [data-glass="none"]) .ard-svc-top:has(+ .ard-svc-screen__sc
 
 /* Частный режим: свои токены на рамке — тёмный в обеих темах */
 .ard-svc-private {
-  --bg: var(--ard-svc-private-bg); --card: #25213A; --field: #2F2A48; --ink: var(--ard-svc-private-fg); --subtle: #CFC9E8; --muted: #A29BC2; --line: #4A4370; --line-soft: #36304F;
+  --bg: var(--ard-svc-private-bg); --card: #25213A; --field: #2F2A48; --ink: var(--ard-svc-private-fg); --subtle: #CFC9E8; --muted: #A29BC2; --ard-icon-muted: var(--muted); --line: #4A4370; --line-soft: #36304F;
   --glass: rgba(40, 35, 62, .6); --glass-strong: rgba(32, 28, 50, .9); --glass-card-border: rgba(255, 255, 255, .1); --glass-field: rgba(255, 255, 255, .08); --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .08);
   --blob-1: rgba(123, 92, 224, .32); --blob-2: rgba(91, 123, 255, .18); --blob-3: rgba(255, 77, 141, .12); --ctl: #EDEAF7; --ctl-fg: #1A1726; --plus: var(--limon); color-scheme: dark;
 }
@@ -771,7 +812,7 @@ html[data-app] .ard-svc-msg__body { -webkit-user-select: text; user-select: text
 .ard-svc-thinking summary::-webkit-details-marker { display: none; }
 .ard-svc-thinking summary:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
 .ard-svc-thinking summary svg { width: 16px; height: 16px; color: var(--plus); }
-.ard-svc-thinking__chev { margin-left: auto; color: var(--muted) !important; transition: transform .2s ease; }
+.ard-svc-thinking__chev { margin-left: auto; color: var(--ard-icon-muted) !important; transition: transform .2s ease; }
 .ard-svc-thinking[open] .ard-svc-thinking__chev { transform: rotate(180deg); }
 .ard-svc-thinking__steps { display: grid; gap: 6px; padding: 0 12px 12px !important; }
 .ard-svc-thinking__steps li { display: flex; gap: 8px; font-size: 13px; line-height: 18px; color: var(--muted); }
@@ -781,7 +822,7 @@ html[data-app] .ard-svc-msg__body { -webkit-user-select: text; user-select: text
 .ard-svc-cite:hover { background: color-mix(in srgb, var(--ink) 10%, var(--field)); }
 .ard-svc-cite__n { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; corner-shape: round; background: var(--ctl); color: var(--ctl-fg); font-size: 11px; font-weight: 800; }
 .ard-svc-msg__actions { display: flex; gap: 2px; margin-left: -8px; }
-.ard-svc-msg__act { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--ard-r-sm); color: var(--muted); }
+.ard-svc-msg__act { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--ard-r-sm); color: var(--ard-icon-muted); }
 .ard-svc-msg__act:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
 .ard-svc-msg__act svg { width: 18px; height: 18px; }
 .ard-svc-msg__act[aria-pressed="true"] { color: var(--ink); }
