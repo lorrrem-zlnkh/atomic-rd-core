@@ -60,10 +60,15 @@
 .ard-menu__label { padding: 8px 12px 4px; font: var(--ard-label); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .ard-menu__item { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--ard-r-in);
   background: none; color: var(--ink); font: inherit; font-size: 14px; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer;
-  transition: background var(--ard-dur-short) var(--ard-ease-standard); }
+  transition: none; }
 .ard-menu__item:hover, .ard-menu__item:focus-visible, .ard-menu__item--active { background: color-mix(in srgb, var(--ink) 8%, transparent); outline: none; }
 .ard-menu__item:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .ard-menu__item svg { width: 18px; height: 18px; color: var(--subtle); }
+/* Плотное меню для правого щелчка по холсту (FS-110): пункт 28, кегль 13, значок 16; на касании — по-прежнему 44 */
+.ard-menu--dense .ard-menu__item { min-height: 28px; gap: var(--ard-s-2); padding: 0 var(--ard-s-2); font-size: 13px; line-height: 18px; }
+.ard-menu--dense .ard-menu__item svg { width: 16px; height: 16px; }
+.ard-menu--dense .ard-menu__label { padding: 6px 8px 2px; }
+@media (pointer: coarse) { .ard-menu--dense .ard-menu__item { min-height: var(--ard-hit, 44px); font-size: 14px; } }
 .ard-menu__item[aria-disabled="true"] { opacity: var(--ard-disabled); pointer-events: none; }
 .ard-menu__item--danger, .ard-menu__item--danger svg { color: var(--warn); }
 .ard-menu__trailing { margin-left: auto; padding-left: 16px; color: var(--muted); font-size: 12px; }
@@ -169,7 +174,7 @@
 .ard-frame .ard-navbar { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 10px; }
 /* Закреплена внизу окна (сайт на телефоне, спека Мспорта 26.5.35.0): поля по safe-area, ширина до --ard-navbar-max (560).
    Контенту — отступ снизу --ard-navbar-space: у body с прямым потомком .ard-navbar--fixed сам, иначе класс .ard-navbar-space на контейнере */
-.ard-navbar--fixed { position: fixed; z-index: 45; left: max(12px, var(--safe-l, 0px)); right: max(12px, var(--safe-r, 0px)); bottom: max(12px, var(--safe-b, 0px));
+.ard-navbar--fixed { position: fixed; z-index: 45; left: max(var(--ard-page-x, 12px), var(--safe-l, 0px)); right: max(var(--ard-page-x, 12px), var(--safe-r, 0px)); bottom: max(12px, var(--safe-b, 0px));
   max-width: var(--ard-navbar-max, 560px); margin-inline: auto; }
 :root { --ard-navbar-space: calc(76px + 24px + env(safe-area-inset-bottom, 0px)); }
 :where(body:has(> .ard-navbar--fixed)), .ard-navbar-space { padding-bottom: var(--ard-navbar-space); }
@@ -189,7 +194,7 @@
   --ard-window-radius: var(--ard-window-r); --ard-lights-inset: 19px; --ard-lights-size: 14px; --ard-lights-gap: 16px;
   background: var(--glass); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow), var(--glass-hl);
   -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); }
-.ard-section-nav__item { position: relative; color: var(--subtle); font-weight: 500; text-decoration: none; transition: background .2s, color .2s; -webkit-tap-highlight-color: transparent; }
+.ard-section-nav__item { position: relative; color: var(--subtle); font-weight: 500; text-decoration: none; transition: color .2s; -webkit-tap-highlight-color: transparent; }   /* фон при наведении — сразу, как в macOS и Figma (FS-110) */
 .ard-section-nav__item svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ard-section-nav__item[aria-current="page"] { background: var(--ctl); color: var(--ctl-fg); font-weight: 700; }
 .ard-section-nav__item:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
@@ -449,6 +454,15 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
 .ard-refresh[aria-busy="true"] { color: var(--ink); cursor: default; }
 .ard-refresh[aria-busy="true"] svg { animation: ard-refresh-turn .8s linear infinite; }
 @keyframes ard-refresh-turn { to { transform: rotate(1turn); } }
+/* «Готово» (Fima Space 24.12): после удачного обновления ~1 с вместо стрелок — галочка в --ok; startRefresh ставит data-state="done" сам */
+.ard-refresh::after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; translate: -50% -50%; background: var(--ok); opacity: 0; scale: .6;
+  -webkit-mask: var(--ard-refresh-check) center / contain no-repeat; mask: var(--ard-refresh-check) center / contain no-repeat; pointer-events: none;
+  transition: opacity var(--ard-dur-short) var(--ard-ease-standard), scale var(--ard-dur-short) var(--ard-ease-standard); }
+.ard-refresh { --ard-refresh-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+.ard-refresh svg { transition: opacity var(--ard-dur-short) var(--ard-ease-standard), scale var(--ard-dur-short) var(--ard-ease-standard); }
+.ard-refresh[data-state="done"]::after { opacity: 1; scale: 1; }
+.ard-refresh[data-state="done"] svg { opacity: 0; scale: .6; }
+@media (prefers-reduced-motion: reduce) { .ard-refresh::after, .ard-refresh svg { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .ard-refresh[aria-busy="true"] svg { animation: none; opacity: .5; } }
 
 /* Сплит-кнопка: действие + стрелка меню */
@@ -1062,7 +1076,7 @@ th[aria-sort="descending"] .ard-datatable__sort svg { transform: rotate(180deg);
 .ard-tree__item { min-width: 0; outline: none; }
 .ard-tree__item[aria-expanded="false"] > .ard-tree__group { display: none; }
 .ard-tree__row { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 40px; padding: 0 8px; border-radius: var(--ard-r-in); font-size: 13px; cursor: pointer;
-  -webkit-user-select: none; user-select: none; transition: background var(--ard-dur-short); }
+  -webkit-user-select: none; user-select: none; }   /* фон при наведении — сразу (FS-110) */
 .ard-tree__row:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 /* Кольцо фокуса — --ard-focus-c (светлая — --ink, тёмная — --accent), только :focus-visible (WCAG 1.4.11, 2.4.7; accessibility-review Fima 24.12.2026).
    Внутри кольца — полоса фона: на тёмной выбранной строке светлой темы (--ctl ≈ --ink) кольцо иначе сливается */
@@ -1570,6 +1584,19 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-share-btn:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); opacity: 1; }
 .ard-share-btn.is-copied { color: var(--ok); border-color: var(--ok); }
 @media (hover: hover) { .ard-term .ard-share-btn { opacity: 0; } .ard-term:hover .ard-share-btn, .ard-term:focus-within .ard-share-btn { opacity: 1; } }
+/* «Поделиться» в шапке документа (как Share в Figma; Fima Space FS-110, 24.12.2026): акцентная .btn.accent.sm с иконкой справа сверху,
+   рядом с соавторами .ard-avatar-group — ряд .ard-doc-actions. Свой класс, а не модификатор .ard-share-btn: тот — квадрат 28 «скопировать ссылку»
+   у записи глоссария, и startShare() копирует адрес по щелчку на любой .ard-share-btn. Окно доступа открывает продукт.
+   Шапка .ard-doc-head — контейнер: название .ard-doc-head__title с многоточием и ряд действий справа. Шапка уже 480 px — подпись
+   «Поделиться» прячется, остаётся иконка 36, имя — в aria-label. */
+.ard-doc-head { container: ard-doc-head / inline-size; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ard-doc-head__title { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: 14px; font-weight: 700; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.ard-doc-actions { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.ard-doc-share { flex: none; gap: 6px; padding-left: 12px; white-space: nowrap; }
+.ard-doc-share svg { width: 16px; height: 16px; }
+@container ard-doc-head (max-width: 480px) { .ard-doc-share { width: 36px; padding: 0; } .ard-doc-share__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+/* Под пальцем у кнопки-иконки 36 зона растёт до 44 и по ширине (у .btn — только по высоте) */
+@media (pointer: coarse) { .ard-doc-share::after { inset: min(0px, calc((100% - var(--ard-hit, 44px)) / 2)); } }
 
 /* Термин словаря: название 17/22, определение 15/24, ссылка на источник; запись по якорю (#id) вспыхивает лимонной полосой и гаснет за 2 с */
 .ard-term { display: grid; gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--line-soft); scroll-margin-top: 80px; }

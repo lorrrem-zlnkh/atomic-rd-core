@@ -11,6 +11,7 @@
   --ard-r-plain: 1;
   --ard-r-k: 1;
   --ard-r-surface: calc(28px * var(--ard-radius-scale) * var(--ard-r-k));
+  --ard-r-sheet: var(--ard-r-surface);   /* лист .sheet и экран под ним (Fima Space 24.12): продукт меняет один токен */
   --ard-r-block: calc(20px * var(--ard-radius-scale) * var(--ard-r-k));
   --ard-r-row: calc(14px * var(--ard-radius-scale) * var(--ard-r-k));
   /* Прежняя шкала остаётся для продуктов; компоненты системы стоят на трёх токенах выше */
@@ -70,11 +71,11 @@
   --ard-body: 400 14px/20px var(--ard-font);
   --ard-label: 600 12px/16px var(--ard-font);
   /* Кольцо фокуса — WCAG 1.4.11 (≥ 3:1): в светлой теме лайм к белому 1,31:1, поэтому кольцо цвета текста; в тёмной — лайм (13,4:1). Fima Code 23.12 */
-  --ard-focus-c: var(--ink);
+  --ard-focus-c: var(--ard-select-c, var(--ink));   /* одно кольцо одного цвета в обеих темах (FS-110, 26.5.36.0) */
   --ard-focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--ard-focus-c);
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ard-focus-c: var(--accent); } }
-:root[data-theme="dark"] { --ard-focus-c: var(--accent); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ard-focus-c: var(--ard-select-c, var(--accent)); } }
+:root[data-theme="dark"] { --ard-focus-c: var(--ard-select-c, var(--accent)); }
 
 /* Форма углов: где браузер рисует сквиркл — сквиркл у всех скруглений, без смеси с кругом; где не рисует — --ard-r-plain. */
 @supports (corner-shape: squircle) { :where(*, *::before, *::after) { corner-shape: squircle; } }
@@ -118,7 +119,7 @@ html[data-ard-dragging="none"], html[data-ard-dragging="none"] * { cursor: no-dr
 .ard-state:hover::after { opacity: var(--ard-state-hover); }
 .ard-state:focus-visible::after { opacity: var(--ard-state-focus); }
 .ard-state:active::after { opacity: var(--ard-state-pressed); }
-:where(.ard-state, .btn, .icon-btn, .gsel, .ard-tabs__tab, .ard-toggle, .ard-pagination__link):focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+:where(.ard-state, .gsel, .ard-pagination__link):focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
 
 /* ---------- Край прокрутки (как в Apple): прозрачная шапка или панель размывает то, что уходит под неё ----------
    Размытие сходит на нет к краю, без жёсткой линии. Подключается группами через --ard-edge-* и ::before у панели. */
@@ -338,7 +339,10 @@ html[data-ard-dragging="none"], html[data-ard-dragging="none"] * { cursor: no-dr
 /* ---------- Переключатель-кнопка и группа ---------- */
 .ard-toggle-group { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--ard-r-block); background: var(--glass-field); border: 1px solid var(--control-border); }
 .ard-toggle { display: inline-grid; place-items: center; min-width: 36px; height: 36px; padding: 0 10px; border: 0; border-radius: var(--ard-r-sm); background: none; color: var(--subtle); cursor: pointer; font-weight: 700; }
-.ard-toggle[aria-pressed="true"] { background: var(--seg-on); color: var(--ink); box-shadow: inset 0 0 0 1px var(--seg-on-border); }
+/* Наведение и «нажато» (Fima Space FS-110, 24.12): белая 55 % на белом стекле не читалась. Нажатое — --ard-toggle-on (по умолчанию --ctl,
+   тёмная заливка выбора системы, как у выбранной строки дерева); холст продукта ставит --ard-toggle-on: var(--ard-select-c) — синий, как в Figma. */
+.ard-toggle:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
+.ard-toggle[aria-pressed="true"], .ard-toggle[aria-pressed="true"]:hover { background: var(--ard-toggle-on, var(--ctl)); color: var(--ard-toggle-on-fg, var(--ctl-fg)); box-shadow: none; }
 .ard-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- Скелетон, спиннер, разделитель, клавиша ---------- */
@@ -777,6 +781,8 @@ html:root:root:root:root :is(.ard-input-group, .ard-combobox__control, .ard-sear
 /* Фокус кнопок: то же кольцо, что --ard-focus-ring (зазор 2, акцент 2), но обводкой. Кольцо тенью у .btn, .icon-btn.glass,
    выбранной вкладки, переключателя и дня диапазона перебивала их собственная тень, и с клавиатуры фокус не был виден. */
 html:root :is(.btn, .icon-btn, .ard-tabs__tab, .ard-toggle, .ard-calendar__day):focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 2px; }
+/* Аватар-кнопка: одно кольцо и круглое — общее :focus-visible скругляло его до --ard-r-sm (Fima Space FS-110) */
+html:root :is(button, a, [tabindex]).ard-chat-avatar:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 2px; border-radius: 50%; }
 
 /* Swipe rows keep content legible while revealing the deletion surface. */
 [data-swipe-away] { touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: transform .2s cubic-bezier(.2, .8, .2, 1), opacity .2s; }

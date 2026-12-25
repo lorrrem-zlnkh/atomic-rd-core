@@ -1,4 +1,4 @@
-// Atomic RD 26.5.35.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.5.36.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
 export const I = {
   overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
@@ -777,6 +777,7 @@ let lockedY = null, lockDepth = 0;
 export function lockScroll() {
   if (lockDepth++ > 0) return;
   lockedY = window.scrollY;
+  document.documentElement.style.setProperty("--ard-under-y", `${lockedY}px`);   // экран под листом [data-ard-under-sheet] стоит на месте
   const gap = Math.max(0, innerWidth - document.documentElement.clientWidth);
   Object.assign(document.body.style, { position: "fixed", top: `-${lockedY}px`, left: "0", right: `${gap}px`, width: "auto", overflow: "hidden" });
 }
@@ -785,6 +786,7 @@ export function unlockScroll(all = false) {
   lockDepth = all ? 0 : Math.max(0, lockDepth - 1);
   if (lockDepth > 0) return;
   Object.assign(document.body.style, { position: "", top: "", left: "", right: "", width: "", overflow: "" });
+  document.documentElement.style.removeProperty("--ard-under-y");
   window.scrollTo(0, lockedY);
   lockedY = null;
 }
@@ -1678,7 +1680,8 @@ export function stopDragGhost() { ardGhostOff?.abort(); ardGhostOff = null; ardG
 //   startNumFields(root)      — делегирование на документ (один раз) и подготовка полей: «Смешано», исходное значение
 //   startColorPickers(root)   — .ard-color-picker[data-value] без содержимого → createColorPicker(el)
 //   startGradientEditors(root)— .ard-gradient-editor[data-value] → createGradientEditor(el)
-//   startToolbars(root)       — roving tabindex, выбор инструмента, меню группы
+//   startToolbars(root)       — roving tabindex, выбор инструмента, меню группы (и в .ard-toggle-group)
+//   startZoom(root), setZoom(el, z) — кнопка масштаба «NN %» с меню (.ard-zoom)
 //   startPropSections(root)   — раскрытие секций
 //   virtualTree(el, { items }) — дерево слоёв с виртуализацией: в DOM только видимые строки
 
@@ -2209,60 +2212,82 @@ export function startGradientEditors(root = document) {
 
 /* ======================= Панель инструментов холста ======================= */
 // <div class="ard-toolbar" role="toolbar">: .ard-toolbar__tool[data-tool], группа .ard-toolbar__group (инструмент, .ard-toolbar__more, .ard-menu.ard-toolbar__menu).
-// Стрелки — по кнопкам (roving tabindex), Home / End; ↑ / ↓ на стрелке группы открывают меню. Событие ard-toolbar:select, detail = { tool }
+// Стрелки — по кнопкам (roving tabindex), Home / End; ↑ / ↓ на стрелке группы открывают меню. Событие ard-toolbar:select, detail = { tool, group, fromMenu }
+// Та же группа — в .ard-toggle-group (Fima Space FS-110): основная .ard-toggle[data-tool], шеврон и меню; без roving, Tab — по кнопкам, как у группы.
+// Последний выбор группы — data-value на .ard-toolbar__group: ставит система при выборе, продукт хранит и возвращает (из него собирается вид при старте).
 const edTbItems = tb => [...tb.querySelectorAll(".ard-toolbar__tool, .ard-toolbar__more, .ard-run-op")].filter(b => !b.closest(".ard-toolbar__menu") && !b.disabled && !b.hidden);
 const edTbMenuItems = m => [...m.querySelectorAll(".ard-menu__item")].filter(i => i.getAttribute("aria-disabled") !== "true");
-function edTbRove(tb, to) { edTbItems(tb).forEach(b => b.tabIndex = b === to ? 0 : -1); to?.focus(); }
+const edTbMain = group => group.querySelector(":scope > .ard-toolbar__tool, :scope > .ard-toggle");
+const edTbIsBar = tb => tb.matches(".ard-toolbar");
+function edTbRove(tb, to) { if (!edTbIsBar(tb)) { to?.focus(); return; } edTbItems(tb).forEach(b => b.tabIndex = b === to ? 0 : -1); to?.focus(); }
 function edTbMenu(more, open) {
   const menu = more.parentElement.querySelector(".ard-toolbar__menu"); if (!menu) return;
   more.setAttribute("aria-expanded", String(open)); menu.hidden = !open;
   if (open) (menu.querySelector('[aria-checked="true"]') || edTbMenuItems(menu)[0])?.focus();
 }
-function edTbSelect(tb, tool) {
-  tb.querySelectorAll(".ard-toolbar__tool[data-tool]").forEach(b => { if (!b.closest(".ard-toolbar__menu")) b.setAttribute("aria-pressed", String(b === tool)); });
-  edEmit(tb, "ard-toolbar:select", { tool: tool.dataset.tool });
+function edTbSelect(tb, tool, fromMenu = false) {
+  tb.querySelectorAll(":is(.ard-toolbar__tool, .ard-toggle)[data-tool]").forEach(b => { if (!b.closest(".ard-toolbar__menu")) b.setAttribute("aria-pressed", String(b === tool)); });
+  const group = tool.closest(".ard-toolbar__group");
+  edEmit(tb, "ard-toolbar:select", { tool: tool.dataset.tool, group: group ? (group.dataset.group || null) : null, fromMenu });
 }
-function edTbPick(item) {
-  // Выбранный в меню инструмент встаёт на место группы: иконка, имя, подсказка и data-tool
-  const group = item.closest(".ard-toolbar__group"), main = group.querySelector(":scope > .ard-toolbar__tool"), tb = item.closest(".ard-toolbar");
-  const icon = item.querySelector(".ard-menu__icon, svg");
+// Вид выбранного пункта — на основную кнопку группы: иконка, имя, подсказка, data-tool; галочка в меню; data-value группы
+function edTbApply(group, item) {
+  const main = edTbMain(group); if (!main) return;
+  // Иконка пункта — из .ard-menu__icon, а не первая svg: первой может быть галочка .ard-menu__check
+  const icon = item.querySelector(".ard-menu__icon") || item.querySelector("svg:not(.ard-menu__check svg)");
   main.dataset.tool = item.dataset.tool;
   const label = item.dataset.label || item.querySelector(".ard-menu__text")?.textContent.trim() || item.textContent.trim();
   main.setAttribute("aria-label", label);
   main.setAttribute("data-tip", item.dataset.tip || label);
   if (icon) main.innerHTML = icon.matches("svg") ? icon.outerHTML : icon.innerHTML;
   group.querySelectorAll(".ard-toolbar__menu .ard-menu__item").forEach(i => i.setAttribute("aria-checked", String(i === item)));
+  group.dataset.value = item.dataset.tool;
+}
+function edTbPick(item) {
+  // Выбранный в меню инструмент встаёт на место группы
+  const group = item.closest(".ard-toolbar__group"), tb = item.closest(".ard-toolbar, .ard-toggle-group");
+  edTbApply(group, item);
   edTbMenu(group.querySelector(".ard-toolbar__more"), false);
-  edTbSelect(tb, main); edTbRove(tb, main);
+  const main = edTbMain(group); edTbSelect(tb, main, true); edTbRove(tb, main);
+}
+// Esc, Tab и стрелки в меню группы; true — клавиша обработана
+function edTbMenuKey(e, item) {
+  const menu = item.closest(".ard-toolbar__menu"), all = edTbMenuItems(menu), i = all.indexOf(item), more = menu.parentElement.querySelector(".ard-toolbar__more");
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); all[(i + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length].focus(); }
+  else if (e.key === "Home" || e.key === "End") { e.preventDefault(); all[e.key === "Home" ? 0 : all.length - 1].focus(); }
+  else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); edTbPick(item); }
+  else if (e.key === "Escape") { e.preventDefault(); edTbMenu(more, false); more.focus(); }
+  else if (e.key === "Tab") edTbMenu(more, false);
+  e.stopPropagation();
 }
 export function startToolbars(root = document) {
-  const list = root.matches?.(".ard-toolbar") ? [root] : [...(root.querySelectorAll?.(".ard-toolbar") || [])];
+  const sel = ".ard-toolbar, .ard-toggle-group:has(.ard-toolbar__group)";
+  const list = root.matches?.(sel) ? [root] : [...(root.querySelectorAll?.(sel) || [])];
   list.forEach(tb => {
     if (tb.dataset.ardToolbar === "on") return; tb.dataset.ardToolbar = "on";
-    if (!tb.hasAttribute("role")) tb.setAttribute("role", "toolbar");
+    const bar = edTbIsBar(tb);
+    if (bar && !tb.hasAttribute("role")) tb.setAttribute("role", "toolbar");
     tb.querySelectorAll(".ard-toolbar__menu").forEach(m => { m.hidden = true; m.setAttribute("role", "menu"); });
     tb.querySelectorAll(".ard-toolbar__more").forEach(b => { b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false"); });
-    const items = edTbItems(tb), on = items.find(b => b.getAttribute("aria-pressed") === "true") || items[0];
-    items.forEach(b => b.tabIndex = b === on ? 0 : -1);
+    // Запомненный продуктом выбор группы (data-value) — сразу на кнопку, без события
+    tb.querySelectorAll(".ard-toolbar__group[data-value]").forEach(g => { const it = [...g.querySelectorAll(".ard-toolbar__menu .ard-menu__item[data-tool]")].find(i => i.dataset.tool === g.dataset.value); if (it) edTbApply(g, it); });
+    if (bar) { const items = edTbItems(tb), on = items.find(b => b.getAttribute("aria-pressed") === "true") || items[0]; items.forEach(b => b.tabIndex = b === on ? 0 : -1); }
     tb.addEventListener("click", e => {
-      e.stopPropagation();
+      if (bar) e.stopPropagation();
       const item = e.target.closest(".ard-toolbar__menu .ard-menu__item");
-      if (item) { edTbPick(item); return; }
+      if (item) { e.stopPropagation(); edTbPick(item); return; }
       const more = e.target.closest(".ard-toolbar__more");
-      if (more) { const open = more.getAttribute("aria-expanded") !== "true"; tb.querySelectorAll('.ard-toolbar__more[aria-expanded="true"]').forEach(m => m !== more && edTbMenu(m, false)); edTbMenu(more, open); edTbItems(tb).forEach(b => b.tabIndex = b === more ? 0 : -1); return; }
-      const tool = e.target.closest(".ard-toolbar__tool");
-      if (tool && !tool.disabled) { tb.querySelectorAll('.ard-toolbar__more[aria-expanded="true"]').forEach(m => edTbMenu(m, false)); edTbSelect(tb, tool); edTbRove(tb, tool); }
+      if (more) { e.stopPropagation(); const open = more.getAttribute("aria-expanded") !== "true"; tb.querySelectorAll('.ard-toolbar__more[aria-expanded="true"]').forEach(m => m !== more && edTbMenu(m, false)); edTbMenu(more, open); if (bar) edTbItems(tb).forEach(b => b.tabIndex = b === more ? 0 : -1); return; }
+      const tool = bar ? e.target.closest(".ard-toolbar__tool") : e.target.closest(".ard-toolbar__group > .ard-toggle[data-tool]");
+      if (tool && !tool.disabled) { e.stopPropagation(); tb.querySelectorAll('.ard-toolbar__more[aria-expanded="true"]').forEach(m => edTbMenu(m, false)); edTbSelect(tb, tool); edTbRove(tb, tool); }
     });
     tb.addEventListener("keydown", e => {
       const item = e.target.closest(".ard-toolbar__menu .ard-menu__item");
-      if (item) {
-        const menu = item.closest(".ard-toolbar__menu"), all = edTbMenuItems(menu), i = all.indexOf(item), more = menu.parentElement.querySelector(".ard-toolbar__more");
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); all[(i + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length].focus(); }
-        else if (e.key === "Home" || e.key === "End") { e.preventDefault(); all[e.key === "Home" ? 0 : all.length - 1].focus(); }
-        else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); edTbPick(item); }
-        else if (e.key === "Escape") { e.preventDefault(); edTbMenu(more, false); more.focus(); }
-        else if (e.key === "Tab") edTbMenu(more, false);
-        e.stopPropagation(); return;
+      if (item) { edTbMenuKey(e, item); return; }
+      if (!bar) {
+        if ((e.key === "ArrowUp" || e.key === "ArrowDown") && e.target.matches(".ard-toolbar__more")) { e.preventDefault(); e.stopPropagation(); edTbMenu(e.target, true); }
+        else if (e.key === "Escape") { const m = tb.querySelector('.ard-toolbar__more[aria-expanded="true"]'); if (m) { e.preventDefault(); e.stopPropagation(); edTbMenu(m, false); m.focus(); } }
+        return;
       }
       const items2 = edTbItems(tb), i = items2.indexOf(e.target); if (i < 0) return;
       const vertical = tb.getAttribute("aria-orientation") === "vertical";
@@ -2278,6 +2303,70 @@ export function startToolbars(root = document) {
   if (!startToolbars.on) {
     startToolbars.on = true;
     document.addEventListener("pointerdown", e => { document.querySelectorAll('.ard-toolbar__more[aria-expanded="true"]').forEach(m => { if (!m.closest(".ard-toolbar__group").contains(e.target)) edTbMenu(m, false); }); });
+  }
+}
+
+/* ======================= Масштаб «NN %» с меню .ard-zoom (Fima Space FS-110, 24.12.2026) ======================= */
+// <div class="ard-zoom" data-value="1" data-label="Масштаб">: button.btn.ghost.sm.ard-zoom__button > .ard-zoom__value + шеврон,
+// .ard-menu.ard-zoom__menu с .ard-menu__item[data-zoom]: in | out | fit | selection | число (0.5, 1, 2); клавиши — .ard-menu__trailing > .ard-kbd.
+// Событие ard-zoom { action: "in" | "out" | "fit" | "selection" | "set", value? } на .ard-zoom. Число на кнопке — setZoom(el, z): его держит продукт.
+// Пункт с числом сам ставит значение, если над кнопкой нет [data-ard-owned]. Меню: ↑ / ↓, Home / End, Enter / пробел, Esc — фокус на кнопку.
+const edZoomItems = el => [...el.querySelectorAll(".ard-zoom__menu .ard-menu__item")].filter(i => i.getAttribute("aria-disabled") !== "true");
+const edZoomText = z => `${Math.round(z * 100)}\u202F%`;
+export function setZoom(el, z) {
+  if (!el || !Number.isFinite(+z)) return;
+  el.dataset.value = String(+z);
+  const t = edZoomText(+z), btn = el.querySelector(".ard-zoom__button"), v = el.querySelector(".ard-zoom__value");
+  if (v) v.textContent = t;
+  btn?.setAttribute("aria-label", `${el.dataset.label || edL("Масштаб", "Zoom")} ${t}`);
+  el.querySelectorAll(".ard-zoom__menu .ard-menu__item[data-zoom]").forEach(i => { const n = parseFloat(i.dataset.zoom); if (Number.isFinite(n)) i.setAttribute("aria-checked", String(Math.round(n * 100) === Math.round(+z * 100))); });
+}
+function edZoomMenu(el, open, focus = true) {
+  const btn = el.querySelector(".ard-zoom__button"), menu = el.querySelector(".ard-zoom__menu"); if (!btn || !menu) return;
+  btn.setAttribute("aria-expanded", String(open)); menu.hidden = !open;
+  if (open && focus) (menu.querySelector('[aria-checked="true"]') || edZoomItems(el)[0])?.focus();
+}
+function edZoomPick(el, item) {
+  const raw = item.dataset.zoom, n = parseFloat(raw), set = Number.isFinite(n);
+  edZoomMenu(el, false); el.querySelector(".ard-zoom__button")?.focus();
+  if (set && !el.closest("[data-ard-owned]")) setZoom(el, n);
+  edEmit(el, "ard-zoom", set ? { action: "set", value: n } : { action: raw });
+}
+export function startZoom(root = document) {
+  const list = root.matches?.(".ard-zoom") ? [root] : [...(root.querySelectorAll?.(".ard-zoom") || [])];
+  list.forEach(el => {
+    if (el.dataset.ardZoom === "on") return; el.dataset.ardZoom = "on";
+    const btn = el.querySelector(".ard-zoom__button"), menu = el.querySelector(".ard-zoom__menu"); if (!btn || !menu) return;
+    if (!menu.id) menu.id = `ard-zoom-${Math.random().toString(36).slice(2, 8)}`;
+    btn.setAttribute("aria-haspopup", "menu"); btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-controls", menu.id);
+    menu.setAttribute("role", "menu"); menu.hidden = true;
+    menu.querySelectorAll(".ard-menu__item").forEach(i => { if (!i.hasAttribute("role")) i.setAttribute("role", Number.isFinite(parseFloat(i.dataset.zoom)) ? "menuitemradio" : "menuitem"); i.tabIndex = -1; });
+    setZoom(el, parseFloat(el.dataset.value) || 1);
+    el.addEventListener("click", e => {
+      const item = e.target.closest(".ard-zoom__menu .ard-menu__item");
+      if (item) { if (item.getAttribute("aria-disabled") !== "true") edZoomPick(el, item); return; }
+      if (e.target.closest(".ard-zoom__button")) edZoomMenu(el, btn.getAttribute("aria-expanded") !== "true", e.detail === 0);
+    });
+    el.addEventListener("keydown", e => {
+      const item = e.target.closest(".ard-zoom__menu .ard-menu__item");
+      if (!item) {
+        if ((e.key === "ArrowDown" || e.key === "ArrowUp") && e.target === btn) { e.preventDefault(); edZoomMenu(el, true); }
+        else if (e.key === "Escape" && btn.getAttribute("aria-expanded") === "true") { e.preventDefault(); e.stopPropagation(); edZoomMenu(el, false); }
+        return;
+      }
+      const all = edZoomItems(el), i = all.indexOf(item);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); all[(i + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus(); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); all[e.key === "Home" ? 0 : all.length - 1]?.focus(); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (i >= 0) edZoomPick(el, item); }
+      else if (e.key === "Escape") { e.preventDefault(); edZoomMenu(el, false); btn.focus(); }
+      else if (e.key === "Tab") edZoomMenu(el, false);
+      else return;
+      e.stopPropagation();
+    });
+  });
+  if (!startZoom.on) {
+    startZoom.on = true;
+    document.addEventListener("pointerdown", e => { document.querySelectorAll('.ard-zoom__button[aria-expanded="true"]').forEach(b => { const z = b.closest(".ard-zoom"); if (!z.contains(e.target)) edZoomMenu(z, false); }); });
   }
 }
 
@@ -2460,7 +2549,7 @@ export function virtualTree(el, opts = {}) {
 }
 
 // Все блоки редактора разом — для init() и продуктов в ручном режиме
-export function startEditor(root = document) { startNumFields(root); startColorPickers(root); startGradientEditors(root); startToolbars(root); startPropSections(root); }
+export function startEditor(root = document) { startNumFields(root); startColorPickers(root); startGradientEditors(root); startToolbars(root); startZoom(root); startPropSections(root); }
 
 /* ======================= Шапка окна — стекло ======================= */
 // .sheet.ard-sheet--glass-head: шапка лежит поверх тела. Высота шапки заранее неизвестна (заголовок переносится) — её пишет ResizeObserver
@@ -5301,6 +5390,7 @@ export const ARD_ESCAPE = [
   ".ard-upload:not([data-collapsed])", ".ard-annotation-editor .ard-menu:not([hidden])",
   ".ard-comment-thread:not([hidden])", ".ard-mention-list:not([hidden])",   // тред комментария и список «@»
   ".ard-node-canvas[data-linking]", ".ard-run-confirm:not([hidden])",     // связь портов с клавиатуры и подтверждение расхода (нодовый холст)
+  ".ard-zoom__menu:not([hidden])", ".ard-toolbar__menu:not([hidden])",   // меню масштаба и группы инструментов (Fima Space FS-110)
   ".ard-crm-composer--inline", ".ard-ai-mine--edit", "[data-ard-esc]",
 ].join(", ");
 /** true — Esc из этого события заберёт система (окно, попап, второй шаг); продукт его пропускает. */
@@ -5536,23 +5626,34 @@ function fkInflate(src, expect = 0) {
 /* ======================= Приложение на компьютере ======================= */
 // «Обновить» (.ard-refresh): кнопка стоит в боковой панели и в шапке окна на Mac, крутятся все сразу, второе нажатие не запускает второе обновление.
 // job() берёт данные с сервера заново и сам говорит, чем кончилось: не вышло — прежние данные остаются на экране.
-export function startRefresh(job, { root = document, minimum = 400 } = {}) {
-  let busy = false;
-  const mark = v => { busy = v; root.querySelectorAll(".ard-refresh").forEach(b => b.setAttribute("aria-busy", String(v))); };
+// Удалось — кнопки ~1 с показывают галочку (data-state="done", done мс; 0 — без неё), onDone(результат job()); не вышло — onError(ошибка),
+// без onError ошибка уходит в консоль. run() возвращает true, false (уже идёт) или бросает ошибку, если onError не задан.
+export function startRefresh(job, { root = document, minimum = 400, done = 1000, onDone, onError } = {}) {
+  let busy = false, shown = false, timer = 0;
+  const each = f => root.querySelectorAll(".ard-refresh").forEach(f);
+  const mark = v => { busy = v; each(b => b.setAttribute("aria-busy", String(v))); };
+  const show = v => { shown = v; each(b => v ? b.dataset.state = "done" : b.dataset.state === "done" && delete b.dataset.state); };
   const run = async () => {
     if (busy) return false;
-    mark(true);
+    clearTimeout(timer); show(false); mark(true);
+    let result;
     // меньше полоборота стрелок выглядит как моргание
-    try { await Promise.all([job(), new Promise(r => setTimeout(r, minimum))]); return true; } finally { mark(false); }
+    try { [result] = await Promise.all([job(), new Promise(r => setTimeout(r, minimum))]); }
+    catch (err) { mark(false); if (onError) { onError(err); return false; } throw err; }
+    mark(false);
+    if (done > 0) { show(true); timer = setTimeout(() => show(false), done); }
+    onDone?.(result);
+    return true;
   };
   const click = e => { if (e.target.closest?.(".ard-refresh")) run().catch(err => console.error(err)); };
   root.addEventListener("click", click);
-  // меню перерисовали, пока шло обновление, — новая кнопка тоже крутится: sync() после отрисовки
-  return { run, sync: () => mark(busy), destroy: () => root.removeEventListener("click", click) };
+  // меню перерисовали, пока шло обновление, — новая кнопка тоже крутится (и показывает галочку): sync() после отрисовки
+  return { run, sync: () => { mark(busy); show(shown); }, destroy: () => { clearTimeout(timer); root.removeEventListener("click", click); } };
 }
 
 // Окно приложения для Mac: страница в WKWebView идёт под прозрачную шапку, кнопки окна лежат поверх неё. Звать только в приложении для Mac, до startPageScrollbar().
-// title и logo — шапка узкого окна; end — HTML справа, обычно «Обновить»; drag и zoom — просьбы оболочке двигать окно и развернуть его.
+// title и logo — шапка узкого окна; end — что справа, обычно «Обновить»: строка HTML, узел или массив узлов (React кладёт туда портал —
+// место .ard-macbar__end у возвращённой полосы); drag и zoom — просьбы оболочке двигать окно и развернуть его.
 // Оболочка на AppKit — ArdMacWindow в пакете Swift: место кнопок окна и полный экран.
 const ARD_MAC_ZONE = 56, ARD_MAC_BUSY = "a, button, input, select, textarea, label, summary, [role=button], [role=scrollbar], [role=slider], [role=tab], [role=switch], [role=menuitem], [contenteditable], .gsel, .seg, [data-no-drag]";
 export function startMacWindow({ title = document.title, logo = "", end = "", drag, zoom } = {}) {
@@ -5562,7 +5663,7 @@ export function startMacWindow({ title = document.title, logo = "", end = "", dr
   const bar = document.createElement("div"), name = document.createElement("span"), right = document.createElement("span");
   bar.className = "ard-macbar"; name.className = "ard-macbar__title"; right.className = "ard-macbar__end";
   if (logo) { const i = new Image(20, 20); i.src = logo; i.alt = ""; name.append(i); }
-  name.append(title); right.innerHTML = end; bar.append(name, right); document.body.append(bar);
+  name.append(title); typeof end === "string" ? right.innerHTML = end : right.append(...[end].flat().filter(Boolean)); bar.append(name, right); document.body.append(bar);
   // Окно двигают за пустое место верхней полосы, двойной щелчок его разворачивает. Поверх страницы открыто окно или шторка — не двигаем
   document.addEventListener("mousedown", e => {
     if (e.button !== 0 || e.clientY > ARD_MAC_ZONE || e.target.closest?.(ARD_MAC_BUSY) || document.querySelector(".sheet, .spot, .dialog, dialog[open], .ard-sidesheet")) return;
@@ -5615,7 +5716,7 @@ export function setTheme(v) {
 // Метки ard:private-* сборка build.sh заменяет вызовами закрытой части (ИИ-чат); в открытом ядре они остаются комментариями
 export function init() { startRevealButtons(); fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); startCompare(); startCarousels(); startClamps(); startToasters(); startAutoGrow(); startEditor(); startDropZones(); startUploadPanels(); startFilterBars(); startDocTabs(); startTrees(); startNodes(); startTimelines(); startPlayers(); startSubtitles(); startAnnotations(); startDevices(); startLoginRequests(); startLoginWaits(); startSyncConflicts(); startCommentThreads(); /* ard:private-init */ }
 // Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
-globalThis.AtomicRD = { setIconSource, handlesEscape, ARD_ESCAPE, startRevealButtons, toggleReveal, startDevices, askDeviceSignout, cancelDeviceSignout, signOutDevice, startLoginRequests, openLoginRequest, answerLoginRequest, failLoginRequest, askLoginRequest, cancelLoginRequest, startLoginWaits, openLoginWait, setLoginWait, setLoginWaitOffline, fileKind, fimaThumb, isZip, TEXT_VIEW_MAX, startSyncConflicts, resolveSyncConflict, parseScheme, renderScheme, clusterPins, clusterView, COMMENT_PIN, startAutoGrow, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startPropSections, setPropSection, virtualTree, toast, startToasters, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, startTrees, focusTreeItem, selectTreeItem, toggleTreeItem, enhanceSelect, syncSelect, releaseSelect, nodeEdgePath, nodePortCenter, layoutNodeEdges, nodePortsCompatible, markNodeLinks, clearNodeLinks, startNodePalette, openNodePalette, closeNodePalette, filterNodePalette, startMinimaps, setMinimapView, startNodes, MONTAGE, formatTimecode, parseTimecode, timecodeWords, clipLabel, timelineScale, timelineTicks, waveformPath, setTimelineTime, refreshTimeline, startTimelines, setPlayerState, startPlayers, setSubtitlesTime, startSubtitles, startMontage, startCarousels, refreshCarousels, goCarousel, startClamps, setClamp, ANNOTATION_CATEGORIES, ANNOTATION_PROPS, annotationMarkdown, startAnnotations, startCommentThreads, openCommentThread, closeCommentThread, setCommentResolved, updateMentions, closeMentions, pickMention, /* ard:private-exports */ };
+globalThis.AtomicRD = { setIconSource, handlesEscape, ARD_ESCAPE, startRevealButtons, toggleReveal, startDevices, askDeviceSignout, cancelDeviceSignout, signOutDevice, startLoginRequests, openLoginRequest, answerLoginRequest, failLoginRequest, askLoginRequest, cancelLoginRequest, startLoginWaits, openLoginWait, setLoginWait, setLoginWaitOffline, fileKind, fimaThumb, isZip, TEXT_VIEW_MAX, startSyncConflicts, resolveSyncConflict, parseScheme, renderScheme, clusterPins, clusterView, COMMENT_PIN, startAutoGrow, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startZoom, setZoom, startPropSections, setPropSection, virtualTree, toast, startToasters, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, startTrees, focusTreeItem, selectTreeItem, toggleTreeItem, enhanceSelect, syncSelect, releaseSelect, nodeEdgePath, nodePortCenter, layoutNodeEdges, nodePortsCompatible, markNodeLinks, clearNodeLinks, startNodePalette, openNodePalette, closeNodePalette, filterNodePalette, startMinimaps, setMinimapView, startNodes, MONTAGE, formatTimecode, parseTimecode, timecodeWords, clipLabel, timelineScale, timelineTicks, waveformPath, setTimelineTime, refreshTimeline, startTimelines, setPlayerState, startPlayers, setSubtitlesTime, startSubtitles, startMontage, startCarousels, refreshCarousels, goCarousel, startClamps, setClamp, ANNOTATION_CATEGORIES, ANNOTATION_PROPS, annotationMarkdown, startAnnotations, startCommentThreads, openCommentThread, closeCommentThread, setCommentResolved, updateMentions, closeMentions, pickMention, /* ard:private-exports */ };
 // Нодовый холст: клавиатура, состояние, подтверждение расхода (26.5.35.0) — отдельной строкой
 Object.assign(globalThis.AtomicRD, { nodePortLabel, labelNodePorts, startNodeKeyboard, startNodeLink, cancelNodeLink, connectNodePorts, removeNodeEdge, moveNode, setNodeState, startRunConfirms, openRunConfirm, closeRunConfirm });
 // Автозапуск. <html data-ard-manual> — ручной режим: модуль только экспортирует функции, продукт сам вызывает нужные

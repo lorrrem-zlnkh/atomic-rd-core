@@ -5,7 +5,8 @@
 //   startNumFields(root)      — делегирование на документ (один раз) и подготовка полей: «Смешано», исходное значение
 //   startColorPickers(root)   — .ard-color-picker[data-value] без содержимого → createColorPicker(el)
 //   startGradientEditors(root)— .ard-gradient-editor[data-value] → createGradientEditor(el)
-//   startToolbars(root)       — roving tabindex, выбор инструмента, меню группы
+//   startToolbars(root)       — roving tabindex, выбор инструмента, меню группы (и в .ard-toggle-group)
+//   startZoom(root), setZoom(el, z) — кнопка масштаба «NN %» с меню (.ard-zoom)
 //   startPropSections(root)   — раскрытие секций
 //   virtualTree(el, { items }) — дерево слоёв с виртуализацией: в DOM только видимые строки
 import { dragGhost, stopDragGhost } from "./drag-ghost.js";
@@ -536,60 +537,82 @@ export function startGradientEditors(root = document) {
 
 /* ======================= Панель инструментов холста ======================= */
 // <div class="ard-toolbar" role="toolbar">: .ard-toolbar__tool[data-tool], группа .ard-toolbar__group (инструмент, .ard-toolbar__more, .ard-menu.ard-toolbar__menu).
-// Стрелки — по кнопкам (roving tabindex), Home / End; ↑ / ↓ на стрелке группы открывают меню. Событие ard-toolbar:select, detail = { tool }
+// Стрелки — по кнопкам (roving tabindex), Home / End; ↑ / ↓ на стрелке группы открывают меню. Событие ard-toolbar:select, detail = { tool, group, fromMenu }
+// Та же группа — в .ard-toggle-group (Fima Space FS-110): основная .ard-toggle[data-tool], шеврон и меню; без roving, Tab — по кнопкам, как у группы.
+// Последний выбор группы — data-value на .ard-toolbar__group: ставит система при выборе, продукт хранит и возвращает (из него собирается вид при старте).
 const edTbItems = tb => [...tb.querySelectorAll(".ard-toolbar__tool, .ard-toolbar__more, .ard-run-op")].filter(b => !b.closest(".ard-toolbar__menu") && !b.disabled && !b.hidden);
 const edTbMenuItems = m => [...m.querySelectorAll(".ard-menu__item")].filter(i => i.getAttribute("aria-disabled") !== "true");
-function edTbRove(tb, to) { edTbItems(tb).forEach(b => b.tabIndex = b === to ? 0 : -1); to?.focus(); }
+const edTbMain = group => group.querySelector(":scope > .ard-toolbar__tool, :scope > .ard-toggle");
+const edTbIsBar = tb => tb.matches(".ard-toolbar");
+function edTbRove(tb, to) { if (!edTbIsBar(tb)) { to?.focus(); return; } edTbItems(tb).forEach(b => b.tabIndex = b === to ? 0 : -1); to?.focus(); }
 function edTbMenu(more, open) {
   const menu = more.parentElement.querySelector(".ard-toolbar__menu"); if (!menu) return;
   more.setAttribute("aria-expanded", String(open)); menu.hidden = !open;
   if (open) (menu.querySelector('[aria-checked="true"]') || edTbMenuItems(menu)[0])?.focus();
 }
-function edTbSelect(tb, tool) {
-  tb.querySelectorAll(".ard-toolbar__tool[data-tool]").forEach(b => { if (!b.closest(".ard-toolbar__menu")) b.setAttribute("aria-pressed", String(b === tool)); });
-  edEmit(tb, "ard-toolbar:select", { tool: tool.dataset.tool });
+function edTbSelect(tb, tool, fromMenu = false) {
+  tb.querySelectorAll(":is(.ard-toolbar__tool, .ard-toggle)[data-tool]").forEach(b => { if (!b.closest(".ard-toolbar__menu")) b.setAttribute("aria-pressed", String(b === tool)); });
+  const group = tool.closest(".ard-toolbar__group");
+  edEmit(tb, "ard-toolbar:select", { tool: tool.dataset.tool, group: group ? (group.dataset.group || null) : null, fromMenu });
 }
-function edTbPick(item) {
-  // Выбранный в меню инструмент встаёт на место группы: иконка, имя, подсказка и data-tool
-  const group = item.closest(".ard-toolbar__group"), main = group.querySelector(":scope > .ard-toolbar__tool"), tb = item.closest(".ard-toolbar");
-  const icon = item.querySelector(".ard-menu__icon, svg");
+// Вид выбранного пункта — на основную кнопку группы: иконка, имя, подсказка, data-tool; галочка в меню; data-value группы
+function edTbApply(group, item) {
+  const main = edTbMain(group); if (!main) return;
+  // Иконка пункта — из .ard-menu__icon, а не первая svg: первой может быть галочка .ard-menu__check
+  const icon = item.querySelector(".ard-menu__icon") || item.querySelector("svg:not(.ard-menu__check svg)");
   main.dataset.tool = item.dataset.tool;
   const label = item.dataset.label || item.querySelector(".ard-menu__text")?.textContent.trim() || item.textContent.trim();
   main.setAttribute("aria-label", label);
   main.setAttribute("data-tip", item.dataset.tip || label);
   if (icon) main.innerHTML = icon.matches("svg") ? icon.outerHTML : icon.innerHTML;
   group.querySelectorAll(".ard-toolbar__menu .ard-menu__item").forEach(i => i.setAttribute("aria-checked", String(i === item)));
+  group.dataset.value = item.dataset.tool;
+}
+function edTbPick(item) {
+  // Выбранный в меню инструмент встаёт на место группы
+  const group = item.closest(".ard-toolbar__group"), tb = item.closest(".ard-toolbar, .ard-toggle-group");
+  edTbApply(group, item);
   edTbMenu(group.querySelector(".ard-toolbar__more"), false);
-  edTbSelect(tb, main); edTbRove(tb, main);
+  const main = edTbMain(group); edTbSelect(tb, main, true); edTbRove(tb, main);
+}
+// Esc, Tab и стрелки в меню группы; true — клавиша обработана
+function edTbMenuKey(e, item) {
+  const menu = item.closest(".ard-toolbar__menu"), all = edTbMenuItems(menu), i = all.indexOf(item), more = menu.parentElement.querySelector(".ard-toolbar__more");
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); all[(i + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length].focus(); }
+  else if (e.key === "Home" || e.key === "End") { e.preventDefault(); all[e.key === "Home" ? 0 : all.length - 1].focus(); }
+  else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); edTbPick(item); }
+  else if (e.key === "Escape") { e.preventDefault(); edTbMenu(more, false); more.focus(); }
+  else if (e.key === "Tab") edTbMenu(more, false);
+  e.stopPropagation();
 }
 export function startToolbars(root = document) {
-  const list = root.matches?.(".ard-toolbar") ? [root] : [...(root.querySelectorAll?.(".ard-toolbar") || [])];
+  const sel = ".ard-toolbar, .ard-toggle-group:has(.ard-toolbar__group)";
+  const list = root.matches?.(sel) ? [root] : [...(root.querySelectorAll?.(sel) || [])];
   list.forEach(tb => {
     if (tb.dataset.ardToolbar === "on") return; tb.dataset.ardToolbar = "on";
-    if (!tb.hasAttribute("role")) tb.setAttribute("role", "toolbar");
+    const bar = edTbIsBar(tb);
+    if (bar && !tb.hasAttribute("role")) tb.setAttribute("role", "toolbar");
     tb.querySelectorAll(".ard-toolbar__menu").forEach(m => { m.hidden = true; m.setAttribute("role", "menu"); });
     tb.querySelectorAll(".ard-toolbar__more").forEach(b => { b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false"); });
-    const items = edTbItems(tb), on = items.find(b => b.getAttribute("aria-pressed") === "true") || items[0];
-    items.forEach(b => b.tabIndex = b === on ? 0 : -1);
+    // Запомненный продуктом выбор группы (data-value) — сразу на кнопку, без события
+    tb.querySelectorAll(".ard-toolbar__group[data-value]").forEach(g => { const it = [...g.querySelectorAll(".ard-toolbar__menu .ard-menu__item[data-tool]")].find(i => i.dataset.tool === g.dataset.value); if (it) edTbApply(g, it); });
+    if (bar) { const items = edTbItems(tb), on = items.find(b => b.getAttribute("aria-pressed") === "true") || items[0]; items.forEach(b => b.tabIndex = b === on ? 0 : -1); }
     tb.addEventListener("click", e => {
-      e.stopPropagation();
+      if (bar) e.stopPropagation();
       const item = e.target.closest(".ard-toolbar__menu .ard-menu__item");
-      if (item) { edTbPick(item); return; }
+      if (item) { e.stopPropagation(); edTbPick(item); return; }
       const more = e.target.closest(".ard-toolbar__more");
-      if (more) { const open = more.getAttribute("aria-expanded") !== "true"; tb.querySelectorAll('.ard-toolbar__more[aria-expanded="true"]').forEach(m => m !== more && edTbMenu(m, false)); edTbMenu(more, open); edTbItems(tb).forEach(b => b.tabIndex = b === more ? 0 : -1); return; }
-      const tool = e.target.closest(".ard-toolbar__tool");
-      if (tool && !tool.disabled) { tb.querySelectorAll('.ard-toolbar__more[aria-expanded="true"]').forEach(m => edTbMenu(m, false)); edTbSelect(tb, tool); edTbRove(tb, tool); }
+      if (more) { e.stopPropagation(); const open = more.getAttribute("aria-expanded") !== "true"; tb.querySelectorAll('.ard-toolbar__more[aria-expanded="true"]').forEach(m => m !== more && edTbMenu(m, false)); edTbMenu(more, open); if (bar) edTbItems(tb).forEach(b => b.tabIndex = b === more ? 0 : -1); return; }
+      const tool = bar ? e.target.closest(".ard-toolbar__tool") : e.target.closest(".ard-toolbar__group > .ard-toggle[data-tool]");
+      if (tool && !tool.disabled) { e.stopPropagation(); tb.querySelectorAll('.ard-toolbar__more[aria-expanded="true"]').forEach(m => edTbMenu(m, false)); edTbSelect(tb, tool); edTbRove(tb, tool); }
     });
     tb.addEventListener("keydown", e => {
       const item = e.target.closest(".ard-toolbar__menu .ard-menu__item");
-      if (item) {
-        const menu = item.closest(".ard-toolbar__menu"), all = edTbMenuItems(menu), i = all.indexOf(item), more = menu.parentElement.querySelector(".ard-toolbar__more");
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); all[(i + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length].focus(); }
-        else if (e.key === "Home" || e.key === "End") { e.preventDefault(); all[e.key === "Home" ? 0 : all.length - 1].focus(); }
-        else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); edTbPick(item); }
-        else if (e.key === "Escape") { e.preventDefault(); edTbMenu(more, false); more.focus(); }
-        else if (e.key === "Tab") edTbMenu(more, false);
-        e.stopPropagation(); return;
+      if (item) { edTbMenuKey(e, item); return; }
+      if (!bar) {
+        if ((e.key === "ArrowUp" || e.key === "ArrowDown") && e.target.matches(".ard-toolbar__more")) { e.preventDefault(); e.stopPropagation(); edTbMenu(e.target, true); }
+        else if (e.key === "Escape") { const m = tb.querySelector('.ard-toolbar__more[aria-expanded="true"]'); if (m) { e.preventDefault(); e.stopPropagation(); edTbMenu(m, false); m.focus(); } }
+        return;
       }
       const items2 = edTbItems(tb), i = items2.indexOf(e.target); if (i < 0) return;
       const vertical = tb.getAttribute("aria-orientation") === "vertical";
@@ -605,6 +628,70 @@ export function startToolbars(root = document) {
   if (!startToolbars.on) {
     startToolbars.on = true;
     document.addEventListener("pointerdown", e => { document.querySelectorAll('.ard-toolbar__more[aria-expanded="true"]').forEach(m => { if (!m.closest(".ard-toolbar__group").contains(e.target)) edTbMenu(m, false); }); });
+  }
+}
+
+/* ======================= Масштаб «NN %» с меню .ard-zoom (Fima Space FS-110, 24.12.2026) ======================= */
+// <div class="ard-zoom" data-value="1" data-label="Масштаб">: button.btn.ghost.sm.ard-zoom__button > .ard-zoom__value + шеврон,
+// .ard-menu.ard-zoom__menu с .ard-menu__item[data-zoom]: in | out | fit | selection | число (0.5, 1, 2); клавиши — .ard-menu__trailing > .ard-kbd.
+// Событие ard-zoom { action: "in" | "out" | "fit" | "selection" | "set", value? } на .ard-zoom. Число на кнопке — setZoom(el, z): его держит продукт.
+// Пункт с числом сам ставит значение, если над кнопкой нет [data-ard-owned]. Меню: ↑ / ↓, Home / End, Enter / пробел, Esc — фокус на кнопку.
+const edZoomItems = el => [...el.querySelectorAll(".ard-zoom__menu .ard-menu__item")].filter(i => i.getAttribute("aria-disabled") !== "true");
+const edZoomText = z => `${Math.round(z * 100)}\u202F%`;
+export function setZoom(el, z) {
+  if (!el || !Number.isFinite(+z)) return;
+  el.dataset.value = String(+z);
+  const t = edZoomText(+z), btn = el.querySelector(".ard-zoom__button"), v = el.querySelector(".ard-zoom__value");
+  if (v) v.textContent = t;
+  btn?.setAttribute("aria-label", `${el.dataset.label || edL("Масштаб", "Zoom")} ${t}`);
+  el.querySelectorAll(".ard-zoom__menu .ard-menu__item[data-zoom]").forEach(i => { const n = parseFloat(i.dataset.zoom); if (Number.isFinite(n)) i.setAttribute("aria-checked", String(Math.round(n * 100) === Math.round(+z * 100))); });
+}
+function edZoomMenu(el, open, focus = true) {
+  const btn = el.querySelector(".ard-zoom__button"), menu = el.querySelector(".ard-zoom__menu"); if (!btn || !menu) return;
+  btn.setAttribute("aria-expanded", String(open)); menu.hidden = !open;
+  if (open && focus) (menu.querySelector('[aria-checked="true"]') || edZoomItems(el)[0])?.focus();
+}
+function edZoomPick(el, item) {
+  const raw = item.dataset.zoom, n = parseFloat(raw), set = Number.isFinite(n);
+  edZoomMenu(el, false); el.querySelector(".ard-zoom__button")?.focus();
+  if (set && !el.closest("[data-ard-owned]")) setZoom(el, n);
+  edEmit(el, "ard-zoom", set ? { action: "set", value: n } : { action: raw });
+}
+export function startZoom(root = document) {
+  const list = root.matches?.(".ard-zoom") ? [root] : [...(root.querySelectorAll?.(".ard-zoom") || [])];
+  list.forEach(el => {
+    if (el.dataset.ardZoom === "on") return; el.dataset.ardZoom = "on";
+    const btn = el.querySelector(".ard-zoom__button"), menu = el.querySelector(".ard-zoom__menu"); if (!btn || !menu) return;
+    if (!menu.id) menu.id = `ard-zoom-${Math.random().toString(36).slice(2, 8)}`;
+    btn.setAttribute("aria-haspopup", "menu"); btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-controls", menu.id);
+    menu.setAttribute("role", "menu"); menu.hidden = true;
+    menu.querySelectorAll(".ard-menu__item").forEach(i => { if (!i.hasAttribute("role")) i.setAttribute("role", Number.isFinite(parseFloat(i.dataset.zoom)) ? "menuitemradio" : "menuitem"); i.tabIndex = -1; });
+    setZoom(el, parseFloat(el.dataset.value) || 1);
+    el.addEventListener("click", e => {
+      const item = e.target.closest(".ard-zoom__menu .ard-menu__item");
+      if (item) { if (item.getAttribute("aria-disabled") !== "true") edZoomPick(el, item); return; }
+      if (e.target.closest(".ard-zoom__button")) edZoomMenu(el, btn.getAttribute("aria-expanded") !== "true", e.detail === 0);
+    });
+    el.addEventListener("keydown", e => {
+      const item = e.target.closest(".ard-zoom__menu .ard-menu__item");
+      if (!item) {
+        if ((e.key === "ArrowDown" || e.key === "ArrowUp") && e.target === btn) { e.preventDefault(); edZoomMenu(el, true); }
+        else if (e.key === "Escape" && btn.getAttribute("aria-expanded") === "true") { e.preventDefault(); e.stopPropagation(); edZoomMenu(el, false); }
+        return;
+      }
+      const all = edZoomItems(el), i = all.indexOf(item);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); all[(i + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus(); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); all[e.key === "Home" ? 0 : all.length - 1]?.focus(); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (i >= 0) edZoomPick(el, item); }
+      else if (e.key === "Escape") { e.preventDefault(); edZoomMenu(el, false); btn.focus(); }
+      else if (e.key === "Tab") edZoomMenu(el, false);
+      else return;
+      e.stopPropagation();
+    });
+  });
+  if (!startZoom.on) {
+    startZoom.on = true;
+    document.addEventListener("pointerdown", e => { document.querySelectorAll('.ard-zoom__button[aria-expanded="true"]').forEach(b => { const z = b.closest(".ard-zoom"); if (!z.contains(e.target)) edZoomMenu(z, false); }); });
   }
 }
 
@@ -787,4 +874,4 @@ export function virtualTree(el, opts = {}) {
 }
 
 // Все блоки редактора разом — для init() и продуктов в ручном режиме
-export function startEditor(root = document) { startNumFields(root); startColorPickers(root); startGradientEditors(root); startToolbars(root); startPropSections(root); }
+export function startEditor(root = document) { startNumFields(root); startColorPickers(root); startGradientEditors(root); startToolbars(root); startZoom(root); startPropSections(root); }

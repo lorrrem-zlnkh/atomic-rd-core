@@ -13,6 +13,7 @@ export const ARD_ESCAPE = [
   ".ard-upload:not([data-collapsed])", ".ard-annotation-editor .ard-menu:not([hidden])",
   ".ard-comment-thread:not([hidden])", ".ard-mention-list:not([hidden])",   // тред комментария и список «@»
   ".ard-node-canvas[data-linking]", ".ard-run-confirm:not([hidden])",     // связь портов с клавиатуры и подтверждение расхода (нодовый холст)
+  ".ard-zoom__menu:not([hidden])", ".ard-toolbar__menu:not([hidden])",   // меню масштаба и группы инструментов (Fima Space FS-110)
   ".ard-crm-composer--inline", ".ard-ai-mine--edit", "[data-ard-esc]",
 ].join(", ");
 /** true — Esc из этого события заберёт система (окно, попап, второй шаг); продукт его пропускает. */

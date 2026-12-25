@@ -143,8 +143,8 @@
 .ard-player__transform:focus-visible { box-shadow: 0 0 0 2px var(--ard-media-stage, var(--hero-bg)), 0 0 0 4px var(--ard-tf-c); }
 .ard-player__transform-handle { position: absolute; width: var(--ard-tf-h); height: var(--ard-tf-h); box-sizing: border-box; padding: 0; border: 1px solid var(--ard-tf-c);
   border-radius: 2px; background: #fff; translate: -50% -50%; }
-/* Хит-зона 24 × 24 (WCAG 2.5.8) — без изменения вида ручки */
-.ard-player__transform-handle::before { content: ""; position: absolute; inset: calc((var(--ard-tf-h) - 24px) / 2); }
+/* Хит-зона 24 × 24 (WCAG 2.5.8), под пальцем — --ard-hit (44) — без изменения вида ручки; та же модель у рамки выделения .ard-selection (ard-editor.css) */
+.ard-player__transform-handle::before { content: ""; position: absolute; inset: calc((var(--ard-tf-h) - max(24px, var(--ard-hit, 24px))) / 2 - 1px); }   /* − 1px: inset считается от поля внутри рамки ручки */
 .ard-player__transform-handle[data-corner="nw"] { left: 0; top: 0; cursor: nwse-resize; }
 .ard-player__transform-handle[data-corner="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
 .ard-player__transform-handle[data-corner="sw"] { left: 0; top: 100%; cursor: nesw-resize; }

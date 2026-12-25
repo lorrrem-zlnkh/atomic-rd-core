@@ -25,7 +25,7 @@
   --hero-text: #F4F4F1;
   --hero-muted: #A8A8A2;
   /* Тона статуса ИИ и тема Terminal итога (спека Fima Code 23.12.2026) */
-  --ard-icon-muted: #787878; --ard-tone-busy: #1D4ED8; --ard-tone-wait: #A35A00; --ard-term-bg: #141513; --ard-term-ink: #E9E9E4; --ard-term-muted: #A8A8A2; --ard-term-line: rgba(255, 255, 255, .1); --ard-term-pill: #2A2B27; --ard-term-pill-ink: #E9E9E4; --ard-term-ok: #00E676;
+  --ard-icon-muted: #787878; --ard-select-c: #0A76CC; --ard-measure: #D7300F; --ard-measure-ink: #FFFFFF; --ard-tone-busy: #1D4ED8; --ard-tone-wait: #A35A00; --ard-term-bg: #141513; --ard-term-ink: #E9E9E4; --ard-term-muted: #A8A8A2; --ard-term-line: rgba(255, 255, 255, .1); --ard-term-pill: #2A2B27; --ard-term-pill-ink: #E9E9E4; --ard-term-ok: #00E676;
   --warn: #C33A16;
   --warn-bg: rgba(255, 90, 44, .12);
   --ok: #63801B;
@@ -76,7 +76,7 @@
     --line: #4C4C46; --line-soft: #353532; --accent-band: rgba(198, 240, 78, .16);
     --hero-bg: #1E1E1B; --hero-text: #EDEDED; --hero-muted: #8A8A85;
     --warn: #FF7A52; --warn-bg: rgba(255, 90, 44, .16); --ok: #A9D62F; --plus: #C6F04E;
-    --ard-icon-muted: #8C8C8C; --ard-tone-busy: #7AA2FF; --ard-tone-wait: #FBBF24; --ard-term-bg: #0B0B0A; --ard-term-muted: #8A8A85; --ard-term-pill: #242421;
+    --ard-icon-muted: #8C8C8C; --ard-select-c: #3DA5FF; --ard-measure: #D7300F; --ard-measure-ink: #FFFFFF; --ard-tone-busy: #7AA2FF; --ard-tone-wait: #FBBF24; --ard-term-bg: #0B0B0A; --ard-term-muted: #8A8A85; --ard-term-pill: #242421;
     --glass: rgba(40, 40, 37, .56); --glass-strong: rgba(34, 34, 32, .8); --glass-border: rgba(255, 255, 255, .22);
     --glass-edge: rgba(0, 0, 0, .4); --glass-contour: rgba(0, 0, 0, .8); --glass-shadow: 0 0 0 .5px var(--glass-contour), 0 1px 2px rgba(0, 0, 0, .3), 0 12px 36px -8px rgba(0, 0, 0, .55), 0 28px 56px -24px rgba(0, 0, 0, .5); --scrim: rgba(0, 0, 0, .5);
     --control-edge: #656562; --control-edge-highlight: rgba(255, 255, 255, .24); --control-fill-safe: rgba(25, 25, 23, .88);
@@ -89,7 +89,7 @@
   --line: #4C4C46; --line-soft: #353532; --accent-band: rgba(198, 240, 78, .16);
   --hero-bg: #1E1E1B; --hero-text: #EDEDED; --hero-muted: #8A8A85;
   --warn: #FF7A52; --warn-bg: rgba(255, 90, 44, .16); --ok: #A9D62F; --plus: #C6F04E;
-  --ard-icon-muted: #8C8C8C; --ard-tone-busy: #7AA2FF; --ard-tone-wait: #FBBF24; --ard-term-bg: #0B0B0A; --ard-term-muted: #8A8A85; --ard-term-pill: #242421;
+  --ard-icon-muted: #8C8C8C; --ard-select-c: #3DA5FF; --ard-measure: #D7300F; --ard-measure-ink: #FFFFFF; --ard-tone-busy: #7AA2FF; --ard-tone-wait: #FBBF24; --ard-term-bg: #0B0B0A; --ard-term-muted: #8A8A85; --ard-term-pill: #242421;
   --glass: rgba(40, 40, 37, .56); --glass-strong: rgba(34, 34, 32, .8); --glass-border: rgba(255, 255, 255, .22);
   --glass-edge: rgba(0, 0, 0, .4); --glass-contour: rgba(0, 0, 0, .8); --glass-shadow: 0 0 0 .5px var(--glass-contour), 0 1px 2px rgba(0, 0, 0, .3), 0 12px 36px -8px rgba(0, 0, 0, .55), 0 28px 56px -24px rgba(0, 0, 0, .5); --scrim: rgba(0, 0, 0, .5);
   --control-edge: #656562; --control-edge-highlight: rgba(255, 255, 255, .24); --control-fill-safe: rgba(25, 25, 23, .88);
@@ -346,10 +346,27 @@ p { margin: 0; }
 .scrim { position: fixed; inset: 0; z-index: 40; background: var(--scrim); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade .2s; }
 .sheet {
   position: fixed; z-index: 41; left: 8px; right: 8px; bottom: calc(8px + var(--safe-b)); max-height: 92dvh; overflow: auto; overscroll-behavior: contain;
-  --ard-r-here: var(--ard-r-surface); --ard-pad-here: 20px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  --ard-r-here: var(--ard-r-sheet, var(--ard-r-surface)); --ard-pad-here: calc(var(--ard-page-x, 21px) - 1px); --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
   border-radius: var(--ard-r-here); padding: 8px var(--ard-pad-here) 24px;
   background: var(--glass-strong);
   animation: up .28s cubic-bezier(.2, .8, .2, 1);
+}
+/* Экран под листом, как в iOS (Fima Space 24.12.2026): корень приложения с [data-ard-under-sheet] под открытым .sheet на узком (< 720)
+   уменьшается до 0,94, скругляется радиусом листа, верх — ниже --safe-t; затемняет его .scrim системы. Лист должен лежать вне корня
+   (иначе он уменьшится вместе с экраном). Закреплённый сбоку лист — .ard-sheet--docked или [data-docked] — экран не трогает.
+   Прокрутку под окном держит lockScroll(): он же пишет --ard-under-y, и содержимое корня остаётся на месте. «Уменьшить движение» — только затемнение. */
+:root { --ard-under-sheet-bg: color-mix(in srgb, var(--bg) 90%, var(--ink)); }
+@media (max-width: 719.98px) {
+  [data-ard-under-sheet] { transition: transform var(--ard-dur-medium) var(--ard-ease-standard), border-radius var(--ard-dur-medium) var(--ard-ease-standard); }
+  :root:has(.sheet:not(.ard-sheet--docked, [data-docked], [data-ard-under-sheet] .sheet)), :root:has(.sheet:not(.ard-sheet--docked, [data-docked], [data-ard-under-sheet] .sheet)) > body { background: var(--ard-under-sheet-bg); }
+  :root:has(.sheet:not(.ard-sheet--docked, [data-docked], [data-ard-under-sheet] .sheet)) [data-ard-under-sheet] {
+    position: fixed; inset: 0; overflow: hidden; background: var(--bg); border-radius: var(--ard-r-sheet, var(--ard-r-surface)); corner-shape: squircle;
+    transform: scale(.94); transform-origin: 50% calc((var(--safe-t, 0px) + var(--ard-s-2)) / .06); }
+  :root:has(.sheet:not(.ard-sheet--docked, [data-docked], [data-ard-under-sheet] .sheet)) [data-ard-under-sheet] > :not([data-ard-under-keep]) { translate: 0 calc(-1 * var(--ard-under-y, 0px)); }
+}
+@media (max-width: 719.98px) and (prefers-reduced-motion: reduce) {
+  [data-ard-under-sheet] { transition: none; }
+  :root:has(.sheet:not(.ard-sheet--docked, [data-docked], [data-ard-under-sheet] .sheet)) [data-ard-under-sheet] { transform: none; border-radius: 0; }
 }
 .sheet .grab { width: 40px; height: 5px; border-radius: var(--ard-r-full); corner-shape: round; background: var(--line); margin: 0 auto 12px; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; position: sticky; top: -8px; padding-top: 8px; background: transparent; }
@@ -364,7 +381,7 @@ p { margin: 0; }
 /* Шапка-стекло (.ard-sheet--glass-head): шапка лежит поверх тела, тело прокручивается под ней и размывается; высоту и data-scrolled ставит sheet-head.js */
 .sheet.ard-sheet--glass-head { --ard-sheet-head-pad: 12px; display: flex; flex-direction: column; overflow: hidden; padding-top: 0; }
 .ard-sheet--glass-head > .sheet-body { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; margin-inline: calc(-1 * var(--ard-pad-here, 20px)); padding-inline: var(--ard-pad-here, 20px); }
-.ard-sheet--glass-head > .sheet-head { position: absolute; z-index: 4; inset: 0 0 auto 0; top: 0; margin: 0; padding: var(--ard-sheet-head-pad); align-items: center;
+.ard-sheet--glass-head > .sheet-head { position: absolute; z-index: 4; inset: 0 0 auto 0; top: 0; margin: 0; padding: var(--ard-sheet-head-pad) min(var(--ard-sheet-head-pad), calc(var(--ard-page-x, 999px) - 1px)); align-items: center;
   border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: transparent; transition: box-shadow .15s ease, background-color .15s ease; }
 .ard-sheet--glass-head[data-scrolled] > .sheet-head { background: color-mix(in srgb, var(--glass-strong) 14%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
   box-shadow: 0 1px 0 var(--line-soft), 0 8px 18px -12px color-mix(in srgb, var(--ink) 30%, transparent); }
@@ -673,7 +690,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--ard-focus-c, var
 .btn.ghost:hover, .gsel:hover { background: color-mix(in srgb, var(--glass-field) 50%, var(--accent-band)); }
 .btn.accent:hover { filter: brightness(1.04); }
 .btn:active { transform: scale(.98); }
-.btn { transition: transform .1s, filter .15s, background .15s; }
+.btn { transition: transform .1s, filter .15s; }   /* фон при наведении — сразу (FS-110) */
 .field input:focus, .field textarea:focus, .gsel[aria-expanded="true"] { border-color: var(--control-border); }
 
 /* ---------- кнопки аккуратнее ---------- */
@@ -961,7 +978,7 @@ body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { transl
 @media (prefers-reduced-motion: reduce) { .toast-loading svg { animation: none; } }
 
 /* Закреплённая панель действий внизу окна («Сохранить»): содержимое под ней растворяется; от кнопки до последнего поля — 24 */
-.sheet-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 20px 20px calc(16px + var(--safe-b, 0px)); pointer-events: none; }
+.sheet-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 20px calc(var(--ard-page-x, 21px) - 1px) calc(16px + var(--safe-b, 0px)); pointer-events: none; }
 .sheet-bar > * { pointer-events: auto; }
 .sheet:has(> .sheet-bar) .sheet-body { padding-bottom: 120px; --fade-b: 140px; }
 @media (min-width: 720px) {
@@ -1015,7 +1032,7 @@ body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { transl
 .row-fields.amount { grid-template-columns: minmax(0, 1fr) 104px; }
 .row-fields.period { grid-template-columns: 88px minmax(0, 1fr); }
 .scrim { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-.sheet { left: 0; right: 0; bottom: 0; border-radius: 28px 28px 0 0; padding: 8px 20px calc(24px + var(--safe-b)); background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: 0 0 0 .5px var(--glass-contour), 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); border-bottom: 0; }
+.sheet { left: 0; right: 0; bottom: 0; border-radius: var(--ard-r-here) var(--ard-r-here) 0 0; padding: 8px var(--ard-pad-here) calc(24px + var(--safe-b)); background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: 0 0 0 .5px var(--glass-contour), 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); border-bottom: 0; }
 .sheet .grab { border-radius: 3px; }
 .toast-action { border-radius: 12px; }
 
@@ -1085,7 +1102,7 @@ html.kb-open .spot-bar { padding-bottom: 10px; }
   .sheet { left: 50%; right: auto; bottom: auto; top: 50%; --ard-pad-here: 24px; padding: 20px var(--ard-pad-here) 24px; border-radius: var(--ard-r-here); border-bottom: 1px solid var(--glass-border); }
 }
 @media (max-width: 719px) {
-  html.kb-open .sheet { top: calc(var(--ard-vvt, 0px) + 8px); height: calc(var(--ard-vvh, 100dvh) - 12px); border-radius: 28px; }
+  html.kb-open .sheet { top: calc(var(--ard-vvt, 0px) + 8px); height: calc(var(--ard-vvh, 100dvh) - 12px); border-radius: var(--ard-r-here); }
   html.kb-open .spot { top: var(--ard-vvt, 0px); height: var(--ard-vvh, 100dvh); }
   html.kb-open .sheet.sheet-compact { top: calc(var(--ard-vvt, 0px) + var(--ard-vvh, 100dvh) - 4px); height: auto; max-height: calc(var(--ard-vvh, 100dvh) - 12px - var(--safe-t, 0px)); transform: translateY(-100%); }
 }

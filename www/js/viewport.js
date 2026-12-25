@@ -61,6 +61,7 @@ let lockedY = null, lockDepth = 0;
 export function lockScroll() {
   if (lockDepth++ > 0) return;
   lockedY = window.scrollY;
+  document.documentElement.style.setProperty("--ard-under-y", `${lockedY}px`);   // экран под листом [data-ard-under-sheet] стоит на месте
   const gap = Math.max(0, innerWidth - document.documentElement.clientWidth);
   Object.assign(document.body.style, { position: "fixed", top: `-${lockedY}px`, left: "0", right: `${gap}px`, width: "auto", overflow: "hidden" });
 }
@@ -69,6 +70,7 @@ export function unlockScroll(all = false) {
   lockDepth = all ? 0 : Math.max(0, lockDepth - 1);
   if (lockDepth > 0) return;
   Object.assign(document.body.style, { position: "", top: "", left: "", right: "", width: "", overflow: "" });
+  document.documentElement.style.removeProperty("--ard-under-y");
   window.scrollTo(0, lockedY);
   lockedY = null;
 }

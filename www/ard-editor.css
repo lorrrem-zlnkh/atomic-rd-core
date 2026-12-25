@@ -1,5 +1,6 @@
 /* Atomic RD — группа «Редактор»: плотные компоненты профессионального редактора (спека Fima, docs/ARD-HANDOFF.md, 23.12.2026).
-   Плотность compact, числовое поле, выбор цвета, редактор градиента, панель инструментов холста, дерево слоёв, секция свойств.
+   Плотность compact, числовое поле, выбор цвета, редактор градиента, панель инструментов холста, дерево слоёв, секция свойств;
+   холст как в Figma (FS-110): масштаб .ard-zoom, линия расстояния .ard-measure, рамка выделения .ard-selection.
    Поведение — www/js/editor.js (в dist/atomic-rd.js). Группа открытая. Цвета — только токены темы, обе темы без своих правил.
    Скругления — из контейнера: --ard-r-here, --ard-pad-here, var(--ard-r-in); капсула в капсуле — corner-shape: round. */
 
@@ -360,3 +361,88 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
 .ard-mention-list__badge { flex: none; padding: 1px 6px; border-radius: var(--ard-r-full); corner-shape: round; background: color-mix(in srgb, var(--accent) 40%, transparent);
   color: var(--ink); font-size: 11px; line-height: 14px; font-weight: 700; }
 .ard-mention-list__empty { padding: 8px 12px; color: var(--muted); font-size: 13px; line-height: 18px; }
+
+/* ======================= Холст как в Figma (Fima Space FS-110, 24.12.2026) ======================= */
+/* Координаты линий, рамок и подписей — числа в единицах поля: --x, --y, --w, --h, --len; масштаб вида — --ard-canvas-zoom (по умолчанию 1)
+   на любом предке (слой поверх холста продукта, position: relative). Положение и размеры считает продукт, система только рисует. */
+:where(.ard-measure, .ard-selection) { --ard-cz: var(--ard-canvas-zoom, 1); position: absolute; left: calc(var(--x, 0) * var(--ard-cz) * 1px); top: calc(var(--y, 0) * var(--ard-cz) * 1px);
+  box-sizing: border-box; }
+
+/* --- Масштаб .ard-zoom: кнопка «NN %» (.btn.ghost.sm) с меню; цифры tabular-nums и постоянная ширина — «99 %» → «100 %» не прыгает --- */
+.ard-zoom { position: relative; display: inline-flex; flex: none; }
+.ard-zoom__button { flex: none; gap: 2px; padding-right: 8px; font-variant-numeric: tabular-nums; }
+.ard-zoom__value { display: inline-block; min-width: 7ch; text-align: center; white-space: nowrap; }
+.ard-zoom__button svg { width: 14px; height: 14px; color: var(--ard-icon-muted); transition: transform var(--ard-dur-short) var(--ard-ease-standard); }
+.ard-zoom__button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.ard-zoom__menu.ard-menu { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; min-width: 232px; }
+.ard-zoom[data-menu="up"] .ard-zoom__menu { top: auto; bottom: calc(100% + 6px); }
+.ard-zoom[data-menu="left"] .ard-zoom__menu { right: auto; left: 0; }
+.ard-zoom__menu .ard-menu__item:not([aria-checked="true"]) .ard-menu__check { visibility: hidden; }
+
+/* --- Красная линия расстояния .ard-measure (как ⌥ в Figma): отрезок 1 px --ard-measure, засечки на концах, бейдж с числом.
+   data-axis="x" (по умолчанию) — горизонталь от (--x, --y) длиной --len; data-axis="y" — вертикаль. Бейдж .ard-measure__badge — по середине. --- */
+.ard-measure { --ard-measure-c: var(--ard-measure); --ard-measure-tick: 7px; z-index: 5; width: calc(var(--len, 0) * var(--ard-cz) * 1px); height: 1px; margin-top: -.5px;
+  background: var(--ard-measure-c); pointer-events: none; }
+.ard-measure[data-axis="y"] { width: 1px; height: calc(var(--len, 0) * var(--ard-cz) * 1px); margin: 0 0 0 -.5px; }
+.ard-measure::before, .ard-measure::after { content: ""; position: absolute; top: 50%; width: 1px; height: var(--ard-measure-tick); translate: 0 -50%; background: var(--ard-measure-c); }
+.ard-measure::before { left: 0; } .ard-measure::after { right: 0; }
+.ard-measure[data-axis="y"]::before, .ard-measure[data-axis="y"]::after { top: auto; left: 50%; width: var(--ard-measure-tick); height: 1px; translate: -50% 0; }
+.ard-measure[data-axis="y"]::before { top: 0; } .ard-measure[data-axis="y"]::after { bottom: 0; right: auto; }
+.ard-measure__badge { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: 1px 4px; border-radius: var(--ard-r-xs); background: var(--ard-measure-c);
+  color: var(--ard-measure-ink); font: 600 11px/14px var(--mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* --- Рамка выделения .ard-selection с ручками и подписью размера (как в Figma). Та же модель, что у рамки трансформации плеера
+   .ard-player__transform (ard-montage.css): цвет --ard-tf-c, ручка --ard-tf-h, data-corner, хит-зона ::before 24 px, под пальцем — --ard-hit (44).
+   Цвет выделения — --ard-select-c (системный синий, как в Figma; не зависит от --accent и цвета организации): рамка, ручки, «W × H»,
+   предвыделение [data-hover] и марка .ard-marquee. Текст подписи --ard-tf-ink: белый на #0A76CC (4,69:1), в тёмной — #0E0E0E на #3DA5FF.
+   Положение — --x, --y, --w, --h в единицах поля. Ручки — 4 угла (nw ne sw se) и 4 грани (n e s w); [data-locked] — без ручек. --- */
+.ard-selection { --ard-tf-c: var(--ard-select-c); --ard-tf-ink: #FFFFFF; --ard-tf-h: 8px; z-index: 4; width: calc(var(--w, 0) * var(--ard-cz) * 1px); height: calc(var(--h, 0) * var(--ard-cz) * 1px);
+  border: 1px solid var(--ard-tf-c); pointer-events: none; }
+.ard-selection__handle { position: absolute; width: var(--ard-tf-h); height: var(--ard-tf-h); box-sizing: border-box; padding: 0; border: 1px solid var(--ard-tf-c);
+  border-radius: 1px; background: #fff; translate: -50% -50%; pointer-events: auto; touch-action: none; }
+/* Хит-зона 24 × 24 (WCAG 2.5.8), под пальцем — --ard-hit (44): вид ручки прежний */
+/* inset — от поля внутри рамки ручки (1 px): отсюда − 1px */
+.ard-selection__handle::before { content: ""; position: absolute; inset: calc((var(--ard-tf-h) - max(24px, var(--ard-hit, 24px))) / 2 - 1px); }
+.ard-selection__handle:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: 2px; }
+.ard-selection__handle[data-corner="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+.ard-selection__handle[data-corner="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
+.ard-selection__handle[data-corner="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+.ard-selection__handle[data-corner="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+.ard-selection__handle[data-corner="n"] { left: 50%; top: 0; cursor: ns-resize; }
+.ard-selection__handle[data-corner="s"] { left: 50%; top: 100%; cursor: ns-resize; }
+.ard-selection__handle[data-corner="w"] { left: 0; top: 50%; cursor: ew-resize; }
+.ard-selection__handle[data-corner="e"] { left: 100%; top: 50%; cursor: ew-resize; }
+/* Ручки граней на маленькой рамке мешали бы угловым (как в Figma): меньше 32 px по стороне — прячутся. Продукт ставит data-small */
+.ard-selection[data-small] > .ard-selection__handle:is([data-corner="n"], [data-corner="s"], [data-corner="w"], [data-corner="e"]) { display: none; }
+/* Угловые ручки — над ручками граней: зоны пересекаются на маленьких рамках */
+.ard-selection__handle:is([data-corner="nw"], [data-corner="ne"], [data-corner="sw"], [data-corner="se"]) { z-index: 1; }
+.ard-selection[data-locked] > .ard-selection__handle { display: none; }
+/* Тёмная тема: светлый синий — тёмный текст подписи */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ard-selection { --ard-tf-ink: #0E0E0E; } }
+:root[data-theme="dark"] .ard-selection { --ard-tf-ink: #0E0E0E; }
+/* Предвыделение (наведение на фигуру): только контур 1 px, без ручек и подписи */
+.ard-selection[data-hover] > :is(.ard-selection__handle, .ard-selection__size) { display: none; }
+/* Марка выделения (тянут рамку по полю): контур 1 px и заливка 10 % цвета выделения */
+:where(.ard-marquee) { --ard-cz: var(--ard-canvas-zoom, 1); position: absolute; left: calc(var(--x, 0) * var(--ard-cz) * 1px); top: calc(var(--y, 0) * var(--ard-cz) * 1px); box-sizing: border-box; }
+.ard-marquee { z-index: 4; width: calc(var(--w, 0) * var(--ard-cz) * 1px); height: calc(var(--h, 0) * var(--ard-cz) * 1px);
+  border: 1px solid var(--ard-select-c); background: color-mix(in srgb, var(--ard-select-c) 10%, transparent); pointer-events: none; }
+/* Подпись размера «W × H» под рамкой: цвет выделения, моноширинные цифры */
+.ard-selection__size { position: absolute; left: 50%; top: calc(100% + 8px); translate: -50% 0; padding: 1px 6px; border-radius: var(--ard-r-xs);
+  background: var(--ard-tf-c); color: var(--ard-tf-ink); font: 600 11px/16px var(--mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.ard-selection[data-size="top"] > .ard-selection__size { top: auto; bottom: calc(100% + 8px); }
+
+/* --- Кнопка инструмента с меню в .ard-toggle-group (Fima Space, № 15): та же группа .ard-toolbar__group, что в .ard-toolbar —
+   основная .ard-toggle[data-tool], шеврон .ard-toolbar__more и .ard-menu.ard-toolbar__menu. Выбор из меню встаёт на место кнопки --- */
+.ard-toggle-group .ard-toolbar__group { gap: 0; }
+.ard-toggle-group .ard-toolbar__more { height: 36px; }
+.ard-toggle-group .ard-toolbar__menu { bottom: auto; top: calc(100% + 8px); }
+:is(.ard-toolbar, .ard-toggle-group)[data-menu="up"] .ard-toolbar__menu { top: auto; bottom: calc(100% + 10px); }
+:is(.ard-toolbar, .ard-toggle-group)[data-menu="down"] .ard-toolbar__menu { bottom: auto; top: calc(100% + 10px); }
+.ard-toggle-group .ard-toolbar__menu .ard-menu__kbd { margin-left: auto; padding-left: 16px; color: var(--ard-editor-label, var(--muted)); font-size: 11px; }
+.ard-toggle-group .ard-toolbar__menu .ard-menu__item:not([aria-checked="true"]) .ard-menu__check { visibility: hidden; }
+/* Под пальцем — зона 44 у кнопок панели и шеврона (вид прежний) */
+@media (pointer: coarse) {
+  :where(.ard-toolbar__tool, .ard-toolbar__more) { position: relative; }
+  :is(.ard-toolbar__tool, .ard-toolbar__more)::after { content: ""; position: absolute; z-index: 1; left: 50%; top: 50%; width: max(100%, var(--ard-hit)); height: max(100%, var(--ard-hit)); translate: -50% -50%; }
+  .ard-toolbar__more::after { z-index: 2; }
+}

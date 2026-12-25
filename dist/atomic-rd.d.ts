@@ -1,4 +1,4 @@
-// Atomic RD 26.5.35.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — типы
+// Atomic RD 26.5.36.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — типы
 // Atomic RD — типы ядра (atomic-rd.js, atomic-rd-core.mjs). Точные объявления — здесь, руками; остальные экспорты сборка допишет
 // объявлениями общего вида (tools/core_types.py): так типы есть у каждого экспорта, а точные — у того, что продукты зовут из кода.
 // Fima Space, 23.12.2026: «JS только из atomic-rd-core, с типами».
@@ -17,15 +17,29 @@ export interface ArdStarted { destroy(): void; tick?: () => void }
 
 /* ---------- тосты ---------- */
 export type ArdToastType = "info" | "success" | "warning" | "error" | "loading";
-export interface ArdToastApi { update(opts: Partial<ArdToastOptions> & { progress?: ArdToastOptions["progress"] | null }): void; close(): void; element: HTMLElement }
+/** Открытый тост: update() меняет его на месте и возвращает его же, close() — закрыть, element — его <li> (типы по Fima 25.12.2026). */
+export interface ArdToast { update(opts: ArdToastOptions): ArdToast; close(): void; readonly element: HTMLLIElement }
+/** Прежнее имя {@link ArdToast}. */
+export type ArdToastApi = ArdToast;
 export interface ArdToastOptions {
-  type?: ArdToastType; title?: string; text?: string; duration?: number; persistent?: boolean; limit?: number; host?: Element;
-  action?: { label: string; onClick?: (api: ArdToastApi) => unknown; keepOpen?: boolean };
-  progress?: { value?: number; max?: number }; progressLabel?: string; count?: number;
-  copy?: { label?: string; copiedLabel?: string } | boolean; attrs?: Record<string, string>;
+  type?: ArdToastType; title?: string; text?: string;
+  /** Значок lucide вместо значка типа. */
+  icon?: string;
+  /** Миллисекунды; с progress, persistent или type "loading" тост сам не закрывается. */
+  duration?: number; persistent?: boolean; limit?: number; host?: Element;
+  /** Закрывает тост, кроме keepOpen и onClick, вернувшего false. */
+  action?: { label: string; onClick?: (toast: ArdToast) => unknown; keepOpen?: boolean };
+  /** {} — полоса без меры; null в update() убирает полосу и возвращает обычный таймер. */
+  progress?: { value?: number; max?: number } | null; progressLabel?: string; count?: number;
+  /** Кнопка у крестика: кладёт в буфер title и text. */
+  copy?: { label?: string; copiedLabel?: string } | boolean;
+  /** Свои атрибуты <li>; false и null снимают атрибут, true — пустой. Переживают update(). */
+  attrs?: Record<string, string | number | boolean | null>;
+  /** Тост закрылся: крестиком, Esc, действием, таймером или close(). */
+  onClose?: () => void;
 }
 /** Тост стопки .ard-toaster. */
-export declare const toast: ((opts?: ArdToastOptions) => ArdToastApi) & {
+export declare const toast: ((opts?: ArdToastOptions) => ArdToast) & {
   promise<T>(promise: Promise<T>, texts: { loading: string | ArdToastOptions; success: string | ArdToastOptions | ((v: T) => string | ArdToastOptions); error: string | ArdToastOptions | ((e: unknown) => string | ArdToastOptions); host?: Element }): Promise<T>;
 };
 export declare function startToasters(root?: ParentNode): void;
@@ -210,8 +224,32 @@ export interface ArdNodeEvents {
   "ard-run-cancel": CustomEvent<{ reason: string; model: string; cost: string }>;
 }
 
+/* ---------- Метки комментариев на холсте: кластеры и вид «показать все» (comments.js) ---------- */
+/** Метка, как её раскладывает clusterPins: left/top — кончик метки на экране. */
+export interface ArdPinPlacement {
+  id: string; left: number; top: number;
+  /** Нажатая, перетаскиваемая или открытая метка остаётся сама собой и в кластер не входит. */
+  standalone?: boolean;
+}
+export interface ArdPinCluster<P extends ArdPinPlacement = ArdPinPlacement> {
+  /** id меток через пробел. */
+  key: string; pins: P[];
+  /** Центр кластера. */
+  left: number; top: number;
+}
+export declare const COMMENT_PIN: { size: number; gap: number; zoomMargin: number };
+/** Разложить метки на одиночные (в исходном порядке) и кластеры. */
+export declare function clusterPins<P extends ArdPinPlacement>(pins: readonly P[], options?: { size?: number; gap?: number }): { pins: P[]; clusters: ArdPinCluster<P>[] };
+/** Рамка, в которую входят все точки, и наибольший масштаб, при котором ближайшие не слипаются. */
+export declare function clusterView(points: readonly { x: number; y: number }[], options?: { gap?: number; zoomMargin?: number; zoomMax?: number }): { bounds: { x: number; y: number; width: number; height: number }; maxZoom: number };
+
+/* ---------- Нодовый холст: путь связи и центр порта (nodes.js) ---------- */
+/** Путь связи от выхода from ко входу to, горизонтальный на обоих концах. */
+export declare function nodeEdgePath(from: { x: number; y: number }, to: { x: number; y: number }, options?: { curvature?: number; min?: number }): string;
+/** Центр точки порта в координатах layer — SVG связей внутри мира. */
+export declare function nodePortCenter(port: Element, layer: Element): { x: number; y: number };
+
 /* ---------- остальные экспорты: общий вид (tools/core_types.py) ---------- */
-export declare const COMMENT_PIN: any;
 export declare const I: any;
 export declare const ICON_ALIAS: any;
 export declare const LIQUID_PRESETS: any;
@@ -223,8 +261,6 @@ export declare function clearNodeLinks(...args: any[]): any;
 export declare function closeDocTab(...args: any[]): any;
 export declare function closeLightbox(...args: any[]): any;
 export declare function closeNodePalette(...args: any[]): any;
-export declare function clusterPins(...args: any[]): any;
-export declare function clusterView(...args: any[]): any;
 export declare function createColorPicker(...args: any[]): any;
 export declare function createGradientEditor(...args: any[]): any;
 export declare function dragGhost(...args: any[]): any;
@@ -245,8 +281,6 @@ export declare const liquidPreset: any;
 export declare function liquidVars(...args: any[]): any;
 export declare function lockScroll(...args: any[]): any;
 export declare function markNodeLinks(...args: any[]): any;
-export declare function nodeEdgePath(...args: any[]): any;
-export declare function nodePortCenter(...args: any[]): any;
 export declare function nodePortsCompatible(...args: any[]): any;
 export declare function openLightbox(...args: any[]): any;
 export declare function openNodePalette(...args: any[]): any;
@@ -268,6 +302,7 @@ export declare function setPlayerState(...args: any[]): any;
 export declare function setPropSection(...args: any[]): any;
 export declare function setSubtitlesTime(...args: any[]): any;
 export declare function setTimelineTime(...args: any[]): any;
+export declare function setZoom(...args: any[]): any;
 export declare function startAdaptiveCalendars(...args: any[]): any;
 export declare function startAutoGrow(...args: any[]): any;
 export declare function startAvatarLoading(...args: any[]): any;
@@ -306,6 +341,7 @@ export declare function startToolbars(...args: any[]): any;
 export declare function startTooltips(...args: any[]): any;
 export declare function startUploadPanels(...args: any[]): any;
 export declare function startViewport(...args: any[]): any;
+export declare function startZoom(...args: any[]): any;
 export declare function stopDragGhost(...args: any[]): any;
 export declare function syncSelect(...args: any[]): any;
 export declare function timelineScale(...args: any[]): any;
