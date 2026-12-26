@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -200,10 +201,21 @@ fun ArdEmpty(title: String, modifier: Modifier = Modifier, text: String? = null,
     }
 }
 
-/** Круглая кнопка-иконка 48: значок 22 цвета `ink`; [lemon] — значок 26 цвета `plus` (действия шапки). */
+/** Круглая кнопка-иконка 48: значок 22 цвета `ink`; [lemon] — значок 26 цвета `plus` (действия шапки).
+ *  [size] — видимый круг, как `--ard-bar-btn` у кнопок шапки (Suyber п. 65, 26.5.37.0): компактные 36 на телефоне —
+ *  зона касания всё равно 44 по центру, круг не растёт; значок — круг минус 16, не больше 22 («+» — минус 12, не больше 26). */
 @Composable
-fun ArdIconButton(icon: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, lemon: Boolean = false, enabled: Boolean = true) {
+fun ArdIconButton(icon: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, lemon: Boolean = false, enabled: Boolean = true, size: Dp = 48.dp) {
     val t = LocalArdTheme.current
+    if (size < 44.dp) {
+        val glyph = if (lemon) minOf(26.dp, size - 12.dp) else minOf(22.dp, size - 16.dp)
+        Box(
+            modifier.size(44.dp).alpha(if (enabled) 1f else .45f).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center,
+        ) { Box(Modifier.size(size).clip(CircleShape), contentAlignment = Alignment.Center) { ArdIcon(icon, size = glyph, tint = if (lemon) t.c(ArdTokens.plus) else t.c(ArdTokens.ink)) } }
+        return
+    }
     Box(
         modifier.size(48.dp).clip(CircleShape).alpha(if (enabled) 1f else .45f).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },

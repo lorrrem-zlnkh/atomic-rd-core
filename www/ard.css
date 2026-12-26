@@ -525,7 +525,7 @@ a.ard-promo, .ard-promo[role="link"] { text-decoration: none; cursor: pointer; }
 .ard-page-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 20px 0 16px; }
 .ard-page-head__text { flex: 1; min-width: min-content; max-width: 100%; overflow-wrap: break-word; }
 .ard-page-head__kicker { display: block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.ard-page-head__title { margin: 0; font-size: 28px; line-height: 34px; font-weight: 800; letter-spacing: -.04em; }
+.ard-page-head__title { margin: 0; font-size: var(--ard-page-title, 28px); line-height: var(--ard-page-title-lh, 34px); font-weight: 800; letter-spacing: -.04em; }
 /* Строка шапки: аватар и круглые кнопки. --pinned — закреплена сверху (телефон), заголовок страницы уезжает под неё,
    под строкой — фейд с размытием в два слоя: контент не срезается её краем */
 .ard-page-bar { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; }

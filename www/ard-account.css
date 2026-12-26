@@ -532,9 +532,10 @@ html[data-app] .ard-acc-msg__bubble { -webkit-user-select: text; user-select: te
 .ard-acc-shell--page .ard-acc-support__panes { height: calc(100dvh - 180px); min-height: 460px; }
 
 /* ---------- Тост ---------- */
-.ard-acc-toast { position: absolute; z-index: 70; left: 50%; bottom: 24px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: var(--ard-r-block);
-  background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); border: 1px solid var(--ard-acc-line); box-shadow: var(--glass-shadow);
-  font-size: 13px; font-weight: 700; animation: ard-acc-rise .25s var(--ard-ease-emphasized, ease); }
+/* Вид — общий вид всплывающих сообщений (ard-more.css, 25.12.2026): тёмное стекло, 40 на строку, радиус --ard-toast-r; место — внутри кабинета */
+.ard-acc-toast { position: absolute; z-index: 70; left: 50%; bottom: 24px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; width: min(var(--ard-toast-w), calc(100% - 32px)); max-width: calc(100% - 32px);
+  animation: ard-acc-rise .25s var(--ard-ease-emphasized, ease); }
+.ard-acc-toast svg { width: 18px; height: 18px; flex: none; }
 .ard-acc-toast[hidden] { display: none; }
 .ard-acc-toast svg { color: var(--ok); }
 .ard-acc-shell--page .ard-acc-toast { position: fixed; }

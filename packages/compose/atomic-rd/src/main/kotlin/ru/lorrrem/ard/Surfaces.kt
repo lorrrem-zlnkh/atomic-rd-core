@@ -17,7 +17,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -294,11 +297,13 @@ fun ArdCarousel(
 /** Статус тоста: обычный — иконка цвета текста, успех — `ok`, ошибка — `warn`, долгая операция — спиннер вместо иконки. */
 enum class ArdToastKind { Info, Success, Error, Loading }
 
-/** Тост стопки: заголовок, пояснение, статус, своя иконка, действие. */
-data class ArdToastItem(val title: String, val text: String? = null, val kind: ArdToastKind = ArdToastKind.Info, val icon: String? = null, val actionLabel: String? = null, val onAction: (() -> Unit)? = null)
+/** Тост стопки: заголовок, пояснение, статус, своя иконка, действие; [countdown] — обратный отсчёт в секундах («Папка удалена · Вернуть»):
+ *  кольцо с числом на месте значка, по нулю тост закрывается и зовёт [onExpire]. */
+data class ArdToastItem(val title: String, val text: String? = null, val kind: ArdToastKind = ArdToastKind.Info, val icon: String? = null, val actionLabel: String? = null, val onAction: (() -> Unit)? = null,
+    val countdown: Int? = null, val onExpire: (() -> Unit)? = null)
 
 /** Тост висит, пока его не закроют: ошибка с действием и долгая операция; остальные уходят через 5 секунд. */
-fun ardToastStays(item: ArdToastItem): Boolean = item.kind == ArdToastKind.Loading || (item.kind == ArdToastKind.Error && item.actionLabel != null)
+fun ardToastStays(item: ArdToastItem): Boolean = item.kind == ArdToastKind.Loading || (item.kind == ArdToastKind.Error && item.actionLabel != null) || (item.countdown ?: 0) > 0
 
 /** Состояние стопки тостов: [show] кладёт новый спереди и отдаёт id, [update] меняет тост (загрузка → результат), [dismiss] убирает. */
 @Stable
@@ -317,31 +322,30 @@ class ArdToasterState {
 @Composable
 fun rememberArdToasterState(): ArdToasterState = remember { ArdToasterState() }
 
-/** Тост стопки — `.ard-toaster__toast`: стекло радиуса 20, иконка статуса 20, заголовок 600/14, текст 13 `muted`, действие и крестик. */
+/** Тост стопки — `.ard-toaster__toast`: общий вид сообщений ([ArdToastSurface], 25.12.2026) — значок 18, заголовок 600/13,
+ *  описание 12 приглушённое, действие в строке перед крестиком. С [ArdToastItem.countdown] — кольцо отсчёта; наведение ставит его на паузу. */
 @Composable
-fun ArdStackedToast(item: ArdToastItem, modifier: Modifier = Modifier, onClose: () -> Unit = {}, closeLabel: String = "Закрыть") {
-    val t = LocalArdTheme.current
-    val tint = when (item.kind) { ArdToastKind.Success -> t.c(ArdTokens.ok); ArdToastKind.Error -> t.c(ArdTokens.warn); else -> t.c(ArdTokens.ink) }
-    Row(
-        modifier.fillMaxWidth().ardGlass(strong = true, radius = ArdTokens.Radius.lg).padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp)
-            .semantics { liveRegion = if (item.kind == ArdToastKind.Error) LiveRegionMode.Assertive else LiveRegionMode.Polite },
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (item.kind == ArdToastKind.Loading) ArdSpinner()
-        else ArdIcon(item.icon ?: when (item.kind) { ArdToastKind.Success -> "circle-check"; ArdToastKind.Error -> "circle-alert"; else -> "info" }, size = 20.dp, tint = tint)
-        Column(Modifier.weight(1f)) {
-            Text(item.title, style = TextStyle(color = t.c(ArdTokens.ink), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold))
-            if (item.text != null) Text(item.text, style = TextStyle(color = t.c(ArdTokens.muted), fontSize = 13.sp, lineHeight = 18.sp))
-        }
-        if (item.actionLabel != null && item.onAction != null) ArdButton(item.actionLabel, item.onAction, variant = ArdButtonVariant.Ghost, size = ArdSize.Sm)
-        Box(Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClose).semantics { contentDescription = closeLabel }, contentAlignment = Alignment.Center) {
-            ArdIcon("x", size = 16.dp, tint = t.c(ArdTokens.muted))
-        }
-    }
+fun ArdStackedToast(item: ArdToastItem, modifier: Modifier = Modifier, onClose: () -> Unit = {}, closeLabel: String = "Закрыть", solid: Boolean = false) {
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    val close by rememberUpdatedState(onClose)
+    ArdToastSurface(
+        modifier.hoverable(hover), title = item.title, text = item.text,
+        leading = {
+            when {
+                (item.countdown ?: 0) > 0 -> ArdCountdownRing(item.countdown!!, onExpire = { item.onExpire?.invoke(); close() }, paused = hovered)
+                item.kind == ArdToastKind.Loading -> ArdSpinner()
+                else -> ArdToastIcon(item.icon ?: when (item.kind) { ArdToastKind.Success -> "circle-check"; ArdToastKind.Error -> "circle-alert"; else -> "bell" },
+                    when (item.kind) { ArdToastKind.Success -> ArdToastTone.Success; ArdToastKind.Error -> ArdToastTone.Error; else -> ArdToastTone.Info })
+            }
+        },
+        actionLabel = item.actionLabel, onAction = item.onAction, onClose = onClose, closeLabel = closeLabel, solid = solid,
+        assertive = item.kind == ArdToastKind.Error,
+    )
 }
 
 /** Стопка тостов — `.ard-toaster`, как в Sonner: новый спереди, старые уходят назад и уменьшаются, видно три;
- *  нажатие раскладывает стопку и останавливает таймеры. Место (правый нижний угол, над навигацией) задаёт экран. */
+ *  нажатие раскладывает стопку и останавливает таймеры. Место — [ArdToastPlacement]: справа внизу, в узком виде по центру с полями 32. */
 @Composable
 fun ArdToaster(state: ArdToasterState, modifier: Modifier = Modifier, closeLabel: String = "Закрыть") {
     val list = state.entries.toList()
@@ -353,16 +357,17 @@ fun ArdToaster(state: ArdToasterState, modifier: Modifier = Modifier, closeLabel
         }
     }
     if (list.isEmpty()) return
-    Box(modifier.widthIn(max = 380.dp).fillMaxWidth().pointerInput(Unit) { detectTapGestures { state.expanded = !state.expanded } }, contentAlignment = Alignment.BottomCenter) {
+    Box(modifier.widthIn(max = ArdToastStyle.width).fillMaxWidth().pointerInput(Unit) { detectTapGestures { state.expanded = !state.expanded } }, contentAlignment = Alignment.BottomCenter) {
         if (state.expanded) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             list.asReversed().forEach { e -> key(e.id) { ArdStackedToast(e.item, onClose = { state.dismiss(e.id) }, closeLabel = closeLabel) } }
         } else list.take(3).asReversed().forEachIndexed { k, e ->
             val depth = minOf(list.size, 3) - 1 - k
             key(e.id) {
-                val y by animateFloatAsState(-12f * depth, tween(ArdTokens.Duration.medium, easing = ArdTokens.Easing.standard), label = "toastY")
+                val y by animateFloatAsState(-10f * depth, tween(ArdTokens.Duration.medium, easing = ArdTokens.Easing.standard), label = "toastY")
                 val sc by animateFloatAsState(1f - .05f * depth, tween(ArdTokens.Duration.medium, easing = ArdTokens.Easing.standard), label = "toastScale")
-                ArdStackedToast(e.item, Modifier.graphicsLayer { translationY = y * density; scaleX = sc; scaleY = sc; alpha = if (depth == 0) 1f else .9f - .2f * depth },
-                    onClose = { state.dismiss(e.id) }, closeLabel = closeLabel)
+                // задние — плотные и без содержимого: сквозь передний не просвечивают
+                ArdStackedToast(e.item, Modifier.graphicsLayer { translationY = y * density; scaleX = sc; scaleY = sc },
+                    onClose = { state.dismiss(e.id) }, closeLabel = closeLabel, solid = depth > 0)
             }
         }
     }

@@ -69,25 +69,11 @@ fun ArdFab(icon: String, onClick: () -> Unit, modifier: Modifier = Modifier, lab
     }
 }
 
-/** Снекбар — `.ard-snackbar`: чёрное стекло .88, радиус 28, высота от 52, действие — светлая пилюля 40, крестик по желанию. */
+/** Снекбар — `.ard-snackbar`: общий вид сообщений ([ArdToastSurface], 25.12.2026) — тёмное стекло, 40 на строку, радиус 20,
+ *  действие — светлая кнопка 28 в строке перед крестиком; длинный текст переносится, кнопки на месте. Ширина 360. */
 @Composable
 fun ArdSnackbar(text: String, modifier: Modifier = Modifier, actionLabel: String? = null, onAction: (() -> Unit)? = null, onClose: (() -> Unit)? = null) {
-    val t = LocalArdTheme.current
-    val shape = RoundedCornerShape(t.radius(ArdTokens.Radius.xl))
-    Row(
-        modifier.widthIn(max = 560.dp).defaultMinSize(minHeight = 52.dp).shadow(15.dp, shape).background(Night.copy(alpha = .88f), shape)
-            .border(1.dp, Color.White.copy(alpha = .12f), shape).padding(start = 20.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(text, Modifier.weight(1f, fill = false).padding(vertical = 10.dp), style = TextStyle(color = Paper, fontSize = 14.sp))
-        if (actionLabel != null && onAction != null)
-            Box(Modifier.height(40.dp).clip(CircleShape).background(Paper).clickable(role = Role.Button, onClick = onAction).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                Text(actionLabel, style = TextStyle(color = Graphite, fontSize = 14.sp, fontWeight = FontWeight.Bold))
-            }
-        if (onClose != null) Box(Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClose).semantics { contentDescription = "Закрыть" }, contentAlignment = Alignment.Center) {
-            ArdIcon("x", size = 18.dp, tint = Paper.copy(alpha = .6f))
-        }
-    }
+    ArdToastSurface(modifier.widthIn(max = ArdToastStyle.width), title = text, actionLabel = actionLabel, onAction = onAction, onClose = onClose)
 }
 
 /** Информер — `.ard-informer`: карточка радиуса 20 с картинкой персонажа слева, заголовок 700/14, подпись 12 `muted`, действие справа; [glass] — стекло. */

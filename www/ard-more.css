@@ -19,7 +19,7 @@
 
 /* Плавающие стеклянные поверхности: меню, панели, карточки при наведении, подсказки, списки */
 .ard-menu, .ard-navmenu__panel, .ard-hovercard__card, .ard-rich-tooltip, .ard-combobox__listbox, .ard-searchbar__bar, .ard-searchbar__view,
-.ard-toaster__toast, .ard-dropdown__content:not(.ard-menu) {
+.ard-dropdown__content:not(.ard-menu) {
   background: var(--glass-strong); border: 1px solid var(--glass-border);
   -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
   box-shadow: var(--glass-shadow), var(--glass-hl);
@@ -376,6 +376,26 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
 .ard-fab--glass.ard-fab--extended { color: var(--ink); }
 .ard-fab--glass.ard-fab--extended svg { color: var(--plus); }
 .ard-frame .ard-fab--float { position: absolute; z-index: 2; right: 16px; bottom: 16px; }
+/* FAB приложения над нижней панелью (26.5.37.0, спека Fima Space fab-2026-12-25 п. 1): справа внизу окна, над .ard-navbar.
+   Одна кнопка — .ard-fab--app; две на одной оси — колонка .ard-fab-stack (малая стеклянная 44 над основной 56, зазор --ard-s-2).
+   Справа --ard-s-2 + --safe-r. Снизу --ard-s-2 над нижней панелью: продукт задаёт --ard-bottom-bar — от низа окна до верха своей панели;
+   у .ard-navbar--fixed система ставит его сама, без панели — над --safe-b. Запас прокрутки под колонку — .ard-fab-space (токен --ard-fab-stack-h).
+   С клавиатурой (html.kb-open) кнопки прячутся. В рамке примера стоят внутри неё. */
+:root { --ard-fab-stack-h: calc(56px + 44px + 2 * var(--ard-s-2)); }
+:where(:root:has(.ard-navbar--fixed:not([hidden]))) { --ard-bottom-bar: calc(76px + max(12px, var(--safe-b, 0px))); }
+:where(:root:has(.ard-navbar--fixed.ard-navbar--compact:not([hidden]))) { --ard-bottom-bar: calc(54px + max(12px, var(--safe-b, 0px))); }
+.ard-fab--app, .ard-fab-stack { position: fixed; z-index: 44; right: calc(var(--ard-s-2) + var(--safe-r, 0px)); bottom: calc(max(var(--ard-bottom-bar, 0px), var(--safe-b, 0px)) + var(--ard-s-2)); }
+.ard-fab-stack { display: flex; flex-direction: column; align-items: center; gap: var(--ard-s-2); width: 56px; pointer-events: none; }
+.ard-fab-stack > * { flex: none; pointer-events: auto; }
+.ard-fab-stack > .ard-fab--app { position: relative; right: auto; bottom: auto; }
+.ard-fab-space { padding-bottom: calc(max(var(--ard-bottom-bar, 0px), var(--safe-b, 0px)) + var(--ard-s-2) + var(--ard-fab-stack-h)); }
+html.kb-open :is(.ard-fab--app, .ard-fab-stack) { display: none; }
+.ard-frame :is(.ard-fab--app, .ard-fab-stack) { position: absolute; z-index: 3; }
+.ard-frame .ard-fab-stack > .ard-fab--app { position: relative; }
+/* Меню у FAB сбоку (п. 2): .ard-menu--beside — слева от кнопки, низом по её низу, кнопку над ней не закрывает; слева тесно — над колонкой
+   (data-placement="above"). Координаты ставит placeMenuBeside(menu, button) из atomic-rd.js (www/js/menu.js). */
+.ard-menu--beside { position: fixed; z-index: 46; right: auto; bottom: auto; margin: 0; transform-origin: bottom right; }
+.ard-dropdown__content.ard-menu--beside { top: auto; left: auto; }
 
 /* Кнопка-иконка: заливка, тон, контур, стандартная */
 .ard-icon-button { position: relative; display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; corner-shape: round;
@@ -393,10 +413,21 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
 .ard-icon-button--tonal:hover { background: color-mix(in srgb, var(--glass-field) 50%, var(--accent-band)); }
 .ard-icon-button--outlined { border: 1px solid var(--control-border); }
 .ard-icon-button--header { background: var(--glass); color: var(--plus); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); width: 48px; height: 48px; }
+  -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); width: var(--ard-bar-btn, 48px); height: var(--ard-bar-btn, 48px); }
+/* Кнопка шапки с --ard-bar-btn меньше 44 (26.5.37.0): зона касания 44 по центру, значок — круг минус 16, не больше 22 */
+.ard-icon-button--header::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; border-radius: 50%; corner-shape: round; }
+.ard-icon-button--header svg { width: min(22px, calc(var(--ard-bar-btn, 48px) - 16px)); height: min(22px, calc(var(--ard-bar-btn, 48px) - 16px)); }
+/* Стеклянная кнопка шапки (26.5.37.0, спека Fima Space fab-2026-12-25 п. 3): тот же вид, что .icon-btn.glass в .head-actions — стекло карточки,
+   контур .5 и мягкая тень, тонкая иконка --plus. Нажатый переключатель (aria-pressed="true") остаётся тёмным --ctl, как у --tonal. */
+.ard-icon-button--glass { background: var(--glass-card); color: var(--plus); border: 1px solid var(--glass-border); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: 0 0 0 .5px var(--glass-contour), 0 8px 30px rgba(20, 20, 20, .06); }
+.ard-icon-button--glass svg { color: var(--plus); stroke-width: 1.8; }
+.ard-icon-button--glass:hover { background: color-mix(in srgb, var(--glass-card) 86%, var(--ink)); color: var(--plus); }
+.ard-icon-button--glass:focus-visible { box-shadow: var(--ard-focus-ring), 0 0 0 .5px var(--glass-contour); }
 .ard-icon-button--sm { width: 36px; height: 36px; }
 .ard-icon-button--sm svg { width: 18px; height: 18px; }
 .ard-icon-button--sm::before { content: ""; position: absolute; inset: -4px; }
+.ard-icon-button--glass.ard-icon-button--sm::before { inset: -5px; }   /* рамка 1 у стекла: подложка от рамки, касание всё равно 44 */
 
 /* ---------- Поле поиска малого размера (16.12.2026, спека Fima Space): для боковых панелей — высота .btn.sm (36), пилюля, лупа слева,
    крестик справа только при тексте (по :placeholder-shown, без скрипта), Esc очищает (startSearchFields, atomic-rd.js) ---------- */
@@ -435,12 +466,13 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-m
 :is(h1, h2, h3, h4, h5, h6) > .ard-icon-button--xs { margin-left: var(--ard-s-2); vertical-align: middle; }
 .ard-icon-button--reveal { opacity: 0; transition: opacity var(--ard-dur-short) var(--ard-ease-standard), background var(--ard-dur-short) var(--ard-ease-standard); }
 :hover > .ard-icon-button--reveal, .ard-icon-button--reveal:focus-visible { opacity: 1; }
-@media (hover: none) { .ard-icon-button--reveal { opacity: .6; } }
+@media (hover: none), (max-width: 719.98px) { .ard-icon-button--reveal { opacity: .6; } }
 /* Переключаемые: aria-pressed */
 .ard-icon-button[aria-pressed="true"] svg { fill: currentColor; }
 .ard-icon-button:not([class*="--"])[aria-pressed="true"] { color: var(--ink); }
 .ard-icon-button--filled[aria-pressed="false"] { background: var(--glass-field); color: var(--subtle); box-shadow: inset 0 0 0 1px var(--glass-card-border); }
-.ard-icon-button--tonal[aria-pressed="true"], .ard-icon-button--outlined[aria-pressed="true"] { background: var(--ctl); color: var(--ctl-fg); border-color: var(--ctl-border); }
+.ard-icon-button--tonal[aria-pressed="true"], .ard-icon-button--outlined[aria-pressed="true"], .ard-icon-button--glass[aria-pressed="true"] { background: var(--ctl); color: var(--ctl-fg); border-color: var(--ctl-border); }
+.ard-icon-button--glass[aria-pressed="true"] svg { color: currentColor; }
 
 /* «Обновить»: данные с сервера заново. Стоит в строке названия продукта — в боковой панели и в шапке окна на Mac (Денис 04.12.2026).
    32 без подложки, зона нажатия 44; пока идёт обновление (aria-busy) — стрелки крутятся. Повторное нажатие в это время ничего не делает: startRefresh() */
@@ -904,47 +936,120 @@ th[aria-sort="descending"] .ard-datatable__sort svg { transform: rotate(180deg);
 @keyframes ard-drawer-in { from { transform: translateY(calc(100% + 8px)); } }
 @keyframes ard-fade-in { from { opacity: 0; } }
 
+/* ======================= Всплывающие сообщения: один вид (поручения Дениса 25.12.2026) ======================= */
+/* Стопка .ard-toaster, тост .toast (и .toast--rect, постоянный .is-persistent), снекбар .ard-snackbar, отмена с обратным отсчётом —
+   одно сообщение: тёмное жидкое стекло в обеих темах (токены тёмного острова стекла — tools/glass-islands.py), высота 40 на строку
+   и 56 на две, один радиус --ard-toast-r, значок 18, крестик — круг 28, кнопка действия 28 в той же строке перед крестиком.
+   Место одно: на широком экране — правый нижний угол, ширина 360; в узком виде — по центру во всю ширину с полями 32 и 8 снизу.
+   Узкий вид — html[data-ard-toasts="narrow"]: CSS-переменная в @media не работает, поэтому атрибут ставит скрипт по matchMedia
+   значения --ard-toast-narrow (js/toaster.js). Без скрипта — запасной @media по значению по умолчанию. */
+:root {
+  --ard-toast-w: 360px;            /* ширина на широком экране — как у сообщения об удалении файла */
+  --ard-toast-narrow: 719.98px;    /* до этой ширины окна — узкий вид; продукт ставит свой порог (Fima Space — 959px) */
+  --ard-toast-x: 32px;             /* узкий вид: поле слева и справа */
+  --ard-toast-gap: 8px;            /* зазор снизу до края окна или до нижней панели */
+  /* --ard-toast-offset — высота нижней панели продукта от края окна вместе с safe-area. Не задан — скрипт мерит видимую закреплённую
+     панель внизу (.ard-navbar--fixed, .ard-section-nav, .ard-bottombar, [data-ard-bottom-bar]) в --ard-toast-bar, а без панели — safe-area */
+  --ard-toast-r: calc(20px * var(--ard-r-k));   /* один радиус у всех сообщений: одна строка, три строки, с кнопкой и без */
+  --ard-toast-glass: 88%;          /* плотность тёмного стекла: текст и значки ≥ 4,5:1 даже над белым */
+}
+:is(.ard-toaster__toast, .toast, .ard-snackbar, .ard-acc-toast) {
+  --ard-r-here: var(--ard-toast-r); --ard-pad-here: 6px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  box-sizing: border-box; min-height: 40px; padding: 9px 5px 9px 11px; border-radius: var(--ard-r-here); corner-shape: round;
+  background: #191917; background: color-mix(in srgb, var(--card) var(--ard-toast-glass), transparent); color: var(--ink);
+  border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow), var(--glass-hl);
+  -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
+  font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0; text-align: left; overflow-wrap: anywhere; text-wrap: pretty;
+}
+/* Без кнопок справа поле как слева */
+:is(.toast:not(:has(.toast-action)), .ard-snackbar:not(:has(.ard-snackbar__action, .ard-snackbar__close)), .ard-acc-toast) { padding-right: 11px; }
+/* Стекло выключено или «Уменьшить прозрачность» — плотный тёмный фон */
+html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.ard-toaster__toast, .toast, .ard-snackbar, .ard-acc-toast) { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-reduced-transparency: reduce) { :is(.ard-toaster__toast, .toast, .ard-snackbar, .ard-acc-toast) { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* Кнопка действия («Вернуть», «Обновить»): высота 28, в той же строке перед крестиком, по центру высоты; радиус из контейнера */
+:is(.ard-toaster__toast, .toast, .ard-snackbar) :is(.ard-toaster__action, .toast-action, .ard-snackbar__action) {
+  position: relative; flex: none; align-self: center; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  height: 28px; min-height: 28px; margin: -4px 0; padding: 0 12px; border: 0; border-radius: var(--ard-r-in); corner-shape: round;
+  background: var(--ink); color: var(--bg); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; filter: none;
+  font: inherit; font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+:is(.ard-toaster__toast, .toast, .ard-snackbar) :is(.ard-toaster__action, .toast-action, .ard-snackbar__action):hover { background: color-mix(in srgb, var(--ink) 86%, var(--bg)); }
+/* Крестик и «Скопировать»: видимый круг 28 */
+:is(.ard-toaster__toast, .ard-snackbar) :is(.ard-toaster__close, .ard-toaster__copy, .ard-snackbar__close) {
+  position: relative; flex: none; align-self: center; display: inline-grid; place-items: center; box-sizing: border-box;
+  width: 28px; height: 28px; min-height: 28px; margin: -4px 0; padding: 0; border: 0; border-radius: 50%; corner-shape: round;
+  background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); cursor: pointer; }
+:is(.ard-toaster__toast, .ard-snackbar) :is(.ard-toaster__close, .ard-toaster__copy, .ard-snackbar__close):hover { background: color-mix(in srgb, var(--ink) 22%, transparent); color: var(--ink); }
+:is(.ard-toaster__toast, .ard-snackbar) :is(.ard-toaster__close, .ard-toaster__copy, .ard-snackbar__close) svg { width: 16px; height: 16px; }
+:is(.ard-toaster__toast, .ard-snackbar) :is(.ard-toaster__close, .ard-toaster__copy, .ard-snackbar__close)::before { content: none; }
+:is(.ard-toaster__toast, .toast, .ard-snackbar) :is(.ard-toaster__action, .toast-action, .ard-snackbar__action, .ard-toaster__close, .ard-toaster__copy, .ard-snackbar__close):focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+/* Под пальцем зона нажатия 44, вид прежний */
+@media (pointer: coarse) {
+  :is(.ard-toaster__toast, .toast, .ard-snackbar) :is(.ard-toaster__action, .toast-action, .ard-snackbar__action, .ard-toaster__close, .ard-toaster__copy, .ard-snackbar__close)::after { content: ""; position: absolute; inset: -8px; }
+}
+
+/* ---------- Место: широкий экран ---------- */
+.ard-toaster, .toast, .ard-snackbar--float {
+  position: fixed; z-index: 80; left: auto; right: 16px; top: auto; bottom: calc(16px + var(--ard-toast-lift, 0px)); width: min(var(--ard-toast-w), calc(100vw - 32px)); max-width: none; transform: none; }
+.toast.is-persistent { z-index: 79; }
+/* Обычный тост встаёт над постоянным информером («Вышла новая версия») — на его высоту (--ard-toast-persistent-h ставит showToast) и зазор */
+body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { --ard-toast-lift: calc(var(--ard-toast-persistent-h, 40px) + var(--ard-toast-gap)); }
+/* ---------- Место: узкий вид (телефон и узкое окно) ---------- */
+html[data-ard-toasts="narrow"] :is(.ard-toaster, .toast, .ard-snackbar--float) {
+  left: var(--ard-toast-x); right: var(--ard-toast-x); width: auto; transform: none;
+  bottom: calc(var(--ard-toast-offset, var(--ard-toast-bar, var(--safe-b, 0px))) + var(--ard-toast-gap) + var(--ard-toast-lift, 0px)); }
+@media (max-width: 719.98px) {
+  html:not([data-ard-toasts]) :is(.ard-toaster, .toast, .ard-snackbar--float) {
+    left: var(--ard-toast-x); right: var(--ard-toast-x); width: auto; transform: none;
+    bottom: calc(var(--ard-toast-offset, var(--safe-b, 0px)) + var(--ard-toast-gap) + var(--ard-toast-lift, 0px)); }
+}
+/* Клавиатура открыта (html.kb-open, js/viewport.js): над ней, по видимой области */
+html.kb-open[data-ard-toasts="narrow"] :is(.ard-toaster, .toast, .ard-snackbar--float) {
+  top: calc(var(--ard-vvt, 0px) + var(--ard-vvh, 100dvh) - var(--ard-toast-gap) - var(--ard-toast-lift, 0px)); bottom: auto; transform: translateY(-100%); }
+/* Демо-рамки витрины: внутри рамки, а не окна */
+.ard-frame .ard-toaster.ard-toaster, .ard-frame .ard-snackbar--float.ard-snackbar--float { position: absolute; left: 12px; right: 12px; bottom: 12px; top: auto; width: auto; transform: none; }
+.ard-frame .ard-snackbar--float.ard-snackbar--float { bottom: 100px; }
+
 /* ======================= Снекбар Material 3 ======================= */
-/* Чёрное стекло в обеих темах, как тост (решение 05.10.2026); ширина по тексту, не шире 560 */
-.ard-snackbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: max-content; max-width: min(560px, 100%); min-height: 52px; padding: 6px 6px 6px 20px; border-radius: var(--ard-r-surface);
-  background: rgba(12, 12, 12, .88); color: #F4F4F1; border: 1px solid rgba(255, 255, 255, .12);
-  -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: 0 0 0 .5px var(--glass-contour), 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08); font-size: 14px; line-height: 20px; }
-.ard-snackbar__text { flex: 1 1 auto; min-width: 0; padding: 10px 0; }
-.ard-snackbar__actions { display: flex; align-items: center; gap: 2px; margin-left: auto; }
-.ard-snackbar__action { min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--ard-r-full); corner-shape: round; background: #F4F4F1; color: #141414;
-  font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; }
-.ard-snackbar__action:hover { background: #FFFFFF; }
-.ard-snackbar__close { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; corner-shape: round; background: none; color: rgba(244, 244, 241, .6); cursor: pointer; }
-.ard-snackbar__close:hover { color: #F4F4F1; background: rgba(255, 255, 255, .1); }
-.ard-snackbar__close svg { width: 18px; height: 18px; }
-.ard-snackbar :is(.ard-snackbar__action, .ard-snackbar__close):focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
-.ard-snackbar--two-line { flex-wrap: nowrap; border-radius: var(--ard-r-surface); }
-.ard-snackbar--two-line .ard-snackbar__text { flex-basis: auto; padding-bottom: 10px; }
-/* Телефон: тексту рядом с кнопкой оставалось 80 px — кнопки уходят на вторую строку, как у обычного снекбара */
-@media (max-width: 479px) { .ard-snackbar--two-line { flex-wrap: wrap; } }
-.ard-snackbar--float { position: fixed; z-index: 60; left: 50%; bottom: calc(96px + var(--safe-b)); width: max-content; max-width: min(560px, calc(100% - 32px)); transform: translateX(-50%); animation: ard-snack-in var(--ard-dur-medium) var(--ard-ease-emphasized); }
-.ard-frame .ard-snackbar--float { position: absolute; bottom: 100px; }
+/* Ответ на действие человека; вид — общий вид сообщений выше, кнопка в строке справа. В потоке — ширина 360, не шире места */
+.ard-snackbar { display: flex; align-items: center; gap: 8px; width: min(var(--ard-toast-w), 100%); max-width: 100%; }
+.ard-snackbar__text { flex: 1 1 auto; min-width: 0; padding: 0; }
+.ard-snackbar__actions { display: flex; flex: none; align-items: center; gap: 4px; margin-left: auto; }
+.ard-snackbar--float { animation: ard-snack-in var(--ard-dur-medium) var(--ard-ease-emphasized); }
 .ard-snackbar--leaving { opacity: 0; translate: 0 12px; transition: opacity var(--ard-dur-short) var(--ard-ease-accelerate), translate var(--ard-dur-short) var(--ard-ease-accelerate); }
 @keyframes ard-snack-in { from { opacity: 0; translate: 0 16px; } }
 
+/* ======================= Тост .toast (showToast) ======================= */
+.toast { display: flex; align-items: center; gap: 8px; }
+.toast-msg { flex: 1 1 auto; min-width: 0; }
+.toast-loading { display: inline-flex; align-items: center; gap: 8px; }
+.toast-loading svg { width: 18px; height: 18px; flex: none; }
+
 /* ======================= Стопка тостов (как Sonner) ======================= */
-.ard-toaster { position: fixed; z-index: 60; right: 16px; bottom: 16px; display: grid; width: min(360px, calc(100vw - 32px)); margin: 0; padding: 0; list-style: none; }
-.ard-frame .ard-toaster { position: absolute; left: 12px; right: 12px; bottom: 12px; width: auto; }
-.ard-toaster__toast { --i: 0; grid-area: 1 / 1; align-self: end; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: start;
-  padding: 14px 8px 14px 16px; border-radius: var(--ard-r-surface); z-index: calc(10 - var(--i)); transform-origin: 50% 100%;
-  transform: translateY(calc(var(--i) * -14px)) scale(calc(1 - var(--i) * .05));
+.ard-toaster { display: grid; margin: 0; padding: 0; list-style: none; }
+/* Сетка тоста: значок 18 | текст | кнопки (действие, «Скопировать», крестик — сами встают в следующие колонки, без пустых зазоров).
+   Значок и кнопки — на всю высоту и по центру при 1, 2 и 3 строках; строки текста — заголовок, описание, полоса загрузки */
+.ard-toaster__toast { --i: 0; grid-area: 1 / 1; align-self: end; display: grid; grid-template-columns: 18px minmax(0, 1fr); grid-template-rows: auto; grid-auto-columns: auto;
+  column-gap: 8px; row-gap: 2px; align-items: center;
+  z-index: calc(10 - var(--i)); transform-origin: 50% 100%;
+  transform: translateY(calc(var(--i) * -10px)) scale(calc(1 - var(--i) * .05));
   transition: transform var(--ard-dur-medium) var(--ard-ease-emphasized), opacity var(--ard-dur-medium) var(--ard-ease-standard);
   animation: ard-toast-in var(--ard-dur-medium) var(--ard-ease-emphasized); }
+.ard-toaster__toast:has(> .ard-toaster__text, > .ard-toaster__progress) { grid-template-rows: auto auto; }
+.ard-toaster__toast:has(> .ard-toaster__text):has(> .ard-toaster__progress) { grid-template-rows: auto auto auto; }
+.ard-toaster__toast > :is(.ard-toaster__icon, .ard-toaster__action, .ard-toaster__copy, .ard-toaster__close) { grid-row: 1 / -1; align-self: center; }
 .ard-toaster__toast:nth-child(n + 4) { opacity: 0; pointer-events: none; }
 .ard-toaster:hover .ard-toaster__toast, .ard-toaster:focus-within .ard-toaster__toast, .ard-toaster--expanded .ard-toaster__toast {
   transform: translateY(calc(var(--y, calc(var(--i) * (100% + 8px))) * -1)); opacity: 1; pointer-events: auto; }
-/* Свёрнутая стопка: задние тосты — высотой с передний (--front-h ставит more.js), содержимое прячется, виден только край */
-.ard-toaster:not(:hover):not(:focus-within):not(.ard-toaster--expanded) .ard-toaster__toast:not(:first-child) { height: var(--front-h, auto); overflow: hidden; }
+/* Свёрнутая стопка: задние тосты — высотой с передний (--front-h ставит toaster.js), содержимое прячется, виден только край.
+   Задние плотнее и без размытия: сквозь переднее не просвечивают ни их текст, ни двойное стекло */
+.ard-toaster:not(:hover):not(:focus-within):not(.ard-toaster--expanded) .ard-toaster__toast:not(:first-child) { height: var(--front-h, auto); min-height: 0; overflow: hidden; background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .ard-toaster:not(:hover):not(:focus-within):not(.ard-toaster--expanded) .ard-toaster__toast:not(:first-child) > * { opacity: 0; }
 .ard-toaster:is(:hover, :focus-within, .ard-toaster--expanded)::before { content: ""; position: absolute; inset: auto 0 0; height: var(--stack-h, 100%); }
 .ard-toaster__toast > * { transition: opacity var(--ard-dur-short); }
 .ard-toaster__toast--leaving { opacity: 0 !important; translate: 24px 0; transition: opacity var(--ard-dur-short), translate var(--ard-dur-short) var(--ard-ease-accelerate); }
-.ard-toaster__icon { display: grid; place-items: center; height: 20px; color: var(--ink); }
+.ard-toaster__icon { grid-column: 1; display: grid; place-items: center; width: 18px; height: 18px; color: var(--ink); }
+.ard-toaster__icon svg { width: 18px; height: 18px; }
 .ard-toaster__toast--success .ard-toaster__icon { color: var(--ok); }
 .ard-toaster__toast--error .ard-toaster__icon { color: var(--warn); }
 /* Предупреждение — янтарный, отличим от ошибки (--warn). Свой цвет продукт задаёт --ard-toast-warning */
@@ -953,22 +1058,25 @@ th[aria-sort="descending"] .ard-datatable__sort svg { transform: rotate(180deg);
 :root[data-theme="dark"] { --ard-toast-warning: #F2B03C; }
 .ard-toaster__toast--warning .ard-toaster__icon { color: var(--ard-toast-warning); }
 /* Счётчик повторов «×3»: одинаковые сообщения склеивает продукт, тост показывает сколько */
-.ard-toaster__count { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: var(--ard-r-full); corner-shape: round; background: color-mix(in srgb, var(--ink) 10%, transparent);
-  font-size: 12px; line-height: 18px; font-weight: 700; font-variant-numeric: tabular-nums; vertical-align: 1px; }
+.ard-toaster__count { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: var(--ard-r-full); corner-shape: round; background: color-mix(in srgb, var(--ink) 16%, transparent);
+  font-size: 11px; line-height: 16px; font-weight: 700; font-variant-numeric: tabular-nums; vertical-align: 1px; }
 /* Прогресс загрузки или выгрузки: полоса под заголовком и строка измерения моноширинными цифрами, чтобы не прыгала */
-.ard-toaster__progress { grid-column: 2; display: flex; align-items: center; gap: 8px; margin-top: 6px; min-width: 0; }
+.ard-toaster__progress { grid-column: 2; grid-row: -2; display: flex; align-items: center; gap: 8px; margin-top: 4px; min-width: 0; }
 .ard-toaster__progress > .ard-progress { flex: 1; min-width: 0; height: 6px; }
-.ard-toaster__progress-label { flex: none; font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ard-toaster__progress-label { flex: none; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ard-toaster__icon .ard-spinner { width: 16px; height: 16px; }
-.ard-toaster__title { grid-column: 2; font-size: 14px; line-height: 20px; font-weight: 700; }
-.ard-toaster__text { grid-column: 2; font-size: 13px; line-height: 18px; color: var(--muted); }
-.ard-toaster__action { grid-column: 2; justify-self: start; margin-top: 8px; }
-.ard-toaster__close { grid-column: 3; grid-row: 1 / span 2; align-self: start; margin: -8px 0; }
-/* «Скопировать» рядом с крестиком: текст ошибки уходит в отчёт; после нажатия — галочка и «Скопировано!» в подсказке */
-.ard-toaster__toast--copy { grid-template-columns: 20px minmax(0, 1fr) auto auto; }
-.ard-toaster__toast--copy .ard-toaster__close { grid-column: 4; }
-.ard-toaster__copy { grid-column: 3; grid-row: 1 / span 2; align-self: start; margin: -8px 0; color: var(--ard-icon-muted); }
+.ard-toaster__title { grid-column: 2; grid-row: 1; font-size: 13px; line-height: 18px; font-weight: 600; }
+.ard-toaster__text { grid-column: 2; grid-row: 2; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--muted); }
+.ard-toaster__copy { color: var(--ard-icon-muted); }
 .ard-toaster__copy[data-copied] { color: var(--ok); }
+/* Обратный отсчёт (toast({ countdown: 10 })): кольцо 18 с числом секунд на месте значка; наведение и фокус ставят на паузу.
+   Число — aria-hidden: VoiceOver объявляет сообщение один раз, а не каждую секунду. «Уменьшить движение» — только число */
+.ard-toaster__ring { --p: 100; position: relative; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; corner-shape: round;
+  font-size: 9px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.ard-toaster__ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; corner-shape: round;
+  background: conic-gradient(var(--ink) calc(var(--p) * 1%), color-mix(in srgb, var(--ink) 22%, transparent) 0);
+  -webkit-mask: radial-gradient(circle, transparent 6.5px, #000 7px); mask: radial-gradient(circle, transparent 6.5px, #000 7px); }
+@media (prefers-reduced-motion: reduce) { .ard-toaster__ring::before { content: none; } .ard-toaster__ring { font-size: 12px; } }
 .ard-toaster__demo { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px; }
 @keyframes ard-toast-in { from { opacity: 0; translate: 0 24px; } }
 
@@ -1609,7 +1717,11 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 @media (prefers-reduced-motion: reduce) { .ard-term:target, .ard-term.is-highlighted { animation: none; background: var(--accent-band); } }
 
 /* Adaptive mobile calendar: week / compact month / full month. */
-.ard-adaptive-calendar { width: 100%; max-width: 440px; height: min(740px, calc(100dvh - 32px)); min-height: 520px; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); border-radius: var(--ard-r-surface); color: var(--ink); }
+/* Месяц и повестка дня — в одной прокрутке страницы (поручение Дениса 25.12.2026, как в Suyber): высота компонента — по содержимому, у повестки нет
+   своей полосы и обрезки. Высоту полного месяца JS берёт из --ard-ac-full (не меньше --ard-ac-full-min): под короткой повесткой нет пустоты,
+   длинная не наезжает на то, что идёт после календаря. Продукт меняет высоту этими токенами, а не height корня */
+.ard-adaptive-calendar { --ard-ac-full: min(740px, calc(100dvh - 32px)); --ard-ac-full-min: 520px; position: relative; width: 100%; max-width: 440px; display: flex; flex-direction: column; overflow: visible; background: var(--bg); border-radius: var(--ard-r-surface); color: var(--ink); }
+.ard-adaptive-calendar__full { position: absolute; top: 0; left: 0; width: 0; height: var(--ard-ac-full); min-height: var(--ard-ac-full-min); visibility: hidden; pointer-events: none; }
 .ard-adaptive-calendar__panel { flex: none; min-height: 0; max-height: 100%; display: flex; flex-direction: column; padding: 0 8px; border-radius: 0 0 28px 28px; background: var(--glass-card); transition: height .3s cubic-bezier(.2,.8,.2,1); }
 .ard-adaptive-calendar.is-dragging .ard-adaptive-calendar__panel { transition: none; }
 .ard-adaptive-calendar__head { display: flex; align-items: center; gap: 2px; min-height: 56px; padding: 0 4px; }
@@ -1654,8 +1766,10 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-adaptive-calendar__ghost { position: absolute; inset: 0; pointer-events: none; }
 .ard-adaptive-calendar__handle { height: 44px; flex: none; display: grid; place-items: center; cursor: ns-resize; touch-action: none; }
 .ard-adaptive-calendar__handle > span { width: 40px; height: 5px; border-radius: 3px; background: var(--line); }
-.ard-adaptive-calendar__agenda { flex: 1; transition: opacity .3s; min-height: 0; overflow-y: auto; padding: 16px; overscroll-behavior: contain; }
+.ard-adaptive-calendar__agenda { flex: none; transition: opacity .3s; padding: 16px; }
 .ard-adaptive-calendar[data-view="full"] .ard-adaptive-calendar__agenda { opacity: 0; padding-block: 0; }
+/* Полный месяц — нижний край календаря: повестка не занимает места. .is-agenda-folded ставит JS, кроме раскладок с display: contents (широкая у продукта — свой список дня) */
+.ard-adaptive-calendar.is-agenda-folded .ard-adaptive-calendar__agenda { height: 0; overflow: hidden; }
 .ard-adaptive-calendar__agenda h4, .ard-adaptive-calendar__modal h4 { margin: 0 0 16px; font-size: 18px; }
 .ard-adaptive-calendar__event { display: flex; flex-direction: column; gap: 6px; padding: 18px; margin-bottom: 10px; background: var(--glass-card); border-radius: 20px; }
 .ard-adaptive-calendar__event span, .ard-adaptive-calendar__empty { color: var(--muted); font-size: 14px; }
@@ -1940,7 +2054,7 @@ span.ard-separator__label { cursor: default; }
 :is(.ard-doc-tabs__name, .ard-doc-tabs__close):focus-visible { outline: none; box-shadow: var(--ard-focus-ring); border-radius: var(--ard-r-xs); }
 .ard-doc-tabs__list > .ard-icon-button { flex: none; }
 .ard-doc-tabs + .ard-doc-tabs__bar { background: var(--ard-doc-tab-fill, var(--field)); }
-@media (hover: none) { .ard-doc-tabs__close { opacity: 1; } }
+@media (hover: none), (max-width: 719.98px) { .ard-doc-tabs__close { opacity: 1; } }
 
 /* Касание (pointer: coarse; Fima Space FS-109, Fima Code 24.12.2026): подложки мелких кнопок — до 44 (--ard-hit), вид прежний */
 @media (pointer: coarse) {

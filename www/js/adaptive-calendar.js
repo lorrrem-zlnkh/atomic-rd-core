@@ -30,7 +30,7 @@ export function startAdaptiveCalendars(scope = document) {
     const fits = 'ResizeObserver' in window ? new ResizeObserver(list => list.forEach(e => acFit(e.target))) : null;
     // Событие цветом своего аватара: --cat из разметки, без него — акцент
     const mark = (tag, e, text) => { const n = document.createElement(tag); if (e.color) n.style.setProperty('--cat', e.color); n.classList.toggle('is-outline', e.outline); if (text) n.textContent = e.title; return n; };
-    root.innerHTML = `<div class="ard-adaptive-calendar__panel"><header class="ard-adaptive-calendar__head"><h3 aria-live="polite"></h3><button type="button" data-ac-prev aria-label="${L('Назад','Previous')}">‹</button><button type="button" data-ac-today>${L('Сегодня','Today')}</button><button type="button" data-ac-next aria-label="${L('Вперёд','Next')}">›</button></header><div class="ard-adaptive-calendar__weekdays" aria-hidden="true">${(en?['Mo','Tu','We','Th','Fr','Sa','Su']:['Пн','Вт','Ср','Чт','Пт','Сб','Вс']).map(w=>`<span>${w}</span>`).join('')}</div><div class="ard-adaptive-calendar__viewport"><div class="ard-adaptive-calendar__grid" role="group" aria-label="${L('Дни календаря','Calendar days')}"></div></div><div class="ard-adaptive-calendar__handle" role="slider" tabindex="0" aria-label="${L('Высота календаря','Calendar height')}" aria-valuemin="0" aria-valuemax="2" aria-orientation="vertical"><span></span></div></div><section class="ard-adaptive-calendar__agenda" aria-live="polite"></section>`;
+    root.innerHTML = `<div class="ard-adaptive-calendar__panel"><header class="ard-adaptive-calendar__head"><h3 aria-live="polite"></h3><button type="button" data-ac-prev aria-label="${L('Назад','Previous')}">‹</button><button type="button" data-ac-today>${L('Сегодня','Today')}</button><button type="button" data-ac-next aria-label="${L('Вперёд','Next')}">›</button></header><div class="ard-adaptive-calendar__weekdays" aria-hidden="true">${(en?['Mo','Tu','We','Th','Fr','Sa','Su']:['Пн','Вт','Ср','Чт','Пт','Сб','Вс']).map(w=>`<span>${w}</span>`).join('')}</div><div class="ard-adaptive-calendar__viewport"><div class="ard-adaptive-calendar__grid" role="group" aria-label="${L('Дни календаря','Calendar days')}"></div></div><div class="ard-adaptive-calendar__handle" role="slider" tabindex="0" aria-label="${L('Высота календаря','Calendar height')}" aria-valuemin="0" aria-valuemax="2" aria-orientation="vertical"><span></span></div></div><section class="ard-adaptive-calendar__agenda" aria-live="polite"></section><i class="ard-adaptive-calendar__full" aria-hidden="true"></i>`;
     const panel=root.querySelector('.ard-adaptive-calendar__panel'), grid=root.querySelector('.ard-adaptive-calendar__grid'), handle=root.querySelector('.ard-adaptive-calendar__handle'), agenda=root.querySelector('.ard-adaptive-calendar__agenda');
     let dragging = null, swipe = null, suppressClick = false, gridKey = '';
     const viewport = grid.parentElement;
@@ -54,8 +54,12 @@ export function startAdaptiveCalendars(scope = document) {
       animations=[out,enter];out.finished.then(()=>copy.remove()).catch(()=>copy.remove());
     }
     /* Высота панели — от настоящих частей: шапка (продукт может её скрыть), дни недели, ручка и строки. Неделя 47, компактный месяц — шесть строк --ac-cell */
+    /* Полный месяц — --ard-ac-full (не меньше --ard-ac-full-min) через невидимый замер: высота корня теперь по содержимому, страница прокручивает
+       месяц и повестку вместе. Корень с display: contents (широкая раскладка продукта) — прежние 700 */
+    const full = root.querySelector('.ard-adaptive-calendar__full');
+    const contents = () => getComputedStyle(root).display === 'contents';
     const sizes = () => {
-      const h = root.clientHeight || 700, cell = parseFloat(getComputedStyle(root).getPropertyValue('--ac-cell')) || 47;
+      const h = (!contents() && full.offsetHeight) || 700, cell = parseFloat(getComputedStyle(root).getPropertyValue('--ac-cell')) || 47;
       const top = viewport.offsetTop - (viewport.offsetParent === panel ? 0 : panel.offsetTop), base = handle.offsetHeight ? top + handle.offsetHeight : 124;
       return [Math.min(base + 47, h), Math.min(base + cell * 6, h), h];
     };
@@ -73,7 +77,7 @@ export function startAdaptiveCalendars(scope = document) {
       handle.setAttribute('aria-valuenow',index);
       handle.setAttribute('aria-valuetext',[L('Неделя','Week'),L('Компактный месяц','Compact month'),L('Полный месяц','Full month')][index]);
       root.querySelector('h3').textContent=visible.toLocaleDateString(locale,{month:'long',year:'numeric'});
-      agenda.inert=mode==='full';agenda.setAttribute('aria-hidden',mode==='full');
+      agenda.inert=mode==='full';agenda.setAttribute('aria-hidden',mode==='full');root.classList.toggle('is-agenda-folded',mode==='full'&&!contents());
       const first=mode==='week'?visible:new Date(visible.getFullYear(),visible.getMonth(),1);
       const start=acAdd(first,-((first.getDay()+6)%7));
       const nextKey = `${acISO(start)}:${mode==='week'}:${acISO(selected)}`;
@@ -158,7 +162,9 @@ export function startAdaptiveCalendars(scope = document) {
     grid.addEventListener('pointercancel',()=>{swipe=null;});
     // passive обязателен: со слушателем wheel, который может отменить прокрутку, и неподвижным экраном приложения WebKit не прокручивает страницу над календарём (styles.css, html[data-app])
     let wheelAt=0;grid.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&Math.abs(e.deltaX)>12&&Date.now()-wheelAt>350){navigate(e.deltaX>0?1:-1);wheelAt=Date.now();}},{passive:true});
-    const observer=new ResizeObserver(()=>{if(root.isConnected&&!dragging)panel.style.height=`${sizes()[['week','compact','full'].indexOf(mode)]}px`;});observer.observe(root);
+    const fit=()=>{if(root.isConnected&&!dragging){panel.style.height=`${sizes()[['week','compact','full'].indexOf(mode)]}px`;root.classList.toggle('is-agenda-folded',mode==='full'&&!contents());}};
+    // Замер полного месяца меняется с высотой окна (dvh), корень — с шириной: следим за обоими
+    const observer=new ResizeObserver(fit);observer.observe(root);observer.observe(full);
     render();
   });
 }

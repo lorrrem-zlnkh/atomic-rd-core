@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -74,14 +78,15 @@ fun ArdList(modifier: Modifier = Modifier, rows: List<@Composable () -> Unit>) {
     }
 }
 
-/** Шапка экрана — `.ard-page-head`: кикер 11 капсом `muted`, заголовок 28/34 800, справа — действие. */
+/** Шапка экрана — `.ard-page-head`: кикер 11 капсом `muted`, заголовок 28/34 800, справа — действие.
+ *  [titleSize] / [titleLineHeight] — заголовок раздела `--ard-page-title` / `--ard-page-title-lh`: на телефоне и в узком окне 24/28 (Suyber п. 65). */
 @Composable
-fun ArdPageHead(title: String, modifier: Modifier = Modifier, kicker: String? = null, action: (@Composable () -> Unit)? = null) {
+fun ArdPageHead(title: String, modifier: Modifier = Modifier, kicker: String? = null, titleSize: TextUnit = 28.sp, titleLineHeight: TextUnit = 34.sp, action: (@Composable () -> Unit)? = null) {
     val t = LocalArdTheme.current
     Row(modifier.fillMaxWidth().padding(top = 20.dp, bottom = ArdTokens.Space.s4), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(ArdTokens.Space.s3)) {
         Column(Modifier.weight(1f)) {
             if (kicker != null) Text(kicker.uppercase(), style = TextStyle(color = t.c(ArdTokens.muted), fontSize = 11.sp, letterSpacing = 1.1.sp))
-            Text(title, Modifier.semantics { heading() }, style = TextStyle(color = t.c(ArdTokens.ink), fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.12).sp))
+            Text(title, Modifier.semantics { heading() }, style = TextStyle(color = t.c(ArdTokens.ink), fontSize = titleSize, lineHeight = titleLineHeight, fontWeight = FontWeight.ExtraBold, letterSpacing = (-.04f * titleSize.value).sp))
         }
         action?.invoke()
     }
@@ -99,19 +104,11 @@ fun ArdTooltip(text: String, modifier: Modifier = Modifier) {
         style = TextStyle(color = Paper, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium))
 }
 
-/** Тост — `.toast`: чёрное стекло .88, радиус 20, 13; [actionLabel] — светлая пилюля справа («Вернуть»). Положение задаёт экран. */
+/** Тост — `.toast`: общий вид сообщений ([ArdToastSurface], 25.12.2026) — тёмное стекло, 40 на строку, радиус 20; [actionLabel] —
+ *  светлая кнопка 28 справа в той же строке («Вернуть»). Место — [ArdToastPlacement]. */
 @Composable
 fun ArdToast(message: String, modifier: Modifier = Modifier, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
-    val shape = RoundedCornerShape(20.dp)
-    Row(
-        modifier.shadow(15.dp, shape).background(Night.copy(alpha = .88f), shape).border(1.dp, Color.White.copy(alpha = .12f), shape).padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ArdTokens.Space.s3),
-    ) {
-        Text(message, style = TextStyle(color = Paper, fontSize = 13.sp))
-        if (actionLabel != null && onAction != null)
-            Text(actionLabel, Modifier.clip(CircleShape).background(Paper).clickable(role = Role.Button, onClick = onAction).padding(horizontal = 14.dp, vertical = 6.dp),
-                style = TextStyle(color = Color(0xFF141414), fontSize = 13.sp, fontWeight = FontWeight.Bold))
-    }
+    ArdToastSurface(modifier, title = message, actionLabel = actionLabel, onAction = onAction)
 }
 
 /** Рейтинг — `.ard-rating`: звёзды 28 в клетках 44, выбранные — `ink` с заливкой, остальные — `ink` 28 %; [readOnly] — 18. */
@@ -153,18 +150,30 @@ fun ArdConfirmDialog(
     }
 }
 
-/** Шторка — `.sheet`: нижний лист с фоном `glassStrong`, радиусом 28 и ручкой; заголовок 800/20, крестик справа. */
+/**
+ * Шторка — `.sheet`: плавающий нижний лист с фоном `glassStrong`, скруглён со всех сторон (радиус xl).
+ * Снаружи 4 dp до левого, правого и нижнего края (`--ard-sheet-gap`), внутри видимое поле 12 dp
+ * со всех сторон (`--ard-sheet-pad`), снизу `max(12, системная панель − 4)`. Экран под листом
+ * не уменьшается и не сдвигается (26.5.37.0). Заголовок 800/20, крестик справа.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ArdSheet(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
     val t = LocalArdTheme.current
+    val gap = 4.dp
+    val pad = 12.dp
+    val safeB = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val padB = if (safeB - gap > pad) safeB - gap else pad
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(topStart = t.radius(ArdTokens.Radius.xl), topEnd = t.radius(ArdTokens.Radius.xl)),
+        modifier = Modifier.padding(start = gap, end = gap, bottom = gap),
+        shape = RoundedCornerShape(t.radius(ArdTokens.Radius.xl)),
         containerColor = t.c(ArdTokens.glassStrong),
         scrimColor = t.c(ArdTokens.scrim),
+        dragHandle = null,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
-        Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(ArdTokens.Space.s4)) {
+        Column(Modifier.padding(start = pad, end = pad, top = pad, bottom = padB), verticalArrangement = Arrangement.spacedBy(ArdTokens.Space.s4)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f).semantics { heading() }, style = TextStyle(color = t.c(ArdTokens.ink), fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.ExtraBold))
                 ArdIconButton("x", "Закрыть", onDismiss)

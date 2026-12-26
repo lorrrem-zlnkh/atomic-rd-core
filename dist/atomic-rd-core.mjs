@@ -1,4 +1,4 @@
-// Atomic RD 26.5.36.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.5.37.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
 export const I = {
   overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
@@ -777,7 +777,6 @@ let lockedY = null, lockDepth = 0;
 export function lockScroll() {
   if (lockDepth++ > 0) return;
   lockedY = window.scrollY;
-  document.documentElement.style.setProperty("--ard-under-y", `${lockedY}px`);   // экран под листом [data-ard-under-sheet] стоит на месте
   const gap = Math.max(0, innerWidth - document.documentElement.clientWidth);
   Object.assign(document.body.style, { position: "fixed", top: `-${lockedY}px`, left: "0", right: `${gap}px`, width: "auto", overflow: "hidden" });
 }
@@ -786,7 +785,6 @@ export function unlockScroll(all = false) {
   lockDepth = all ? 0 : Math.max(0, lockDepth - 1);
   if (lockDepth > 0) return;
   Object.assign(document.body.style, { position: "", top: "", left: "", right: "", width: "", overflow: "" });
-  document.documentElement.style.removeProperty("--ard-under-y");
   window.scrollTo(0, lockedY);
   lockedY = null;
 }
@@ -798,6 +796,7 @@ export function unlockScroll(all = false) {
 const SPIN = '<svg class="ard-swifts" viewBox="0 0 640 640" aria-hidden="true"><path d="M436.978 274.587C437.075 274.676 437.471 275.073 437.519 275.175C461.94 328.552 470.918 393.699 454.399 450.681C449.484 467.63 438.459 473.243 424.894 482.846C429.521 486.052 434.09 489.408 437.562 493.939C439.046 495.824 440.2 498.871 442.021 500.446C444.359 502.468 447.265 504.321 449.777 506.155C439.802 508.005 437.08 510.131 428.168 514.35C418.215 519.062 405.252 518.534 394.355 518.475C389.943 529.09 390.29 541.502 381.046 550.293C374.437 556.58 366.374 561.99 358.212 565.999C323.137 583.221 275.405 596.428 236.413 597.1C263.776 585.018 307.154 558.693 328.093 534.046C331.937 529.521 333.478 505.034 332.256 498.621C327.653 495.24 317.072 489.421 311.769 486.324C300.918 479.99 288.701 473.127 277.266 467.965C267.865 463.721 256.7 459.846 246.9 456.293C236.028 452.334 225.174 448.318 214.342 444.249C209.835 442.358 204.093 440.412 199.432 438.621C188.273 434.343 177.149 429.974 166.062 425.512C160.084 423.084 151.678 419.612 146 416.652C150.242 417.502 155.407 419.264 159.587 420.611C166.463 422.83 173.326 425.093 180.173 427.402C204.481 435.455 228.896 443.393 253.801 449.408C257.845 450.383 261.837 451.164 265.938 451.846C259.227 445.571 248.257 437.281 240.824 431.256C225.331 418.693 209.989 405.943 194.802 393.009C184.582 384.265 171.681 373.24 162.733 363.509C170.209 368.287 183.079 378.843 190.402 384.49C204.449 395.393 218.712 406.015 233.185 416.35C249.99 428.343 269.552 442.121 290.137 449.968C308.86 457.105 345.162 459.777 365.115 456.699C372.494 455.558 392.015 437.871 398.19 432.681C406.4 425.784 411.797 413.062 415.928 403.24C430.4 369.965 435.837 333.368 436.943 297.319C437.178 289.705 436.787 282.168 436.978 274.587Z"/><path d="M388.728 43.0449C388.386 43.8194 376.589 51.0038 374.672 52.2383C354.428 65.2605 334.624 80.6273 318.309 98.3848C316.252 100.622 312.393 104.76 311.571 107.385C307.906 119.088 307.898 134.929 313.331 145.971C321.115 149.889 328.831 153.936 336.478 158.109C346.618 163.756 357.334 170.441 368.259 174.167C380.549 178.357 393.528 181.957 406.016 185.641C424.875 191.172 443.628 197.052 462.269 203.279C470.287 205.989 486.841 211.515 494.062 215.528C483.778 213.106 472.459 209.629 462.315 206.686C451.141 203.427 439.903 200.38 428.609 197.549C413.484 193.64 395.34 189.322 379.824 187.891C388.077 194.332 404.937 204.006 414.144 209.483C430.731 219.274 447.159 229.326 463.431 239.634C470.452 244.098 482.674 251.742 488.621 257.077C485.587 255.616 482.471 253.9 479.509 252.273C446.834 234.331 414.734 215.575 380.621 200.423C348.924 185.505 311.032 183.201 276.954 189.301C272.551 190.089 250.957 212.981 247.94 217.758C224.662 254.629 213.802 305.61 212.994 347.752C212.311 346.227 211.719 344.637 211.151 343.043C194.427 296.014 191.547 243.89 201.976 195.145C206.045 176.122 213.725 173.001 227.153 161.133C222.036 156.664 214.451 150.312 208.23 147.745C206.285 146.943 202.868 146.201 200.724 145.714C203.918 144.102 207.856 142.529 210.813 140.731C213.074 139.357 215.326 136.827 217.893 135.461C226.605 130.822 238.672 132.255 248.281 132.22C249.534 132.215 249.801 132.235 250.452 131.534C251.098 127.152 246.891 119.213 246.61 113.735C246.335 108.354 247.422 104.26 250.964 100.132C255.884 94.398 264.1 88.7177 270.61 84.7715C297.88 68.2406 328.909 56.6123 359.712 48.6191C368.227 46.4092 379.387 43.8938 388.103 43L388.728 43.0449Z"/></svg>';
 const timers = new WeakMap();
 export function showToast(text, { id = "", action = null, persistent = false, loading = false, duration = action ? 5000 : 2600, root = document.body } = {}) {
+  if (typeof placeToasts === "function") placeToasts(); // место и узкий вид — общие со стопкой (js/toaster.js)
   const sel = id ? `.toast[data-toast="${CSS.escape(id)}"]` : null;
   const same = sel ? [...root.querySelectorAll(sel)] : [];
   if (!persistent && same.some(t => t.classList.contains("is-persistent") && !t.hidden)) return null;
@@ -825,6 +824,7 @@ export function showToast(text, { id = "", action = null, persistent = false, lo
   t.hidden = false;
   clearTimeout(timers.get(t));
   if (!persistent) timers.set(t, setTimeout(() => (t.hidden = true), duration));
+  if (persistent) document.documentElement.style.setProperty("--ard-toast-persistent-h", `${t.offsetHeight}px`); // обычный встаёт над ним
   // Постоянный информер пришёл — обычный тост того же события убирается
   if (persistent && id) same.filter(x => x !== t).forEach(x => (x.hidden = true));
   return t;
@@ -1242,7 +1242,7 @@ export function startAdaptiveCalendars(scope = document) {
     const fits = 'ResizeObserver' in window ? new ResizeObserver(list => list.forEach(e => acFit(e.target))) : null;
     // Событие цветом своего аватара: --cat из разметки, без него — акцент
     const mark = (tag, e, text) => { const n = document.createElement(tag); if (e.color) n.style.setProperty('--cat', e.color); n.classList.toggle('is-outline', e.outline); if (text) n.textContent = e.title; return n; };
-    root.innerHTML = `<div class="ard-adaptive-calendar__panel"><header class="ard-adaptive-calendar__head"><h3 aria-live="polite"></h3><button type="button" data-ac-prev aria-label="${L('Назад','Previous')}">‹</button><button type="button" data-ac-today>${L('Сегодня','Today')}</button><button type="button" data-ac-next aria-label="${L('Вперёд','Next')}">›</button></header><div class="ard-adaptive-calendar__weekdays" aria-hidden="true">${(en?['Mo','Tu','We','Th','Fr','Sa','Su']:['Пн','Вт','Ср','Чт','Пт','Сб','Вс']).map(w=>`<span>${w}</span>`).join('')}</div><div class="ard-adaptive-calendar__viewport"><div class="ard-adaptive-calendar__grid" role="group" aria-label="${L('Дни календаря','Calendar days')}"></div></div><div class="ard-adaptive-calendar__handle" role="slider" tabindex="0" aria-label="${L('Высота календаря','Calendar height')}" aria-valuemin="0" aria-valuemax="2" aria-orientation="vertical"><span></span></div></div><section class="ard-adaptive-calendar__agenda" aria-live="polite"></section>`;
+    root.innerHTML = `<div class="ard-adaptive-calendar__panel"><header class="ard-adaptive-calendar__head"><h3 aria-live="polite"></h3><button type="button" data-ac-prev aria-label="${L('Назад','Previous')}">‹</button><button type="button" data-ac-today>${L('Сегодня','Today')}</button><button type="button" data-ac-next aria-label="${L('Вперёд','Next')}">›</button></header><div class="ard-adaptive-calendar__weekdays" aria-hidden="true">${(en?['Mo','Tu','We','Th','Fr','Sa','Su']:['Пн','Вт','Ср','Чт','Пт','Сб','Вс']).map(w=>`<span>${w}</span>`).join('')}</div><div class="ard-adaptive-calendar__viewport"><div class="ard-adaptive-calendar__grid" role="group" aria-label="${L('Дни календаря','Calendar days')}"></div></div><div class="ard-adaptive-calendar__handle" role="slider" tabindex="0" aria-label="${L('Высота календаря','Calendar height')}" aria-valuemin="0" aria-valuemax="2" aria-orientation="vertical"><span></span></div></div><section class="ard-adaptive-calendar__agenda" aria-live="polite"></section><i class="ard-adaptive-calendar__full" aria-hidden="true"></i>`;
     const panel=root.querySelector('.ard-adaptive-calendar__panel'), grid=root.querySelector('.ard-adaptive-calendar__grid'), handle=root.querySelector('.ard-adaptive-calendar__handle'), agenda=root.querySelector('.ard-adaptive-calendar__agenda');
     let dragging = null, swipe = null, suppressClick = false, gridKey = '';
     const viewport = grid.parentElement;
@@ -1266,8 +1266,12 @@ export function startAdaptiveCalendars(scope = document) {
       animations=[out,enter];out.finished.then(()=>copy.remove()).catch(()=>copy.remove());
     }
     /* Высота панели — от настоящих частей: шапка (продукт может её скрыть), дни недели, ручка и строки. Неделя 47, компактный месяц — шесть строк --ac-cell */
+    /* Полный месяц — --ard-ac-full (не меньше --ard-ac-full-min) через невидимый замер: высота корня теперь по содержимому, страница прокручивает
+       месяц и повестку вместе. Корень с display: contents (широкая раскладка продукта) — прежние 700 */
+    const full = root.querySelector('.ard-adaptive-calendar__full');
+    const contents = () => getComputedStyle(root).display === 'contents';
     const sizes = () => {
-      const h = root.clientHeight || 700, cell = parseFloat(getComputedStyle(root).getPropertyValue('--ac-cell')) || 47;
+      const h = (!contents() && full.offsetHeight) || 700, cell = parseFloat(getComputedStyle(root).getPropertyValue('--ac-cell')) || 47;
       const top = viewport.offsetTop - (viewport.offsetParent === panel ? 0 : panel.offsetTop), base = handle.offsetHeight ? top + handle.offsetHeight : 124;
       return [Math.min(base + 47, h), Math.min(base + cell * 6, h), h];
     };
@@ -1285,7 +1289,7 @@ export function startAdaptiveCalendars(scope = document) {
       handle.setAttribute('aria-valuenow',index);
       handle.setAttribute('aria-valuetext',[L('Неделя','Week'),L('Компактный месяц','Compact month'),L('Полный месяц','Full month')][index]);
       root.querySelector('h3').textContent=visible.toLocaleDateString(locale,{month:'long',year:'numeric'});
-      agenda.inert=mode==='full';agenda.setAttribute('aria-hidden',mode==='full');
+      agenda.inert=mode==='full';agenda.setAttribute('aria-hidden',mode==='full');root.classList.toggle('is-agenda-folded',mode==='full'&&!contents());
       const first=mode==='week'?visible:new Date(visible.getFullYear(),visible.getMonth(),1);
       const start=acAdd(first,-((first.getDay()+6)%7));
       const nextKey = `${acISO(start)}:${mode==='week'}:${acISO(selected)}`;
@@ -1370,7 +1374,9 @@ export function startAdaptiveCalendars(scope = document) {
     grid.addEventListener('pointercancel',()=>{swipe=null;});
     // passive обязателен: со слушателем wheel, который может отменить прокрутку, и неподвижным экраном приложения WebKit не прокручивает страницу над календарём (styles.css, html[data-app])
     let wheelAt=0;grid.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&Math.abs(e.deltaX)>12&&Date.now()-wheelAt>350){navigate(e.deltaX>0?1:-1);wheelAt=Date.now();}},{passive:true});
-    const observer=new ResizeObserver(()=>{if(root.isConnected&&!dragging)panel.style.height=`${sizes()[['week','compact','full'].indexOf(mode)]}px`;});observer.observe(root);
+    const fit=()=>{if(root.isConnected&&!dragging){panel.style.height=`${sizes()[['week','compact','full'].indexOf(mode)]}px`;root.classList.toggle('is-agenda-folded',mode==='full'&&!contents());}};
+    // Замер полного месяца меняется с высотой окна (dvh), корень — с шириной: следим за обоими
+    const observer=new ResizeObserver(fit);observer.observe(root);observer.observe(full);
     render();
   });
 }
@@ -2675,6 +2681,37 @@ export function startFilterBars(root = document) {
   return ardFilterBars = { destroy() { root.removeEventListener("keydown", onKey); ardFilterBars = undefined; } };
 }
 
+/* ======================= Меню у кнопки сбоку: .ard-menu--beside (26.5.37.0, спека Fima Space fab-2026-12-25 п. 2) ======================= */
+// Меню «Создать» у FAB справа внизу: слева от кнопки, низом по её низу, — кнопку над ней (поиск в колонке .ard-fab-stack) не закрывает.
+// Слева не хватает места — меню над колонкой кнопок, правым краем по кнопке (data-placement="above").
+// Меню ставится position: fixed в координатах окна; если у предка есть transform (рамка примера), сдвиг поправляется замером.
+//   placeMenuBeside(menu, button)                         — граница: рамка .ard-frame вокруг кнопки или окно
+//   placeMenuBeside(menu, button, { bounds, stack, gap, edge }) — своя граница (элемент или DOMRect), своя колонка, зазор (8) и поле до края (8)
+// Возвращает "beside" или "above". Открыть, закрыть и фокус — у продукта (или у .ard-dropdown витрины).
+export function placeMenuBeside(menu, button, opts = {}) {
+  if (!menu || !button) return null;
+  const gap = opts.gap ?? 8, edge = opts.edge ?? 8;
+  const rectOf = (b) => (b && typeof b.getBoundingClientRect === "function" ? b.getBoundingClientRect() : b);
+  const frame = opts.bounds ?? button.closest?.(".ard-frame");
+  const B = rectOf(frame) || { left: 0, top: 0, right: document.documentElement.clientWidth, bottom: innerHeight };
+  menu.classList.add("ard-menu--beside");
+  menu.hidden = false;
+  Object.assign(menu.style, { position: "fixed", left: "0px", top: "0px", right: "auto", bottom: "auto", margin: "0" });
+  const m = menu.getBoundingClientRect(), a = button.getBoundingClientRect();
+  let left = a.left - gap - m.width, top = a.bottom - m.height, place = "beside";
+  if (left < B.left + edge) {
+    const col = rectOf(opts.stack ?? button.closest?.(".ard-fab-stack, [data-menu-stack]")) || a;
+    left = a.right - m.width; top = col.top - gap - m.height; place = "above";
+  }
+  left = Math.max(B.left + edge, Math.min(left, B.right - edge - m.width));
+  top = Math.max(B.top + edge, top);
+  // Сдвиг блока, от которого считается fixed (transform у предка): ставим, меряем, поправляем
+  const o = menu.getBoundingClientRect();
+  menu.style.left = `${left - o.left}px`; menu.style.top = `${top - o.top}px`;
+  menu.dataset.placement = place;
+  return place;
+}
+
 /* ======================= Вкладки открытых страниц .ard-doc-tabs (23.12.2026, спека Fima Space Б.14) ======================= */
 // Разметка: .ard-doc-tabs > .ard-doc-tabs__list[role=tablist] > .ard-doc-tabs__tab[data-active?] > button.ard-doc-tabs__name[role=tab] + button.ard-doc-tabs__close.
 // Щелчок по названию — выбрать (data-active, aria-selected, событие ard-doc-tab-select). ←/→ — фокус по вкладкам, Home/End — к краям,
@@ -3075,16 +3112,44 @@ export function startClamps(root = document) {
 //   toast({ type: "info" | "success" | "warning" | "error" | "loading", title, text, action: { label, onClick }, duration: 5000, persistent,
 //           progress: { value, max } | {} (неопределённая), progressLabel: "48 из 210 МБ", count: 3 (значок «×3»), host,
 //           action: { …, keepOpen } — onClick(api); keepOpen или onClick, вернувший false, тост не закрывают;
-//           copy: { label, copiedLabel } — кнопка у крестика, кладёт в буфер title и text; attrs: { data-…: … } — свои атрибуты на <li> })
+//           copy: { label, copiedLabel } — кнопка у крестика, кладёт в буфер title и text; attrs: { data-…: … } — свои атрибуты на <li>,
+//           countdown: 10 — обратный отсчёт в секундах: кольцо 18 с числом на месте значка, по нулю тост закрывается и зовёт onExpire(api) })
 //   → { update(opts), close(), element }.  update({ progress: null }) убирает полосу и возвращает обычный таймер.
 //   toast.promise(promise, { loading, success, error }) — тост загрузки, который сменится итогом.
 // Стопка: <ol class="ard-toaster" aria-label="Уведомления"> в host; без host — первая на странице вне .ard-frame, иначе новая в body.
 // Предел стопки — data-limit на .ard-toaster или toast({ limit }) (по умолчанию 6); липкие (persistent, загрузка, прогресс) уходят последними.
 // Наведение и фокус раскрывают стопку и придерживают закрытие; Esc на тосте закрывает его. startToasters(root) — пересчёт размеченных стопок.
 // Иконки тостов вшиты при сборке (ARD_TOAST_ICONS): без сети и без lucide.json они видны.
+// Место всех всплывающих сообщений (.ard-toaster, .toast, .ard-snackbar--float) — placeToasts(): узкий вид по --ard-toast-narrow
+// (html[data-ard-toasts="narrow"|"wide"]) и высота закреплённой нижней панели в --ard-toast-bar. Зовут startToasters, toast() и showToast.
 const ardToastIcons = { info: "bell", success: "circle-check", warning: "triangle-alert", error: "circle-alert", copy: "copy", copied: "check" };
 const ARD_TOAST_ICONS = {"bell": "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\" /><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\" />", "circle-check": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m16 9-5.5 5.5L8 12\" />", "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /><path d=\"M12 9v4\" /><path d=\"M12 17h.01\" />", "circle-alert": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\" /><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\" />", "x": "<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\" /><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\" />", "check": "<path d=\"M20 6 9 17l-5-5\" />"};
 const ardToasterSeen = new WeakSet();
+// CSS-переменная в @media не работает: порог узкого вида читаем из --ard-toast-narrow и ставим атрибут на <html> по matchMedia
+const ARD_TOAST_BARS = "[data-ard-bottom-bar], .ard-navbar--fixed, .ard-section-nav, .ard-bottombar-row, .ard-bottombar";
+let ardToastMq = null, ardToastAt = "", ardToastBound = false;
+export function placeToasts() {
+  if (typeof document === "undefined" || typeof matchMedia !== "function") return;
+  const html = document.documentElement;
+  const at = getComputedStyle(html).getPropertyValue("--ard-toast-narrow").trim() || "719.98px";
+  if (at !== ardToastAt) {
+    ardToastMq?.removeEventListener?.("change", placeToasts);
+    ardToastAt = at; ardToastMq = matchMedia(`(max-width: ${at})`); ardToastMq.addEventListener?.("change", placeToasts);
+  }
+  const narrow = ardToastMq.matches, mode = narrow ? "narrow" : "wide";
+  if (html.dataset.ardToasts !== mode) html.dataset.ardToasts = mode;
+  // Нижняя панель продукта: свой отступ — --ard-toast-offset; без него меряем видимую закреплённую панель внизу окна
+  let bar = 0;
+  if (narrow) for (const el of document.querySelectorAll(ARD_TOAST_BARS)) {
+    if (el.closest(".ard-frame")) continue;
+    const cs = getComputedStyle(el); if (cs.position !== "fixed" || cs.display === "none" || cs.visibility === "hidden") continue;
+    const r = el.getBoundingClientRect();
+    if (!r.height || r.top < innerHeight / 2 || r.bottom < innerHeight - 48 || r.width < innerWidth / 2) continue;
+    bar = Math.max(bar, innerHeight - r.top);
+  }
+  if (bar) html.style.setProperty("--ard-toast-bar", `${Math.round(bar)}px`); else html.style.removeProperty("--ard-toast-bar");
+  if (!ardToastBound) { ardToastBound = true; addEventListener("resize", () => placeToasts(), { passive: true }); }
+}
 const ardToastIcon = (name) => {
   const svg = ARD_TOAST_ICONS[name];
   return svg ? `<svg viewBox="0 0 24 24" aria-hidden="true" class="lucide lucide-${name}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em">${svg}</svg>` : `<span data-icon="${name}"></span>`;
@@ -3109,7 +3174,7 @@ function ardToasterWatch(list) {
   list.addEventListener("keydown", e => { if (e.key === "Escape") { const t = e.target.closest?.(".ard-toaster__toast"); if (t) t._ardClose?.(); } });
   return list;
 }
-export function startToasters(root = document) { root.querySelectorAll?.(".ard-toaster").forEach(ardToasterWatch); }
+export function startToasters(root = document) { placeToasts(); root.querySelectorAll?.(".ard-toaster").forEach(ardToasterWatch); }
 function ardToasterList(host) {
   const h = host || document.body;
   let list = h.matches?.(".ard-toaster") ? h : host ? h.querySelector(":scope > .ard-toaster") : [...document.querySelectorAll(".ard-toaster")].find(l => !l.closest(".ard-frame"));
@@ -3123,20 +3188,38 @@ function ardToasterTrim(list, limit) {
   for (const sticky of [false, true]) for (let i = live.length - 1; i >= 0 && extra > 0; i--) if (!!live[i]._ardSticky?.() === sticky) { live[i]._ardClose?.(); extra--; }
 }
 export function toast(opts = {}) {
+  placeToasts();
   const list = ardToasterList(opts.host);
   const li = document.createElement("li");
   const close = document.createElement("button");
-  close.type = "button"; close.className = "ard-icon-button ard-icon-button--sm ard-toaster__close";
+  close.type = "button"; close.className = "ard-toaster__close";
   close.setAttribute("aria-label", (document.documentElement.lang || "ru").startsWith("en") ? "Close" : "Закрыть");
   close.innerHTML = ardToastIcon("x");
-  let timer = 0, st = {};
+  let timer = 0, tick = 0, left = 0, cdFor = 0, st = {};
   const sticky = () => !!(st.persistent || st.type === "loading" || st.progress);
+  const counting = () => Number.isFinite(st.countdown) && st.countdown > 0 && !sticky();
   const remove = () => {
     if (li.classList.contains("ard-toaster__toast--leaving")) return;
-    clearTimeout(timer); li.classList.add("ard-toaster__toast--leaving"); ardToasterReindex(list);
+    clearTimeout(timer); clearInterval(tick); li.classList.add("ard-toaster__toast--leaving"); ardToasterReindex(list);
     setTimeout(() => { li.remove(); ardToasterReindex(list); st.onClose?.(); }, 160);
   };
-  const arm = (ms) => { clearTimeout(timer); if (sticky()) return; timer = setTimeout(() => (list.matches(":hover, :focus-within") ? arm(1500) : remove()), ms); };
+  // Обратный отсчёт: шаг 100 мс; наведение и фокус на стопке ставят его на паузу. Число и кольцо — aria-hidden, VoiceOver их не читает
+  const paint = () => {
+    const ring = li.querySelector(".ard-toaster__ring"); if (!ring) return;
+    ring.style.setProperty("--p", String(Math.max(0, (left / (st.countdown * 1000)) * 100)));
+    ring.firstChild.textContent = String(Math.max(0, Math.ceil(left / 1000)));
+  };
+  const count = () => {
+    if (cdFor !== st.countdown) { cdFor = st.countdown; left = st.countdown * 1000; }
+    clearInterval(tick); paint();
+    tick = setInterval(() => {
+      if (!li.isConnected) return clearInterval(tick);
+      if (list.matches(":hover, :focus-within")) return;
+      left -= 100; paint();
+      if (left <= 0) { clearInterval(tick); st.onExpire?.(api); remove(); }
+    }, 100);
+  };
+  const arm = (ms) => { clearTimeout(timer); clearInterval(tick); if (counting()) return count(); if (sticky()) return; timer = setTimeout(() => (list.matches(":hover, :focus-within") ? arm(1500) : remove()), ms); };
   const render = () => {
     const type = st.type || "info";
     li.className = `ard-toaster__toast ard-toaster__toast--${type}${st.copy ? " ard-toaster__toast--copy" : ""}`;
@@ -3144,7 +3227,8 @@ export function toast(opts = {}) {
     li.setAttribute("role", type === "error" || type === "warning" ? "alert" : "status");
     li.replaceChildren();
     const ic = document.createElement("span"); ic.className = "ard-toaster__icon";
-    ic.innerHTML = type === "loading" ? '<span class="ard-spinner"></span>' : ardToastIcon(st.icon || ardToastIcons[type] || "bell");
+    if (counting()) ic.innerHTML = '<span class="ard-toaster__ring" aria-hidden="true"><span></span></span>';
+    else ic.innerHTML = type === "loading" ? '<span class="ard-spinner"></span>' : ardToastIcon(st.icon || ardToastIcons[type] || "bell");
     const title = document.createElement("span"); title.className = "ard-toaster__title"; title.textContent = st.title || "";
     if (st.count > 1) { const c = document.createElement("span"); c.className = "ard-toaster__count"; c.textContent = `×${st.count}`; c.setAttribute("aria-label", (document.documentElement.lang || "ru").startsWith("en") ? `repeated ${st.count} times` : `повторилось ${st.count} раз`); title.append(" ", c); }
     li.append(ic, title);
@@ -3161,14 +3245,14 @@ export function toast(opts = {}) {
       li.append(box);
     }
     if (st.action) {
-      const a = document.createElement("button"); a.type = "button"; a.className = "btn sm ghost ard-toaster__action"; a.textContent = st.action.label;
+      const a = document.createElement("button"); a.type = "button"; a.className = "ard-toaster__action"; a.textContent = st.action.label;
       // Действие получает тост и само решает, закрыть ли его: keepOpen или ответ false оставляют тост («Повторить» у ошибки сохранения)
       a.onclick = () => { const r = st.action.onClick?.(api); if (!st.action.keepOpen && r !== false) remove(); }; li.append(a);
     }
     if (st.copy) {
       const en = (document.documentElement.lang || "ru").startsWith("en"), label = st.copy.label || (en ? "Copy" : "Скопировать");
       const done = st.copy.copiedLabel || (en ? "Copied!" : "Скопировано!");
-      const c = document.createElement("button"); c.type = "button"; c.className = "ard-icon-button ard-icon-button--sm ard-toaster__copy";
+      const c = document.createElement("button"); c.type = "button"; c.className = "ard-toaster__copy";
       c.setAttribute("aria-label", label); c.dataset.tip = label; c.innerHTML = ardToastIcon(ardToastIcons.copy);
       c.onclick = async () => {
         const text = [st.title, st.text].filter(Boolean).join("\n");
@@ -5716,7 +5800,7 @@ export function setTheme(v) {
 // Метки ard:private-* сборка build.sh заменяет вызовами закрытой части (ИИ-чат); в открытом ядре они остаются комментариями
 export function init() { startRevealButtons(); fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); startCompare(); startCarousels(); startClamps(); startToasters(); startAutoGrow(); startEditor(); startDropZones(); startUploadPanels(); startFilterBars(); startDocTabs(); startTrees(); startNodes(); startTimelines(); startPlayers(); startSubtitles(); startAnnotations(); startDevices(); startLoginRequests(); startLoginWaits(); startSyncConflicts(); startCommentThreads(); /* ard:private-init */ }
 // Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
-globalThis.AtomicRD = { setIconSource, handlesEscape, ARD_ESCAPE, startRevealButtons, toggleReveal, startDevices, askDeviceSignout, cancelDeviceSignout, signOutDevice, startLoginRequests, openLoginRequest, answerLoginRequest, failLoginRequest, askLoginRequest, cancelLoginRequest, startLoginWaits, openLoginWait, setLoginWait, setLoginWaitOffline, fileKind, fimaThumb, isZip, TEXT_VIEW_MAX, startSyncConflicts, resolveSyncConflict, parseScheme, renderScheme, clusterPins, clusterView, COMMENT_PIN, startAutoGrow, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startZoom, setZoom, startPropSections, setPropSection, virtualTree, toast, startToasters, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, startTrees, focusTreeItem, selectTreeItem, toggleTreeItem, enhanceSelect, syncSelect, releaseSelect, nodeEdgePath, nodePortCenter, layoutNodeEdges, nodePortsCompatible, markNodeLinks, clearNodeLinks, startNodePalette, openNodePalette, closeNodePalette, filterNodePalette, startMinimaps, setMinimapView, startNodes, MONTAGE, formatTimecode, parseTimecode, timecodeWords, clipLabel, timelineScale, timelineTicks, waveformPath, setTimelineTime, refreshTimeline, startTimelines, setPlayerState, startPlayers, setSubtitlesTime, startSubtitles, startMontage, startCarousels, refreshCarousels, goCarousel, startClamps, setClamp, ANNOTATION_CATEGORIES, ANNOTATION_PROPS, annotationMarkdown, startAnnotations, startCommentThreads, openCommentThread, closeCommentThread, setCommentResolved, updateMentions, closeMentions, pickMention, /* ard:private-exports */ };
+globalThis.AtomicRD = { setIconSource, handlesEscape, ARD_ESCAPE, startRevealButtons, toggleReveal, startDevices, askDeviceSignout, cancelDeviceSignout, signOutDevice, startLoginRequests, openLoginRequest, answerLoginRequest, failLoginRequest, askLoginRequest, cancelLoginRequest, startLoginWaits, openLoginWait, setLoginWait, setLoginWaitOffline, fileKind, fimaThumb, isZip, TEXT_VIEW_MAX, startSyncConflicts, resolveSyncConflict, parseScheme, renderScheme, clusterPins, clusterView, COMMENT_PIN, startAutoGrow, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startZoom, setZoom, startPropSections, setPropSection, virtualTree, toast, startToasters, placeToasts, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, startTrees, focusTreeItem, selectTreeItem, toggleTreeItem, enhanceSelect, syncSelect, releaseSelect, nodeEdgePath, nodePortCenter, layoutNodeEdges, nodePortsCompatible, markNodeLinks, clearNodeLinks, startNodePalette, openNodePalette, closeNodePalette, filterNodePalette, startMinimaps, setMinimapView, startNodes, MONTAGE, formatTimecode, parseTimecode, timecodeWords, clipLabel, timelineScale, timelineTicks, waveformPath, setTimelineTime, refreshTimeline, startTimelines, setPlayerState, startPlayers, setSubtitlesTime, startSubtitles, startMontage, startCarousels, refreshCarousels, goCarousel, startClamps, setClamp, ANNOTATION_CATEGORIES, ANNOTATION_PROPS, annotationMarkdown, startAnnotations, startCommentThreads, openCommentThread, closeCommentThread, setCommentResolved, updateMentions, closeMentions, pickMention, /* ard:private-exports */, placeMenuBeside };
 // Нодовый холст: клавиатура, состояние, подтверждение расхода (26.5.35.0) — отдельной строкой
 Object.assign(globalThis.AtomicRD, { nodePortLabel, labelNodePorts, startNodeKeyboard, startNodeLink, cancelNodeLink, connectNodePorts, removeNodeEdge, moveNode, setNodeState, startRunConfirms, openRunConfirm, closeRunConfirm });
 // Автозапуск. <html data-ard-manual> — ручной режим: модуль только экспортирует функции, продукт сам вызывает нужные

@@ -1,34 +1,17 @@
 {
   "name": "@lorrrem-zlnkh/atomic-rd-react",
-  "version": "26.5.3600",
+  "version": "26.5.37.0",
   "description": "Atomic RD для React: компоненты-обёртки над веб-классами дизайн-системы",
   "type": "module",
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./src/index.d.ts",
-      "default": "./src/index.js"
-    }
-  },
-  "files": [
-    "src"
-  ],
+  "exports": { ".": { "types": "./src/index.d.ts", "default": "./src/index.js" } },
+  "files": ["src"],
   "sideEffects": false,
-  "peerDependencies": {
-    "react": ">=18"
-  },
-  "devDependencies": {
-    "react": "18.3.1",
-    "react-dom": "18.3.1"
-  },
-  "scripts": {
-    "test": "node --test test/*.test.js"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/lorrrem-zlnkh/atomic-rd-core.git",
-    "directory": "packages/react"
-  },
+  "peerDependencies": { "react": ">=18" },
+  "devDependencies": { "react": "18.3.1", "react-dom": "18.3.1" },
+  "scripts": { "test": "node --test test/*.test.js" },
+  "repository": { "type": "git", "url": "https://github.com/lorrrem-zlnkh/atomic-rd-core.git", "directory": "packages/react" },
+  "publishConfig": { "registry": "https://npm.pkg.github.com" },
   "license": "MIT"
 }

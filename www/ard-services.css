@@ -677,7 +677,7 @@ html:is(.glass-none, [data-glass="none"]) .ard-svc-top:has(+ .ard-svc-screen__sc
 .ard-svc-wtab__title { overflow: hidden; text-overflow: clip; white-space: nowrap; }
 .ard-svc-wtab__close { display: grid; place-items: center; width: 24px; height: 24px; margin-right: 6px; border-radius: var(--ard-r-xs); flex: none; opacity: 0; pointer-events: none; }
 .ard-svc-wtab:is(:hover, :focus-within) .ard-svc-wtab__close { opacity: 1; pointer-events: auto; }
-@media (hover: none) { .ard-svc-wtab__close { opacity: 1; pointer-events: auto; } }
+@media (hover: none), (max-width: 719.98px) { .ard-svc-wtab__close { opacity: 1; pointer-events: auto; } }
 .ard-svc-wtab__main:focus-visible { box-shadow: none; outline: none; }
 .ard-svc-wtab:has(:focus-visible) { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: -2px; }
 .ard-svc-wtab__close:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }

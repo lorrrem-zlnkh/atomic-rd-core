@@ -136,7 +136,7 @@ p { margin: 0; }
 
 .page-head { display: flex; align-items: center; gap: 12px; min-height: 52px; }
 .page-title { flex: 1; min-width: 0; }
-.page-head h1 { font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: -.02em; }
+.page-head h1 { font-size: var(--ard-page-title, 30px); line-height: 36px; font-weight: 800; letter-spacing: -.02em; }
 .kicker { font-size: 11px; line-height: 16px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
 .head-actions { display: flex; gap: 8px; }
 
@@ -147,6 +147,16 @@ p { margin: 0; }
 .icon-btn.plus { color: var(--plus); }
 .icon-btn.plus svg { width: 26px; height: 26px; stroke-width: 2.4; }
 .icon-btn svg, .btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Кнопка шапки — токен --ard-bar-btn (Suyber п. 65, 26.5.37.0): видимый круг .icon-btn в .page-head, .ard-page-bar и .head-actions.
+   Без токена — прежние 48 (в .page-head на телефоне 44, до 420 — 42). Продукт ставит компактные 36 на узкой ширине:
+   зона касания всё равно не меньше 44 (::after по центру, круг не растёт), значок — круг минус 16, не больше 22 («+» — минус 12,
+   не больше 26), промежуток до 420 — не меньше 44 − круг: зоны соседних кнопок не перекрываются. Аватар .me-btn не обрезает зону:
+   скругляет картинка .me-img. Заголовок раздела — --ard-page-title и --ard-page-title-lh (у .page-head h1 и .ard-page-head__title) */
+:where(.page-head, .ard-page-bar, .head-actions) .icon-btn { position: relative; width: var(--ard-bar-btn, 48px); height: var(--ard-bar-btn, 48px); }
+:where(.page-head, .ard-page-bar, .head-actions) .icon-btn::after { content: ""; position: absolute; z-index: 1; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; border-radius: 50%; corner-shape: round; }
+:where(.page-head, .ard-page-bar, .head-actions) .icon-btn > svg { width: min(22px, calc(var(--ard-bar-btn, 48px) - 16px)); height: min(22px, calc(var(--ard-bar-btn, 48px) - 16px)); }
+:where(.page-head, .ard-page-bar, .head-actions) .icon-btn.plus > svg { width: min(26px, calc(var(--ard-bar-btn, 48px) - 12px)); height: min(26px, calc(var(--ard-bar-btn, 48px) - 12px)); }
+:is(.page-head, .ard-page-bar, .head-actions) .me-btn { overflow: visible; }
 
 /* ---------- базовые блоки ---------- */
 .card { --ard-r-here: var(--r-card); --ard-pad-here: 20px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here))); background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--ard-r-here); padding: var(--ard-pad-here); }
@@ -351,23 +361,9 @@ p { margin: 0; }
   background: var(--glass-strong);
   animation: up .28s cubic-bezier(.2, .8, .2, 1);
 }
-/* Экран под листом, как в iOS (Fima Space 24.12.2026): корень приложения с [data-ard-under-sheet] под открытым .sheet на узком (< 720)
-   уменьшается до 0,94, скругляется радиусом листа, верх — ниже --safe-t; затемняет его .scrim системы. Лист должен лежать вне корня
-   (иначе он уменьшится вместе с экраном). Закреплённый сбоку лист — .ard-sheet--docked или [data-docked] — экран не трогает.
-   Прокрутку под окном держит lockScroll(): он же пишет --ard-under-y, и содержимое корня остаётся на месте. «Уменьшить движение» — только затемнение. */
-:root { --ard-under-sheet-bg: color-mix(in srgb, var(--bg) 90%, var(--ink)); }
-@media (max-width: 719.98px) {
-  [data-ard-under-sheet] { transition: transform var(--ard-dur-medium) var(--ard-ease-standard), border-radius var(--ard-dur-medium) var(--ard-ease-standard); }
-  :root:has(.sheet:not(.ard-sheet--docked, [data-docked], [data-ard-under-sheet] .sheet)), :root:has(.sheet:not(.ard-sheet--docked, [data-docked], [data-ard-under-sheet] .sheet)) > body { background: var(--ard-under-sheet-bg); }
-  :root:has(.sheet:not(.ard-sheet--docked, [data-docked], [data-ard-under-sheet] .sheet)) [data-ard-under-sheet] {
-    position: fixed; inset: 0; overflow: hidden; background: var(--bg); border-radius: var(--ard-r-sheet, var(--ard-r-surface)); corner-shape: squircle;
-    transform: scale(.94); transform-origin: 50% calc((var(--safe-t, 0px) + var(--ard-s-2)) / .06); }
-  :root:has(.sheet:not(.ard-sheet--docked, [data-docked], [data-ard-under-sheet] .sheet)) [data-ard-under-sheet] > :not([data-ard-under-keep]) { translate: 0 calc(-1 * var(--ard-under-y, 0px)); }
-}
-@media (max-width: 719.98px) and (prefers-reduced-motion: reduce) {
-  [data-ard-under-sheet] { transition: none; }
-  :root:has(.sheet:not(.ard-sheet--docked, [data-docked], [data-ard-under-sheet] .sheet)) [data-ard-under-sheet] { transform: none; border-radius: 0; }
-}
+/* Экран под листом не уменьшается и не анимируется (поручение Дениса 25.12.2026: «При открытии боттом-шитов на фоне интерфейс не должен
+   анимироваться и уменьшаться»). Эффект «как в iOS» от 24.12 снят; атрибут [data-ard-under-sheet] оставлен безвредным — продукты на нём
+   не ломаются. Под листом — только затемнение и размытие .scrim; страницу держит lockScroll() без прыжка и без смены ширины. */
 .sheet .grab { width: 40px; height: 5px; border-radius: var(--ard-r-full); corner-shape: round; background: var(--line); margin: 0 auto 12px; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; position: sticky; top: -8px; padding-top: 8px; background: transparent; }
 .sheet-head h2 { font-size: 20px; line-height: 28px; font-weight: 800; }
@@ -403,11 +399,7 @@ p { margin: 0; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .actions .btn { flex: 1; }
 
-.toast {
-  position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); bottom: calc(92px + var(--safe-b));
-  padding: 12px 18px; border-radius: var(--ard-r-surface); font-size: 13px; max-width: calc(100% - 32px);
-}
-@media (min-width: 960px) { .toast { bottom: 24px; } }
+/* Тост .toast — вид и место в ard-more.css, «Всплывающие сообщения: один вид» (25.12.2026) */
 
 .empty { text-align: center; padding: 32px 16px; color: var(--muted); display: grid; gap: 12px; justify-items: center; }
 
@@ -418,9 +410,6 @@ p { margin: 0; }
 .auth-list .btn { justify-content: flex-start; gap: 12px; padding-left: 8px; height: 56px; border-radius: var(--ard-r-surface); }
 .auth-list .avatar { width: 40px; height: 40px; }
 
-/* Действие в тосте */
-
-.toast-action { margin-left: 8px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 700; border-radius: var(--ard-r-sm); padding: 4px 12px; }
 
 /* ---------- аватар ---------- */
 .me-btn { flex: none; padding: 0; overflow: hidden; color: var(--ink); text-decoration: none; }
@@ -500,9 +489,9 @@ p { margin: 0; }
 .head-actions { display: flex; gap: 8px; }
 .icon-btn.ai { color: var(--plus); }
 @media (max-width: 420px) {
-  .page-head h1 { font-size: 24px; line-height: 30px; }
-  .head-actions { gap: 6px; }
-  .head-actions .icon-btn { width: 42px; height: 42px; }
+  .page-head h1 { font-size: var(--ard-page-title, 24px); line-height: 30px; }
+  .head-actions { gap: max(6px, calc(44px - var(--ard-bar-btn, 50px))); }
+  .head-actions .icon-btn { width: var(--ard-bar-btn, 42px); height: var(--ard-bar-btn, 42px); }
 }
 
 /* Карточка подписки */
@@ -547,7 +536,7 @@ p { margin: 0; }
   .page-head { flex-wrap: wrap; row-gap: 12px; }
   .page-head .head-actions { margin-left: auto; }
   .page-head .page-title { order: 3; flex-basis: 100%; }
-  .page-head .icon-btn { width: 44px; height: 44px; }
+  .page-head .icon-btn { width: var(--ard-bar-btn, 44px); height: var(--ard-bar-btn, 44px); }
 }
 
 /* Поле поиска: место под значок лупы — и в списке, и в окне поиска */
@@ -657,14 +646,14 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--ard-focus-c, var
 
 /* ---------- заголовок + подзаголовок: плотнее ---------- */
 
-.page-head h1 { line-height: 32px; }
+.page-head h1 { line-height: var(--ard-page-title-lh, 32px); }
 .page-title .kicker { line-height: 14px; }
 .hero-sub { margin-top: 4px; line-height: 16px; }
 .hero-stats b { line-height: 18px; }
 
 .empty h2 { line-height: 24px !important; }
 .empty h2 + p { margin-top: -6px; }
-@media (max-width: 959px) { .page-head h1 { line-height: 26px; } }
+@media (max-width: 959px) { .page-head h1 { line-height: var(--ard-page-title-lh, 26px); } }
 
 /* Кромка: блик сверху и отражённый свет снизу — край стекла читается без тёмной обводки */
 :root { --glass-hl: inset 0 1px 0 rgba(255, 255, 255, .85), inset 0 -1px 0 rgba(255, 255, 255, .28); --glass-blur: blur(24px) saturate(180%); }
@@ -771,13 +760,6 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--ard-focus-c, var
 .empty h2 + p { margin-top: -2px; }
 .row .s { margin-top: 2px; }
 
-/* Тосты и подсказки — чёрное стекло в обеих темах (решение 05.10.2026; раньше тост был светлым стеклом) */
-.toast {
-  background: rgba(12, 12, 12, .88) !important; color: #F4F4F1 !important; border-radius: var(--ard-r-surface);
-  border: 1px solid rgba(255, 255, 255, .12) !important; box-shadow: 0 0 0 .5px var(--glass-contour), 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .08) !important;
-  -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
-  width: max-content;
-}
 /* Содержимое окна не сжимается по высоте: прокручивается целиком, а не сплющивает переключатели */
 .sheet-body { grid-auto-rows: max-content; align-content: start; }
 
@@ -949,7 +931,6 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--ard-focus-c, var
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.accent { background: var(--ink); color: var(--bg); border-color: var(--ink); } }
 :root[data-theme="dark"] .btn.accent { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 
-.toast-action { background: var(--ctl); color: var(--ctl-fg); }
 /* Три кнопки в шапке (ИИ, поиск, добавить) — лимонные иконки; остальные круглые кнопки — цвета текста */
 .icon-btn.plus, .icon-btn.ai { color: var(--plus); }
 .ptr.ready svg, .ptr.spin svg { stroke: var(--ink); }
@@ -959,21 +940,11 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--ard-focus-c, var
 /* Значки Lucide: концы линий скруглены — точка «инфо» и палочка видны, значок не выглядит сломанным */
 svg:where([viewBox="0 0 24 24"]) { stroke-linecap: round; stroke-linejoin: round; }
 
-/* ---------- Тост: ширина по тексту, с кнопкой — текст слева, кнопка справа в одну строку ---------- */
-.toast:has(.toast-action) { display: flex; align-items: center; gap: 12px; }
+/* Тост .toast, .toast--rect и постоянный информер .is-persistent («Загрузка обновлений» → «Вышла новая версия») выглядят как все
+   всплывающие сообщения — ard-more.css. Об одном событии — одно уведомление: см. showToast в atomic-rd.js */
 .toast[hidden] { display: none !important; }
-.toast-msg { min-width: 0; }
-/* Тост-прямоугольник (11.12.2026): ширина по тексту, длинный переносится, поля слева и справа равны */
-.toast.toast--rect { display: flex; align-items: center; gap: var(--ard-s-3); width: max-content; max-width: min(520px, calc(100vw - 32px)); padding: var(--ard-s-3) var(--ard-s-4); border-radius: var(--ard-r-md); corner-shape: squircle;
-  font-size: 14px; line-height: 20px; text-wrap: pretty; overflow-wrap: anywhere; text-align: left; }
-.toast.toast--rect .toast-action { padding: 6px var(--ard-s-3); border-radius: var(--ard-r-xs); corner-shape: squircle; }
-.toast .toast-action { flex: none; margin-left: 0; white-space: nowrap; padding: 6px 14px; border-radius: var(--ard-r-full); corner-shape: round; background: #F4F4F1; color: #141414; }
-/* Постоянный информер (.toast.is-persistent, например «Загрузка обновлений» → «Вышла новая версия»): не гаснет сам;
-   обычный тост в это время встаёт над ним. Об одном событии — одно уведомление: см. showToast в atomic-rd.js */
-.toast.is-persistent { display: flex; align-items: center; gap: 12px; z-index: 59; }
-.toast-loading { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-.toast-loading svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: ard-spin 1s linear infinite; }
-body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { translate: 0 -56px; }
+.toast-loading { white-space: nowrap; }
+.toast-loading svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: ard-spin 1s linear infinite; }
 @keyframes ard-spin { to { rotate: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .toast-loading svg { animation: none; } }
 
@@ -988,11 +959,12 @@ body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { transl
 /* Клавиатура на телефоне (iOS не уменьшает окно): шторка встаёт над ней и сжимается до видимой части —
    закреплённая кнопка остаётся над клавиатурой. --ard-vvt и --ard-vvh (верх и высота видимой области) и класс kb-open ставит atomic-rd.js */
 @media (max-width: 719px) {
-  html.kb-open .sheet { top: calc(var(--ard-vvt, 0px) + 8px); bottom: auto; height: calc(var(--ard-vvh, 100dvh) - 12px); max-height: none; padding-bottom: 10px; animation: none; }
-  html.kb-open .sheet-bar { padding-bottom: 10px; }
+  /* Клавиатура: лист над ней с тем же зазором --ard-sheet-gap, внутри снизу — поле листа (полосы «домой» под клавиатурой нет) */
+  html.kb-open .sheet { top: calc(var(--ard-vvt, 0px) + 8px); bottom: auto; height: calc(var(--ard-vvh, 100dvh) - 8px - var(--ard-sheet-gap, 4px)); max-height: none; --ard-sheet-pad-b: calc(var(--ard-sheet-pad, 12px) - 1px); animation: none; }
+  html.kb-open .sheet-bar { padding-bottom: var(--ard-sheet-pad-b, 10px); }
 
   /* Короткое окно ввода (вход по коду): стоит над клавиатурой по высоте содержимого и растёт вверх, когда появляется новое поле */
-  html.kb-open .sheet:is(.sheet--compact, .sheet-compact) { top: calc(var(--ard-vvt, 0px) + var(--ard-vvh, 100dvh) - 4px); height: auto; max-height: calc(var(--ard-vvh, 100dvh) - 12px - var(--safe-t, 0px)); transform: translateY(-100%); }
+  html.kb-open .sheet:is(.sheet--compact, .sheet-compact) { top: calc(var(--ard-vvt, 0px) + var(--ard-vvh, 100dvh) - var(--ard-sheet-gap, 4px)); height: auto; max-height: calc(var(--ard-vvh, 100dvh) - 8px - var(--ard-sheet-gap, 4px) - var(--safe-t, 0px)); transform: translateY(-100%); }
   /* Поиск: ниже строки до клавиатуры — сплошной цвет полосы, страница там не просвечивает */
   html.kb-open .spot { top: var(--ard-vvt, 0px); height: var(--ard-vvh, 100dvh); }
   html.kb-open .spot::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 320px; pointer-events: none; }
@@ -1032,7 +1004,28 @@ body:has(.toast.is-persistent:not([hidden])) .toast:not(.is-persistent) { transl
 .row-fields.amount { grid-template-columns: minmax(0, 1fr) 104px; }
 .row-fields.period { grid-template-columns: 88px minmax(0, 1fr); }
 .scrim { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-.sheet { left: 0; right: 0; bottom: 0; border-radius: var(--ard-r-here) var(--ard-r-here) 0 0; padding: 8px var(--ard-pad-here) calc(24px + var(--safe-b)); background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: 0 0 0 .5px var(--glass-contour), 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); border-bottom: 0; }
+.sheet { background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: 0 0 0 .5px var(--glass-contour), 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); }
+/* Лист снизу на телефоне (поручения Дениса 25.12.2026: «Боттом-шиты сделать скруглёнными со всех сторон. Отступы снизу, слева и справа
+   сделать 4 пикселя», «В боттом-шитах круговые отступы сделать, внутренние, 12 пикселей»): снаружи --ard-sheet-gap до левого, правого и
+   нижнего края окна, четыре угла --ard-r-sheet, рамка и тень со всех сторон; внутри видимое поле --ard-sheet-pad со всех сторон (рамку 1 px
+   система вычитает сама), снизу над полосой «домой» — max(поле, safe-area − зазор). Шапка, тело и .sheet-bar на одной вертикали; карточки
+   внутри — радиус листа минус поле. Поле листа не зависит от --ard-page-x (это поле страницы). Окно по центру на широком и закреплённый лист — без изменений */
+:root { --ard-sheet-gap: 4px; --ard-sheet-pad: 12px; }
+@media (max-width: 719.98px) {
+  .sheet:not(.ard-sheet--docked, [data-docked]) {
+    --ard-pad-here: calc(var(--ard-sheet-pad) - 1px); --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-sheet-pad)));
+    --ard-sheet-pad-b: calc(max(var(--ard-sheet-pad), var(--safe-b, 0px) - var(--ard-sheet-gap)) - 1px);
+    left: var(--ard-sheet-gap); right: var(--ard-sheet-gap); bottom: var(--ard-sheet-gap);
+    max-height: calc(100dvh - var(--ard-sheet-gap) - max(var(--safe-t, 0px), var(--ard-sheet-gap)) - var(--ard-s-6));
+    border-radius: var(--ard-r-here); border: 1px solid var(--glass-border);
+    padding: var(--ard-pad-here) var(--ard-pad-here) var(--ard-sheet-pad-b); }
+  .sheet:not(.ard-sheet--docked, [data-docked]) > .sheet-head { padding-block: 0; }
+  .sheet:not(.ard-sheet--docked, [data-docked]) > .sheet-body { margin-inline: calc(-1 * var(--ard-pad-here)); padding-inline: var(--ard-pad-here); padding-bottom: 0; }
+  .sheet:not(.ard-sheet--docked, [data-docked]):has(> .sheet-bar) > .sheet-body { padding-bottom: 120px; }
+  .sheet:not(.ard-sheet--docked, [data-docked]) > .sheet-bar { padding: 20px var(--ard-pad-here) var(--ard-sheet-pad-b); }
+  .sheet.ard-sheet--glass-head:not(.ard-sheet--docked, [data-docked]) { --ard-sheet-head-pad: var(--ard-pad-here); padding-top: 0; }
+  .sheet.ard-sheet--glass-head:not(.ard-sheet--docked, [data-docked]) > .sheet-head { padding: var(--ard-pad-here); }
+}
 .sheet .grab { border-radius: 3px; }
 .toast-action { border-radius: 12px; }
 
@@ -1082,7 +1075,6 @@ html.kb-open .spot-bar { padding-bottom: 10px; }
 .search .field input:not([type="checkbox"]):not([type="file"]) { height: 100%; background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), rgb(0 0 0 / .4) calc(100% - 18px), transparent calc(100% - 4px)); mask-image: linear-gradient(to right, #000 calc(100% - 40px), rgb(0 0 0 / .4) calc(100% - 18px), transparent calc(100% - 4px)); }
 .search .field:focus-within { border-color: var(--control-border); box-shadow: var(--ard-focus-ring); }
 .drop:has(input:disabled) { opacity: .45; pointer-events: none; }
-.toast:has(.toast-action) { width: max-content; }
 .sheet:focus { outline: none; }
 
 .sheet .btn.block.text { background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--ink); font-weight: 700; min-height: 44px; }
@@ -1102,25 +1094,20 @@ html.kb-open .spot-bar { padding-bottom: 10px; }
   .sheet { left: 50%; right: auto; bottom: auto; top: 50%; --ard-pad-here: 24px; padding: 20px var(--ard-pad-here) 24px; border-radius: var(--ard-r-here); border-bottom: 1px solid var(--glass-border); }
 }
 @media (max-width: 719px) {
-  html.kb-open .sheet { top: calc(var(--ard-vvt, 0px) + 8px); height: calc(var(--ard-vvh, 100dvh) - 12px); border-radius: var(--ard-r-here); }
+  html.kb-open .sheet { top: calc(var(--ard-vvt, 0px) + 8px); height: calc(var(--ard-vvh, 100dvh) - 8px - var(--ard-sheet-gap, 4px)); border-radius: var(--ard-r-here); }
   html.kb-open .spot { top: var(--ard-vvt, 0px); height: var(--ard-vvh, 100dvh); }
-  html.kb-open .sheet.sheet-compact { top: calc(var(--ard-vvt, 0px) + var(--ard-vvh, 100dvh) - 4px); height: auto; max-height: calc(var(--ard-vvh, 100dvh) - 12px - var(--safe-t, 0px)); transform: translateY(-100%); }
+  html.kb-open .sheet.sheet-compact { top: calc(var(--ard-vvt, 0px) + var(--ard-vvh, 100dvh) - var(--ard-sheet-gap, 4px)); height: auto; max-height: calc(var(--ard-vvh, 100dvh) - 8px - var(--ard-sheet-gap, 4px) - var(--safe-t, 0px)); transform: translateY(-100%); }
 }
 @media (prefers-reduced-motion: reduce) {
   button.leg { transition: none; }
-}
-@media (max-width: 959px) {
-  .toast { left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); bottom: calc(max(8px, calc(var(--safe-b) - 12px)) + 68px + 4px); text-align: left; }
-  .toast:has(.toast-action) { left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); bottom: calc(max(8px, calc(var(--safe-b) - 12px)) + 68px + 4px); text-align: left; }
-  .toast-msg { flex: 1; }
 }
 
 /* Иконки круглых кнопок — эталон Suyber 14.10.2026, во всех продуктах: графитовые; лимонные — только у кнопок активного действия в шапке приложения
    (создать, найти, ИИ: .head-actions, .ard-page-bar__actions, .ard-appbar__actions или классы .ai/.plus); «удалить» и опасные действия — красные */
 .icon-btn > :is(svg, .lucide) { color: var(--ink); }
 .icon-btn:is(.ai, .plus) > :is(svg, .lucide), :is(.head-actions, .ard-page-bar__actions, .ard-appbar__actions) .icon-btn:not(.danger) > :is(svg, .lucide) { color: var(--plus); }
-/* Кнопки шапки — 48, на узком телефоне 42 (кнопки в содержимом: стрелки календаря и «закрыть» в окне — 40) */
-@media (max-width: 420px) { :is(.head-actions, .ard-page-bar__actions) { gap: 6px; } :is(.head-actions, .ard-page-bar__actions) .icon-btn { width: 42px; height: 42px; } }
+/* Кнопки шапки — 48, на узком телефоне 42 (кнопки в содержимом: стрелки календаря и «закрыть» в окне — 40); с --ard-bar-btn — его значение */
+@media (max-width: 420px) { :is(.head-actions, .ard-page-bar__actions) { gap: max(6px, calc(44px - var(--ard-bar-btn, 50px))); } :is(.head-actions, .ard-page-bar__actions) .icon-btn { width: var(--ard-bar-btn, 42px); height: var(--ard-bar-btn, 42px); } }
 .icon-btn:is(.danger, [aria-label^="Удалить"], [aria-label^="Delete"], :has(> :is(.lucide-trash, .lucide-trash-2))) > :is(svg, .lucide) { color: var(--warn); }
 /* Поиск отдельно от строки сортировки: высоту поля в эталоне задаёт строка, здесь — само поле */
 .search .field { min-height: 48px; }
@@ -1177,7 +1164,6 @@ html:is(.glass-nav, [data-glass="nav"]) :is(.ard-section-nav, .ard-navbar, .ard-
 
 /* No blur: modal separation remains visible; floating surfaces cover content. */
 html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .spot { background: var(--scrim); }
-html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.toast, .ard-snackbar) { background: #0c0c0c !important; }
 html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .hero { background: #141414; }
 html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) :is(.ard-svc-sectabs, .ard-svc-tabgrid) { background: var(--bg); }
 html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .ard-media-shorts__ic { background: #3a3a37; }
@@ -1193,7 +1179,7 @@ html:is(.glass-none, [data-glass="none"]) .spot :is(.spot-field, .spot-close, .l
 .btn.ghost { border-color: var(--glass-border); }
 html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) .btn.ghost { border-color: var(--control-edge); box-shadow: none; }
 
-.toast-loading .ard-swifts { width: 20px; height: 20px; fill: currentColor; stroke: none; animation-duration: 1.6s; }
+.toast-loading .ard-swifts { width: 18px; height: 18px; fill: currentColor; stroke: none; animation-duration: 1.6s; }
 
 /* Nested sheet surfaces stay lighter than the surrounding chrome. */
 .sheet :is(.ard-checklist, .check, .chip) { background: color-mix(in srgb, var(--ink) 3%, var(--card)); border-color: var(--line-soft); box-shadow: none; }
