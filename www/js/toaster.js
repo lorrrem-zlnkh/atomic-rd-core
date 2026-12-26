@@ -39,6 +39,22 @@ export function placeToasts() {
     bar = Math.max(bar, innerHeight - r.top);
   }
   if (bar) html.style.setProperty("--ard-toast-bar", `${Math.round(bar)}px`); else html.style.removeProperty("--ard-toast-bar");
+  // --ard-bottom-bar по [data-ard-bottom-bar] (Suyber п. 69): своя панель продукта, а не .ard-navbar--fixed — :has() её не знает.
+  // Меряем на любой ширине видимую закреплённую панель внизу окна (вместе с полосой «Домой»); свой --ard-bottom-bar продукта (CSS) главнее —
+  // ставим только когда его нет, и снимаем только своё (data-ard-bottom-bar-auto на <html>)
+  let own = 0;
+  for (const el of document.querySelectorAll("[data-ard-bottom-bar]")) {
+    if (el.closest(".ard-frame")) continue;
+    const cs = getComputedStyle(el); if (cs.position !== "fixed" || cs.display === "none" || cs.visibility === "hidden") continue;
+    const r = el.getBoundingClientRect();
+    if (!r.height || r.top < innerHeight / 2 || r.bottom < innerHeight - 48 || r.width < innerWidth / 2) continue;
+    own = Math.max(own, innerHeight - r.top);
+  }
+  const auto = html.hasAttribute("data-ard-bottom-bar-auto");
+  if (auto) html.style.removeProperty("--ard-bottom-bar");
+  if (own && !getComputedStyle(html).getPropertyValue("--ard-bottom-bar").trim()) {
+    html.style.setProperty("--ard-bottom-bar", `${Math.round(own)}px`); html.setAttribute("data-ard-bottom-bar-auto", "");
+  } else if (auto) html.removeAttribute("data-ard-bottom-bar-auto");
   if (!ardToastBound) { ardToastBound = true; addEventListener("resize", () => placeToasts(), { passive: true }); }
 }
 const ardToastIcon = (name) => {

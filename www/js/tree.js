@@ -9,6 +9,8 @@
 // События всплывают с дерева: ard-tree-select { id } и ard-tree-toggle { id, expanded } — id из data-id строки (нет — "").
 // [data-ard-owned] на дереве или выше (React, Vue): DOM не трогается — ни aria-*, ни tabindex, ни title; только фокус и события.
 // Дерево слоёв virtualTree() (.ard-tree--virtual, editor.js) держит свою клавиатуру и пропускается.
+// Дерево файлов .ard-tree--files (AR-11): щелчок по строке папки выбирает и раскрывает её; setTreeExpanded(tree, open) — «свернуть/развернуть всё»;
+// fileIcon(name) — значок и тон по расширению.
 let ardTrees;
 const trOwned = (el) => !!el?.closest?.("[data-ard-owned]");
 const trTreeOf = (el) => { const t = el?.closest?.(".ard-tree"); return t && !t.classList.contains("ard-tree--virtual") ? t : null; };
@@ -60,6 +62,37 @@ export function toggleTreeItem(li, open) {
   trFire(tree, "ard-tree-toggle", { id: trId(li), expanded });
 }
 
+/** Развернуть (true) или свернуть (false) все ветки дерева — кнопка «свернуть/развернуть всё» шапки панели файлов.
+ *  Событие ard-tree-toggle — на каждую ветку, у которой раскрытие сменилось. Возвращает число таких веток. */
+export function setTreeExpanded(tree, open) {
+  if (!tree?.matches?.(".ard-tree")) return 0;
+  let n = 0;
+  trItems(tree).forEach((li) => { if (li.hasAttribute("aria-expanded") && (li.getAttribute("aria-expanded") === "true") !== !!open) { toggleTreeItem(li, !!open); n++; } });
+  return n;
+}
+
+/* ---------- значок файла по типу (Fima Code AR-11, к 26.5.38.0) ---------- */
+// fileIcon(name, { folder, open }) → { icon, ext, tone }: icon — имя значка Lucide для data-icon, ext — расширение в нижнем регистре
+// для data-ext на .ard-tree__icon (тон в .ard-tree--files задаёт CSS), tone — токен тона (имя custom property) для своих раскладок.
+// Таблица одна с CSS ard-more.css (.ard-tree--files) и Flutter ardFileIcon(); незнакомое расширение — kind "other", значок file.
+const FI_KINDS = [
+  ["json", "braces", "--ard-tone-wait", ["json", "jsonc", "json5"]],
+  ["markdown", "file-text", "--ok", ["md", "markdown", "mdx"]],
+  ["code", "file-code", "--ard-tone-busy", ["js", "mjs", "cjs", "jsx", "ts", "tsx", "mts", "cts"]],
+  ["markup", "code-xml", "--warn", ["html", "htm", "css", "scss", "sass", "less"]],
+  ["image", "image", "--c-charity", ["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "svg", "ico", "heic"]],
+  ["video", "film", "--c-tax", ["mp4", "m4v", "mov", "webm", "ogv", "mkv", "avi"]],
+  ["audio", "audio-lines", "--c-reserve", ["mp3", "m4a", "wav", "ogg", "oga", "flac", "aac"]],
+  ["text", "scroll-text", "--muted", ["txt", "log", "srt", "vtt", "csv", "tsv", "yaml", "yml", "toml", "xml", "ini"]],
+];
+const FI_BY_EXT = new Map(FI_KINDS.flatMap(([kind, icon, tone, exts]) => exts.map((e) => [e, { kind, icon, tone }])));
+export function fileIcon(name = "", { folder = false, open = false } = {}) {
+  if (folder) return { icon: open ? "folder-open" : "folder", ext: "", tone: "--ard-icon-muted", kind: "folder" };
+  const base = String(name).split(/[\\/]/).pop(), m = /\.([^.]+)$/.exec(base), ext = m && m.index > 0 ? m[1].toLowerCase() : "";
+  const k = FI_BY_EXT.get(ext);
+  return k ? { icon: k.icon, ext, tone: k.tone, kind: k.kind } : { icon: "file", ext, tone: "--ard-icon-muted", kind: "other" };
+}
+
 /** Подготовка без owned: одна строка в Tab (выбранная или первая), title у обрезанных имён. */
 function trPrep(tree) {
   if (!tree || trOwned(tree)) return;
@@ -84,6 +117,8 @@ export function startTrees(root = document) {
     const li = row.closest(".ard-tree__item"), tree = trTreeOf(li); if (!tree || e.target.closest("a[href], button, input, select, textarea")) return;
     if (e.target.closest(".ard-tree__toggle")) { toggleTreeItem(li); focusTreeItem(li); return; }
     selectTreeItem(li);
+    // Дерево файлов: щелчок по строке папки ещё и раскрывает или сворачивает её, как в T3 и Finder (строка 44 на касании — вся зона)
+    if (tree.classList.contains("ard-tree--files") && li.hasAttribute("aria-expanded")) toggleTreeItem(li);
   };
   const onKey = (e) => {
     const li = e.target; if (!(li instanceof Element) || !li.matches(".ard-tree__item") || e.altKey || e.ctrlKey || e.metaKey) return;

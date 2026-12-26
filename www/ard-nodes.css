@@ -183,7 +183,7 @@ textarea.ard-node__prompt:focus-visible { outline: 2px solid var(--ard-focus-c, 
 .ard-node-palette__search input { flex: 1; min-width: 0; height: 30px; padding: 0; border: 0; background: none; box-shadow: none; outline: none; font: inherit; font-size: 13px; color: var(--ink); }
 .ard-node-palette__search input::placeholder { color: var(--ard-node-label); opacity: 1; }
 .ard-node-palette__search input::-webkit-search-cancel-button { display: none; }
-.ard-node-palette__search:has(input:focus-visible) { box-shadow: inset 0 -2px 0 var(--accent); }
+.ard-node-palette__search:has(input:focus-visible) { box-shadow: inset 0 -2px 0 var(--ard-focus-c); }
 .ard-node-palette__group { display: grid; gap: 1px; }
 .ard-node-palette__group[hidden], .ard-node-palette__item[hidden], .ard-node-palette__empty[hidden] { display: none; }
 .ard-menu__item.ard-node-palette__item { min-height: 32px; gap: 8px; font-size: 13px; }

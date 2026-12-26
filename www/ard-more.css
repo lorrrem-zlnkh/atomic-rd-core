@@ -62,7 +62,7 @@
   background: none; color: var(--ink); font: inherit; font-size: 14px; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer;
   transition: none; }
 .ard-menu__item:hover, .ard-menu__item:focus-visible, .ard-menu__item--active { background: color-mix(in srgb, var(--ink) 8%, transparent); outline: none; }
-.ard-menu__item:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.ard-menu__item:focus-visible { box-shadow: inset 0 0 0 2px var(--ard-focus-c); }
 .ard-menu__item svg { width: 18px; height: 18px; color: var(--subtle); }
 /* Плотное меню для правого щелчка по холсту (FS-110): пункт 28, кегль 13, значок 16; на касании — по-прежнему 44 */
 .ard-menu--dense .ard-menu__item { min-height: 28px; gap: var(--ard-s-2); padding: 0 var(--ard-s-2); font-size: 13px; line-height: 18px; }
@@ -711,6 +711,36 @@ html.kb-open :is(.ard-fab--app, .ard-fab-stack) { display: none; }
   .ard-chart__legend--sum .ard-chart__key > b { text-align: left; }
 }
 
+/* Расход (AR-13, Fima Code «Расход», спека п. 9): два ряда в столбцах по дням, составная полоса, полоса лимита с отметкой времени.
+   Ряд А — --ard-chart-a (цвет текста), ряд Б — --ard-chart-b (лимон) со штриховкой: цвет не единственное отличие, у ключа легенды та же штриховка. */
+.ard-chart { --ard-chart-hatch: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--ink) 26%, transparent) 3px 4.5px); }
+.ard-chart__bars--pair { gap: 6px; }
+.ard-chart__group { display: flex; align-items: flex-end; justify-content: center; gap: 2px; min-width: 0; height: 100%; }
+.ard-chart__group > .ard-chart__bar { flex: 1 1 0; min-width: 0; max-width: 18px; corner-shape: round; background: var(--ard-chart-a, var(--ink)); }
+.ard-chart__group > .ard-chart__bar--b { background: var(--ard-chart-hatch), var(--ard-chart-b, var(--accent)); }
+.ard-chart__group > .ard-chart__bar:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--ard-chart-a, var(--ink)) 72%, var(--card)); box-shadow: var(--ard-focus-ring); }
+.ard-chart__group > .ard-chart__bar--b:is(:hover, :focus-visible) { background: var(--ard-chart-hatch), color-mix(in srgb, var(--ard-chart-b, var(--accent)) 80%, var(--ink)); }
+.ard-chart__group > .ard-chart__bar:not(:focus-visible):hover { box-shadow: none; }
+.ard-chart__key--a::before { background: var(--ard-chart-a, var(--ink)); }
+.ard-chart__key--b::before { background: var(--ard-chart-hatch), var(--ard-chart-b, var(--accent)); }
+/* Составная полоса: доли --v (в процентах суммы) с цветом --c, порядок и подписи — в легенде рядом */
+.ard-chart__stack { display: flex; gap: 2px; height: 12px; margin: 0; padding: 0; border-radius: var(--ard-r-full); corner-shape: round; overflow: hidden; background: var(--glass-field); list-style: none; }
+.ard-chart__stack > * { flex: 0 1 calc(var(--v) * 1%); min-width: 3px; background: var(--c, var(--ink)); }
+/* Лимит: остаток крупно, полоса использованного --v, отметка прошедшего времени окна --t, ниже — сброс и темп.
+   --over (израсходовано быстрее времени) — полоса цвета предупреждения */
+.ard-chart__limit { display: grid; gap: 8px; }
+.ard-chart__limit-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.ard-chart__limit-head b { font: var(--ard-headline); font-variant-numeric: tabular-nums; }
+.ard-chart__limit-head span { font-size: 13px; color: var(--subtle); }
+.ard-chart__limit-bar { position: relative; height: 8px; margin: 4px 0; border-radius: var(--ard-r-full); corner-shape: round; background: var(--glass-field); }
+.ard-chart__limit-fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 1%); border-radius: inherit; corner-shape: round; background: var(--ink); transition: width var(--ard-dur-long) var(--ard-ease-emphasized); }
+.ard-chart__limit--over .ard-chart__limit-fill { background: var(--warn); }
+.ard-chart__limit-mark { position: absolute; top: -4px; bottom: -4px; left: calc(var(--t) * 1%); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); box-shadow: 0 0 0 2px var(--card); }
+.ard-chart__limit-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ard-chart__limit-foot .ard-chart__delta { font-size: 12px; }
+/* Темп в норме — приглушённым текстом: зелёный --ok кеглем 12 в светлой теме не дотягивает до 4,5:1 */
+.ard-chart__limit-foot .ard-chart__delta:not(.ard-chart__delta--down) { color: var(--subtle); }
+
 /* ======================= Таблица данных ======================= */
 .ard-datatable { display: grid; max-width: 820px; border-radius: var(--ard-r-surface); overflow: hidden; }
 .ard-datatable__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border-bottom: 1px solid var(--ard-hairline); }
@@ -893,7 +923,7 @@ th[aria-sort="descending"] .ard-datatable__sort svg { transform: rotate(180deg);
 .ard-scroll-area__viewport { max-height: 260px; overflow: auto; overscroll-behavior: contain; padding: 8px 16px;
   scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 28%, transparent) transparent;
   -webkit-mask-image: linear-gradient(transparent, var(--black) 16px, var(--black) calc(100% - 20px), transparent); mask-image: linear-gradient(transparent, var(--black) 16px, var(--black) calc(100% - 20px), transparent); }
-.ard-scroll-area__viewport:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.ard-scroll-area__viewport:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ard-focus-c); }
 .ard-scroll-area__viewport::-webkit-scrollbar { width: 10px; height: 10px; }
 .ard-scroll-area__viewport::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: var(--ard-r-full); corner-shape: round; background: color-mix(in srgb, var(--ink) 28%, transparent) padding-box; }
 .ard-scroll-area__viewport::-webkit-scrollbar-track { background: transparent; }
@@ -1198,6 +1228,33 @@ html.kb-open[data-ard-toasts="narrow"] :is(.ard-toaster, .toast, .ard-snackbar--
 .ard-tree__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ard-tree__meta { flex: none; margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
+/* ---------- Дерево файлов .ard-tree--files (Fima Code AR-11, к 26.5.38.0; образец — панель «Files» T3) ----------
+   Плотная строка 28 и шрифт 13, шаг уровня 20 (поле 13 + линия 1 + поле 6), на всю ширину панели без max-width.
+   Значок файла встаёт на место стрелки (спейсер перед значком прячется) — имена файлов и папок одного уровня в одну линию.
+   Тон значка — по data-ext на .ard-tree__icon (fileIcon(name) в atomic-rd.js отдаёт имя значка, расширение и токен тона).
+   Направляющие уровней — при наведении на дерево и при фокусе внутри: в покое список чистый, как в T3; на касании (hover: none) — всегда.
+   Касание и узкое окно < 720 — строка 44 (зона касания системы). Щелчок по строке папки ещё и раскрывает её (tree.js). */
+.ard-tree--files { --ard-pad-here: 4px; --ard-file-step: 20px; max-width: none; width: 100%; box-sizing: border-box; }
+.ard-tree--files .ard-tree__row { min-height: 28px; gap: 6px; padding: 0 6px; font-size: 13px; line-height: 18px; }
+.ard-tree--files .ard-tree__toggle, .ard-tree--files .ard-tree__spacer { width: 16px; height: 16px; }
+.ard-tree--files .ard-tree__toggle svg { width: 14px; height: 14px; }
+.ard-tree--files .ard-tree__spacer:has(+ .ard-tree__icon) { display: none; }
+.ard-tree--files .ard-tree__icon { width: 16px !important; height: 16px !important; color: var(--ard-file-c, var(--ard-icon-muted)); }
+.ard-tree--files .ard-tree__group { margin-left: 13px; padding-left: calc(var(--ard-file-step) - 14px); border-left-color: transparent;
+  transition: border-left-color var(--ard-dur-short) var(--ard-ease-standard); }
+.ard-tree--files:is(:hover, :focus-within) .ard-tree__group { border-left-color: var(--ard-hairline); }
+@media (hover: none) { .ard-tree--files .ard-tree__group { border-left-color: var(--ard-hairline); } }
+@media (pointer: coarse), (max-width: 719.98px) { .ard-tree--files .ard-tree__row { min-height: 44px; } }
+/* Тон по типу: json — ожидание, Markdown — успех, код — работа, разметка и стили — предупреждение; картинка, видео, звук — цвета категорий; текст — приглушённый */
+.ard-tree--files .ard-tree__icon:is([data-ext="json"], [data-ext="jsonc"], [data-ext="json5"]) { --ard-file-c: var(--ard-tone-wait); }
+.ard-tree--files .ard-tree__icon:is([data-ext="md"], [data-ext="markdown"], [data-ext="mdx"]) { --ard-file-c: var(--ok); }
+.ard-tree--files .ard-tree__icon:is([data-ext="js"], [data-ext="mjs"], [data-ext="cjs"], [data-ext="jsx"], [data-ext="ts"], [data-ext="tsx"], [data-ext="mts"], [data-ext="cts"]) { --ard-file-c: var(--ard-tone-busy); }
+.ard-tree--files .ard-tree__icon:is([data-ext="html"], [data-ext="htm"], [data-ext="css"], [data-ext="scss"], [data-ext="sass"], [data-ext="less"]) { --ard-file-c: var(--warn); }
+.ard-tree--files .ard-tree__icon:is([data-ext="png"], [data-ext="jpg"], [data-ext="jpeg"], [data-ext="gif"], [data-ext="webp"], [data-ext="avif"], [data-ext="bmp"], [data-ext="svg"], [data-ext="ico"], [data-ext="heic"]) { --ard-file-c: var(--c-charity); }
+.ard-tree--files .ard-tree__icon:is([data-ext="mp4"], [data-ext="m4v"], [data-ext="mov"], [data-ext="webm"], [data-ext="ogv"], [data-ext="mkv"], [data-ext="avi"]) { --ard-file-c: var(--c-tax); }
+.ard-tree--files .ard-tree__icon:is([data-ext="mp3"], [data-ext="m4a"], [data-ext="wav"], [data-ext="ogg"], [data-ext="oga"], [data-ext="flac"], [data-ext="aac"]) { --ard-file-c: var(--c-reserve); }
+.ard-tree--files .ard-tree__icon:is([data-ext="txt"], [data-ext="log"], [data-ext="srt"], [data-ext="vtt"], [data-ext="csv"], [data-ext="tsv"], [data-ext="yaml"], [data-ext="yml"], [data-ext="toml"], [data-ext="xml"], [data-ext="ini"]) { --ard-file-c: var(--muted); }
+
 /* ======================= Строка поиска Material 3 ======================= */
 .ard-searchbar { position: relative; min-width: 0; max-width: 560px; }
 .ard-searchbar__bar { position: relative; z-index: 41; display: flex; align-items: center; gap: 2px; height: 56px; padding: 0 6px 0 4px; border-radius: var(--ard-r-surface);
@@ -1213,7 +1270,7 @@ html.kb-open[data-ard-toasts="narrow"] :is(.ard-toaster, .toast, .ard-snackbar--
 .ard-searchbar__section { padding: 12px 20px 4px; font: var(--ard-label); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .ard-searchbar__suggestion { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; padding: 0 20px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .ard-searchbar__suggestion:hover, .ard-searchbar__suggestion--active { background: color-mix(in srgb, var(--ink) 6%, transparent); }
-.ard-searchbar__suggestion:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.ard-searchbar__suggestion:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ard-focus-c); }
 .ard-searchbar__suggestion svg { color: var(--muted); }
 .ard-searchbar__suggestion small { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .ard-searchbar__empty { padding: 20px; text-align: center; color: var(--muted); font-size: 13px; }
@@ -1263,7 +1320,7 @@ html.kb-open[data-ard-toasts="narrow"] :is(.ard-toaster, .toast, .ard-snackbar--
   background: transparent; color: var(--subtle); font: 600 13px/1 var(--ard-font); white-space: nowrap; cursor: pointer; transition: background var(--ard-dur-short), color var(--ard-dur-short); }
 .ard-segmented__button + .ard-segmented__button { border-left: 0; }
 .ard-segmented__button:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
-.ard-segmented__button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.ard-segmented__button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ard-focus-c); }
 .ard-segmented__button:disabled { opacity: var(--ard-disabled); cursor: default; }
 .ard-segmented__button svg { width: 18px; height: 18px; }
 .ard-segmented__check { display: none; }
@@ -1285,7 +1342,7 @@ html.kb-open[data-ard-toasts="narrow"] :is(.ard-toaster, .toast, .ard-snackbar--
 .ard-list-item { position: relative; display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 8px 16px; color: var(--ink); text-decoration: none; }
 :is(a, button, label).ard-list-item { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; transition: background var(--ard-dur-short); }
 :is(a, button, label).ard-list-item:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
-:is(a, button).ard-list-item:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+:is(a, button).ard-list-item:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ard-focus-c); }
 .ard-list-item--two-line { min-height: 72px; }
 .ard-list-item--three-line { min-height: 88px; align-items: flex-start; padding-top: 12px; padding-bottom: 12px; }
 .ard-list-item__leading { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; corner-shape: round; color: var(--subtle); }
@@ -2090,6 +2147,10 @@ span.ard-separator__label { cursor: default; }
    недоступный пункт — aria-disabled="true", причина — data-tip. В пустой панели без стекла — .ard-command--plain */
 .ard-command--launch { --ard-r-here: var(--ard-r-surface); --ard-pad-here: var(--ard-s-2); --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
   box-sizing: border-box; width: min(320px, calc(100vw - 16px)); padding: var(--ard-pad-here); color: var(--ink); }
+/* Фон плотнее обычного стекла (Fima Code 26.12, снимок b2/s-phone): сквозь пункты не читается текст под списком — --glass-strong
+   смешан на 80 % с --card (--ard-launch-solid). Буквы клавиш — только там, где есть клавиатура: на касании без наведения их нет */
+.ard-command--launch:not(.ard-command--plain) { background: color-mix(in srgb, var(--glass-strong), var(--card) var(--ard-launch-solid, 80%)); }
+@media (hover: none) and (pointer: coarse) { .ard-command--launch .ard-command__item > .ard-kbd { display: none; } }
 .ard-command--launch[hidden] { display: none; }
 .ard-command--launch[data-ard-pop] { position: fixed; z-index: 60; inset: auto; margin: 0; overflow: auto; max-height: calc(100dvh - 16px); }
 .ard-command--launch > .ard-command__group { display: grid; gap: 1px; padding: 0; }

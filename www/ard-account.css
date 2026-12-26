@@ -54,12 +54,12 @@
 
 /* ---------- Общее ---------- */
 :where([class^="ard-acc"], [class*=" ard-acc"]) { box-sizing: border-box; }
-:where(.ard-acc-shell, .ds-acc-stage, .ard-acc-modal) svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-:where(.ard-acc-shell, .ds-acc-stage, .ard-acc-modal) :is(h1, h2, h3, h4, p, ul, ol, dl, dd, figure) { margin: 0; }
-:where(.ard-acc-shell, .ds-acc-stage, .ard-acc-modal) :is(ul, ol) { list-style: none; padding: 0; }
-:where(.ard-acc-shell, .ds-acc-stage, .ard-acc-modal) button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; text-align: inherit; cursor: pointer; }
-:where(.ard-acc-shell, .ds-acc-stage, .ard-acc-modal) a { color: inherit; text-decoration: none; }
-:where(.ard-acc-shell, .ds-acc-stage, .ard-acc-modal) :is(a, button, input, select, [tabindex]):focus-visible { outline: none; box-shadow: var(--ard-focus-ring, 0 0 0 2px var(--bg), 0 0 0 4px var(--accent)); }
+:where(.ard-acc-shell, .ds-acc-stage, .ard-acc-modal, .ard-acc-settings) svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+:where(.ard-acc-shell, .ds-acc-stage, .ard-acc-modal, .ard-acc-settings) :is(h1, h2, h3, h4, p, ul, ol, dl, dd, figure) { margin: 0; }
+:where(.ard-acc-shell, .ds-acc-stage, .ard-acc-modal, .ard-acc-settings) :is(ul, ol) { list-style: none; padding: 0; }
+:where(.ard-acc-shell, .ds-acc-stage, .ard-acc-modal, .ard-acc-settings) button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; text-align: inherit; cursor: pointer; }
+:where(.ard-acc-shell, .ds-acc-stage, .ard-acc-modal, .ard-acc-settings) a { color: inherit; text-decoration: none; }
+:where(.ard-acc-shell, .ds-acc-stage, .ard-acc-modal, .ard-acc-settings) :is(a, button, input, select, [tabindex]):focus-visible { outline: none; box-shadow: var(--ard-focus-ring, 0 0 0 2px var(--bg), 0 0 0 4px var(--accent)); }
 .ard-acc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
 .ard-acc-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
@@ -802,3 +802,121 @@ html:root .ard-acc-auth [aria-invalid="true"] { --ard-field-border: var(--warn);
 .ard-device__fp > b { color: var(--subtle); font-weight: 600; }
 .ard-device[data-key="changed"] .ard-device__key { color: var(--warn); font-weight: 600; }
 .ard-device[data-key="changed"] .ard-device__key::before { background: var(--warn); }
+
+/* ---------- Окно настроек (AR-12 Fima Code, 26.12.2026) ----------
+   Как в T3: слева поиск («/»), разделы группами (.ard-acc-nav--settings, .ard-acc-nav__group) и аккаунт внизу; сверху «Настройки / Раздел»,
+   «Вернуть как было» и закрыть; справа карточки со строками .ard-acc-row--setting (название, пояснение, справа .ard-acc-switch или <select>).
+   Уже 720 px (контейнер ard-settings) или касание — список разделов, переход в раздел и «Назад» (data-view="section" ставит settings.js).
+   Скругления — из контейнера: окно --ard-r-here / --ard-pad-here, поиск, пункты и аккаунт — --ard-r-in; карточка — свой контейнер для строк.
+   Токены продукта: --ard-settings-w (960), --ard-settings-h (680), --ard-settings-side (248), --ard-settings-body (поле справа, 24). */
+.ard-acc-settings { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: var(--ard-s-4); }
+.ard-acc-settings[hidden] { display: none; }
+.ard-acc-settings--inline { position: relative; inset: auto; z-index: auto; display: block; padding: 0; }
+.ard-acc-settings__scrim { position: absolute; inset: 0; background: var(--ard-acc-scrim); animation: ard-acc-fade .2s ease; }
+.ard-acc-settings__window {
+  --ard-r-here: var(--ard-r-surface); --ard-pad-here: var(--ard-s-3); --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  --ard-settings-pad: var(--ard-settings-body, var(--ard-s-6));
+  position: relative; z-index: 1; container: ard-settings / inline-size; box-sizing: border-box;
+  display: grid; grid-template-columns: var(--ard-settings-side, 248px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+  width: min(var(--ard-settings-w, 960px), 100%); height: min(var(--ard-settings-h, 680px), calc(100dvh - 2 * var(--ard-s-4)));
+  border-radius: var(--ard-r-here); border: 1px solid var(--ard-acc-line); overflow: hidden; background: var(--bg); color: var(--ink);
+  font-family: var(--ard-font, inherit); font-size: 14px; line-height: 20px; text-align: left;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .35); animation: ard-acc-rise .26s var(--ard-ease-emphasized, ease);
+}
+.ard-acc-settings--inline .ard-acc-settings__window { width: 100%; height: var(--ard-settings-h, 600px); box-shadow: none; animation: none; }
+.ard-acc-settings svg { width: 18px; height: 18px; }
+.ard-acc-settings [hidden] { display: none !important; }
+
+/* Слева: поиск, разделы, аккаунт */
+.ard-acc-settings__side { grid-column: 1; grid-row: 1 / -1; display: flex; flex-direction: column; gap: var(--ard-s-3); min-width: 0; min-height: 0; padding: var(--ard-pad-here);
+  border-right: 1px solid var(--ard-acc-line); background: color-mix(in srgb, var(--ink) 3%, var(--bg)); }
+.ard-acc-settings__search { flex: none; display: flex; align-items: center; gap: var(--ard-s-2); min-height: 40px; padding: 0 6px 0 12px; border-radius: var(--ard-r-in);
+  border: 1px solid var(--control-border); background: var(--card); color: var(--muted); cursor: text; }
+.ard-acc-settings__search:focus-within { border-color: var(--control-border); box-shadow: var(--ard-focus-ring, 0 0 0 2px var(--bg), 0 0 0 4px var(--accent)); }
+.ard-acc-settings__search svg { flex: none; width: 16px; height: 16px; }
+.ard-acc-settings__search input { flex: 1; min-width: 0; height: 38px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; outline: none; box-shadow: none !important; }
+.ard-acc-settings__search input::placeholder { color: var(--muted); opacity: 1; }
+.ard-acc-settings__search input::-webkit-search-cancel-button { display: none; }
+.ard-acc-settings__search .ard-kbd { flex: none; color: var(--subtle); }
+.ard-acc-settings__search:focus-within .ard-kbd { visibility: hidden; }
+.ard-acc-nav--settings { flex: 1; min-height: 0; overflow-y: auto; align-content: start; gap: 2px; }
+.ard-acc-nav__group { margin: 0; padding: var(--ard-s-3) 12px var(--ard-s-1); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--muted); }
+.ard-acc-nav__group:first-child { padding-top: var(--ard-s-1); }
+.ard-acc-nav--settings .ard-acc-nav__item { width: 100%; min-height: 36px; padding: 0 12px; gap: 10px; border-radius: var(--ard-r-in); font-size: 14px; color: var(--subtle); text-align: start; }
+.ard-acc-nav--settings .ard-acc-nav__item svg { width: 18px; height: 18px; }
+.ard-acc-nav--settings .ard-acc-nav__item[aria-current="page"] { background: var(--ctl); color: var(--ctl-fg); }
+.ard-acc-settings__account { flex: none; display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; column-gap: 10px; width: 100%; padding: 8px; border-radius: var(--ard-r-in); color: var(--ink); text-align: start; }
+:is(a, button).ard-acc-settings__account:hover { background: var(--ard-acc-soft); }
+.ard-acc-settings__avatar { grid-row: span 2; width: 32px; height: 32px; border-radius: 50%; corner-shape: round; object-fit: cover; background: var(--ard-acc-soft); }
+.ard-acc-settings__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; font-weight: 700; }
+.ard-acc-settings__mail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--muted); }
+
+/* Справа: шапка и карточки */
+.ard-acc-settings__main { grid-column: 2; grid-row: 1 / -1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.ard-acc-settings__head { flex: none; display: flex; align-items: center; gap: var(--ard-s-2); min-height: 56px; padding: var(--ard-s-2) var(--ard-s-3) var(--ard-s-2) var(--ard-settings-pad); border-bottom: 1px solid var(--ard-acc-line); }
+.ard-acc-settings__crumbs { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; margin: 0; overflow: hidden; white-space: nowrap; font-size: 14px; line-height: 20px; color: var(--muted); }
+.ard-acc-settings__crumbs b { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font-weight: 700; }
+.ard-acc-settings__reset { flex: none; }
+.ard-acc-settings__reset:disabled { opacity: .5; }
+:is(.ard-acc-settings__close, .ard-acc-settings__back) { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; corner-shape: round; color: var(--ink); }
+:is(.ard-acc-settings__close, .ard-acc-settings__back):hover { background: var(--ard-acc-soft); }
+.ard-acc-settings__back { display: none; }
+.ard-acc-settings__body { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: var(--ard-s-6); padding: var(--ard-settings-pad); }
+.ard-acc-settings__section { display: grid; gap: var(--ard-s-4); min-width: 0; }
+.ard-acc-settings__title { display: none; margin: 0; font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: -.01em; }
+.ard-acc-settings__window[data-searching] .ard-acc-settings__title { display: block; }
+.ard-acc-settings__card { display: grid; gap: var(--ard-s-2); min-width: 0; }
+.ard-acc-settings__card-title { margin: 0; padding-inline: 4px; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--subtle); }
+.ard-acc-settings__card > .ard-acc-list { --ard-r-here: var(--ard-r-md); --ard-pad-here: var(--ard-s-1); --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  padding: var(--ard-pad-here); border-radius: var(--ard-r-here); border: 1px solid var(--ard-acc-line); background: var(--ard-acc-tile); }
+.ard-acc-settings__empty { margin: 0; padding: var(--ard-s-8) 0; text-align: center; color: var(--muted); }
+
+/* Строка настройки — вариант .ard-acc-row: без иконки, пояснение переносится, справа свитч или выбор из списка */
+.ard-acc-row--setting { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ard-s-4); min-height: 56px; padding: 10px 12px; border-radius: var(--ard-r-in, var(--ard-r-block)); }
+.ard-acc-row--setting .ard-acc-row__body { gap: 2px; }
+.ard-acc-row--setting .ard-acc-row__title { font-size: 14px; line-height: 20px; white-space: normal; overflow-wrap: anywhere; }
+.ard-acc-row--setting .ard-acc-row__sub { font-size: 13px; line-height: 18px; white-space: normal; overflow-wrap: anywhere; }
+.ard-acc-list:not(.ard-acc-list--cards) > li + li > .ard-acc-row--setting::before { left: 12px; right: 12px; }
+.ard-acc-row--setting:has(.ard-acc-switch) { cursor: pointer; }
+.ard-acc-row--setting:has(.ard-acc-switch):hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.ard-acc-row--setting .ard-acc-row__end { color: var(--ink); }
+.ard-acc-row--setting select { min-width: 168px; max-width: 240px; height: 36px; padding: 0 10px; border-radius: var(--r-field); border: 1px solid var(--control-border); background: var(--glass-field); color: var(--ink); font: inherit; }
+.ard-acc-row--setting .gsel { width: auto; min-width: 168px; max-width: 240px; height: 36px; padding: 0 10px 0 12px; font-size: 13px; }
+
+/* Узкое окно и касание: список разделов → раздел с «Назад»; при поиске — поле сверху, находки под ним */
+@container ard-settings (max-width: 719.98px) {
+  .ard-acc-settings__side, .ard-acc-settings__main { grid-column: 1 / -1; }
+  .ard-acc-settings__side { border-right: 0; background: none; }
+  .ard-acc-settings__window:not([data-view="section"]):not([data-searching]) .ard-acc-settings__main,
+  .ard-acc-settings__window[data-view="section"]:not([data-searching]) .ard-acc-settings__side { display: none; }
+  .ard-acc-settings__window[data-searching] .ard-acc-settings__side { grid-row: 1; padding-bottom: 0; }
+  .ard-acc-settings__window[data-searching] .ard-acc-settings__main { grid-row: 2; }
+  .ard-acc-settings__window[data-searching] :is(.ard-acc-nav--settings, .ard-acc-settings__account) { display: none; }
+  .ard-acc-settings__window:not([data-searching]) .ard-acc-settings__back { display: grid; }
+  .ard-acc-settings__head { padding-left: var(--ard-s-2); }
+  .ard-acc-settings__crumbs > :not(:last-child) { display: none; }
+  .ard-acc-settings__body { padding: var(--ard-s-4); }
+  .ard-acc-nav--settings .ard-acc-nav__item { min-height: 44px; }
+  .ard-acc-nav--settings .ard-acc-nav__item[aria-current="page"] { background: none; color: var(--subtle); }   /* список разделов — без выбранного, как во Flutter */
+  .ard-acc-row--setting .gsel { min-width: 128px; }
+}
+@media (pointer: coarse) {
+  .ard-acc-settings__side, .ard-acc-settings__main { grid-column: 1 / -1; }
+  .ard-acc-settings__side { border-right: 0; background: none; }
+  .ard-acc-settings__window:not([data-view="section"]):not([data-searching]) .ard-acc-settings__main,
+  .ard-acc-settings__window[data-view="section"]:not([data-searching]) .ard-acc-settings__side { display: none; }
+  .ard-acc-settings__window[data-searching] .ard-acc-settings__side { grid-row: 1; padding-bottom: 0; }
+  .ard-acc-settings__window[data-searching] .ard-acc-settings__main { grid-row: 2; }
+  .ard-acc-settings__window[data-searching] :is(.ard-acc-nav--settings, .ard-acc-settings__account) { display: none; }
+  .ard-acc-settings__window:not([data-searching]) .ard-acc-settings__back { display: grid; }
+  .ard-acc-settings__head { padding-left: var(--ard-s-2); }
+  .ard-acc-nav--settings .ard-acc-nav__item, .ard-acc-row--setting { min-height: var(--ard-hit, 44px); }
+  .ard-acc-nav--settings .ard-acc-nav__item[aria-current="page"] { background: none; color: var(--subtle); }
+  .ard-acc-settings__search input { font-size: 16px; }
+}
+/* Телефон: модальное окно — на весь экран */
+@media (max-width: 719.98px) {
+  .ard-acc-settings:not(.ard-acc-settings--inline) { padding: 0; }
+  .ard-acc-settings:not(.ard-acc-settings--inline) > .ard-acc-settings__window { --ard-r-here: 0px; width: 100%; height: 100dvh; border: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .ard-acc-settings__window, .ard-acc-settings__scrim { animation: none !important; } }

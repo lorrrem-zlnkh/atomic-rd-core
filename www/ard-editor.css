@@ -171,7 +171,7 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
 .ard-toolbar__tool svg { width: 18px; height: 18px; }
 .ard-toolbar__tool:hover, .ard-toolbar__more:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .ard-toolbar__tool[aria-pressed="true"] { background: var(--ctl); color: var(--ctl-fg); }
-.ard-toolbar__tool:focus-visible, .ard-toolbar__more:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.ard-toolbar__tool:focus-visible, .ard-toolbar__more:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ard-focus-c); }
 .ard-toolbar__tool:disabled { opacity: var(--ard-disabled); cursor: default; }
 .ard-toolbar__group { position: relative; display: inline-flex; align-items: center; }
 .ard-toolbar__more { width: 14px; border-radius: var(--ard-r-xs); color: var(--ard-icon-muted); }

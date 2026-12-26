@@ -14,6 +14,7 @@ export const ARD_ESCAPE = [
   ".ard-comment-thread:not([hidden])", ".ard-mention-list:not([hidden])",   // тред комментария и список «@»
   ".ard-node-canvas[data-linking]", ".ard-run-confirm:not([hidden])",     // связь портов с клавиатуры и подтверждение расхода (нодовый холст)
   ".ard-zoom__menu:not([hidden])", ".ard-toolbar__menu:not([hidden])",   // меню масштаба и группы инструментов (Fima Space FS-110)
+  ".ard-acc-settings:not(.ard-acc-settings--inline):not([hidden]) .ard-acc-settings__window",   // окно настроек (AR-12): Esc — очистить поиск или закрыть
   ".ard-crm-composer--inline", ".ard-ai-mine--edit", "[data-ard-esc]",
 ].join(", ");
 /** true — Esc из этого события заберёт система (окно, попап, второй шаг); продукт его пропускает. */

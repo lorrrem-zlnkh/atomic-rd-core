@@ -169,7 +169,7 @@ html:is(.glass-none, [data-glass="none"]) .ard-crm-stage__head { background: col
 .ard-crm-steps__step:last-child button { clip-path: none; border-radius: var(--ard-r-full); corner-shape: round; padding-right: 14px; }
 .ard-crm-steps__step button:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); }
 /* Фокус: обводка обрезалась бы по шеврону — подчёркивание внутри */
-.ard-crm-steps__step button:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--accent); }
+.ard-crm-steps__step button:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--ard-focus-c); }
 .ard-crm-steps__check { display: none; }
 .ard-crm-steps__step--done button { background: color-mix(in srgb, var(--accent) 28%, var(--card)); color: var(--ink); }
 .ard-crm-steps__step--done .ard-crm-steps__check { display: block; }

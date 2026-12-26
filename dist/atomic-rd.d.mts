@@ -1,4 +1,4 @@
-// Atomic RD 26.5.38.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — типы
+// Atomic RD 26.5.39.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — типы
 // Atomic RD — типы ядра (atomic-rd.js, atomic-rd-core.mjs). Точные объявления — здесь, руками; остальные экспорты сборка допишет
 // объявлениями общего вида (tools/core_types.py): так типы есть у каждого экспорта, а точные — у того, что продукты зовут из кода.
 // Fima Space, 23.12.2026: «JS только из atomic-rd-core, с типами».
@@ -164,10 +164,45 @@ export declare function focusTreeItem(item: HTMLElement): void;
 export declare function selectTreeItem(item: HTMLElement, opts?: { focus?: boolean }): void;
 /** Развернуть (true), свернуть (false) или переключить ветку; событие ard-tree-toggle. */
 export declare function toggleTreeItem(item: HTMLElement, open?: boolean): void;
+/** Развернуть (true) или свернуть (false) все ветки; ard-tree-toggle на каждую сменившуюся. Возвращает их число. */
+export declare function setTreeExpanded(tree: HTMLElement, open: boolean): number;
+/** Тип значка файла для .ard-tree--files (AR-11). */
+export type ArdFileIconKind = "folder" | "json" | "markdown" | "code" | "markup" | "image" | "video" | "audio" | "text" | "other";
+/** Значок файла по имени: icon — имя Lucide для data-icon, ext — для data-ext на .ard-tree__icon, tone — токен тона (имя custom property). */
+export declare function fileIcon(name?: string, opts?: { folder?: boolean; open?: boolean }): { icon: string; ext: string; tone: string; kind: ArdFileIconKind };
 /** Детали событий дерева; id — data-id строки ("" если нет). */
 export interface ArdTreeEvents {
   "ard-tree-select": CustomEvent<{ id: string }>;
   "ard-tree-toggle": CustomEvent<{ id: string; expanded: boolean }>;
+}
+/* ---------- окно настроек .ard-acc-settings (www/js/settings.js, AR-12 Fima Code 26.12.2026) ---------- */
+/** Окно настроек: «/» — в поиск, фильтр строк по запросу, разделы группами, на узком (< 720 или касание) — список, переход и «Назад»,
+ *  ↑↓ Home End по разделам, Esc — очистить поиск и закрыть, Tab заперт в модальном окне. Под [data-ard-owned] — только фокус и события. */
+export declare function startSettingsWindows(root?: Document | Element): ArdStarted;
+/** el — слой .ard-acc-settings, окно .ard-acc-settings__window или элемент внутри. opener — куда вернуть фокус при закрытии. */
+export declare function openSettings(el: Element, opts?: { section?: string; opener?: HTMLElement | null }): void;
+/** Закрыть: ard-settings-close; модальное окно прячется (hidden), --inline остаётся на месте. */
+export declare function closeSettings(el: Element): void;
+/** Показать раздел (data-settings-section): aria-current у пункта, крошка, на узком — переход (data-view="section") и фокус на «Назад». */
+export declare function showSettingsSection(el: Element, id: string, opts?: { focus?: boolean }): void;
+/** «Назад» на узком: к списку разделов, ard-settings-back. */
+export declare function backSettings(el: Element): void;
+/** Фильтр строк .ard-acc-row--setting по названию, пояснению и data-keywords; возвращает число найденных строк. */
+export declare function filterSettings(el: Element, query?: string): number;
+/** «Вернуть как было»: только событие ard-settings-reset { section } — подтверждение и сброс делает продукт. */
+export declare function resetSettings(el: Element): void;
+/** Пересчитать окно после замены разделов или строк продуктом. */
+export declare function refreshSettings(el: Element): void;
+/** Детали событий окна настроек: всплывают с .ard-acc-settings__window. */
+export interface ArdSettingsEvents {
+  "ard-settings-open": CustomEvent<Record<string, never>>;
+  "ard-settings-close": CustomEvent<Record<string, never>>;
+  "ard-settings-section": CustomEvent<{ id: string }>;
+  "ard-settings-back": CustomEvent<{ id: string }>;
+  "ard-settings-search": CustomEvent<{ query: string; count: number }>;
+  /** Свитч — boolean, список — значение <select>; name — data-setting строки. */
+  "ard-settings-change": CustomEvent<{ section: string; name: string; value: boolean | string }>;
+  "ard-settings-reset": CustomEvent<{ section: string }>;
 }
 /* ---------- тред комментариев, упоминания, слой меток (Fima 24.12.2026) ---------- */
 /** Тред .ard-comment-thread, упоминания «@» в .ard-crm-composer, слой .ard-comment-pins (один Tab-стоп, стрелки, M — перенос). Под [data-ard-owned] — только события. */

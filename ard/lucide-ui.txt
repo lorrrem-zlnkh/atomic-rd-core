@@ -42,3 +42,18 @@ zap  # «Отправить сейчас» у сообщения в очеред
 chevron-down  # редактор аннотаций: кнопка категории
 message-square-text  # раздел «Аннотации»
 trash-2  # «Удалить аннотацию»
+# Дерево файлов .ard-tree--files, fileIcon() (Fima Code AR-11, 26.12.2026)
+braces
+file-text
+file-code
+code-xml
+image
+film
+audio-lines
+scroll-text
+file
+folder
+folder-open
+refresh-cw
+chevrons-down-up
+chevrons-up-down
