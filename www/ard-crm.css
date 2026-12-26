@@ -130,6 +130,9 @@ html:is(.glass-none, [data-glass="none"]) .ard-crm-stage__head { background: col
 .ard-crm-deal__move svg { width: 20px; height: 20px; }
 /* Место вставки при переносе */
 .ard-crm-drop { flex: none; height: 4px; margin: -2px 0; border-radius: 2px; background: var(--stage, var(--accent)); }
+/* Пальцем (AR-20): линия вне потока — без зазора и раздвижки соседей; опора — список колонки; линия встаёт на своё место в потоке (без top), но места не занимает */
+html[data-touch-drag] .ard-crm-stage__list { position: relative; }
+html[data-touch-drag] .ard-crm-drop { position: absolute; left: var(--ard-s-2); right: var(--ard-s-2); margin: -2px 0 0; z-index: 3; pointer-events: none; }
 
 /* Боковая панель сделки */
 .ard-crm-sheet__deal { font-size: 15px; line-height: 20px; font-weight: 700; }

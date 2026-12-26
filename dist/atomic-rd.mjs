@@ -1,4 +1,4 @@
-// Atomic RD 26.5.39.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.5.40.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
 export const I = {
   overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
@@ -509,7 +509,7 @@ export function startClipFade(root = document, selector = ".gsel > span, .ard-pr
 
 // Однострочный текст компонентов: правила, где раньше стояло многоточие (text-overflow: clip в CSS)
 const TEXT = [
-  ".ard-fade-text", ".row .t", ".row .s", ".ard-shots__file small", ".ard-checklist__title", ".ard-checklist__sub", ".gsel span", ".leg > span:not(.bar):not(.v)", ".shot-file small", ".day .names span", ".ic span",
+  ".ard-fade-text", ".btn--nowrap > span:not([data-icon], .pro-badge, .ard-badge)", ".row .t", ".row .s", ".ard-shots__file small", ".ard-checklist__title", ".ard-checklist__sub", ".gsel span", ".leg > span:not(.bar):not(.v)", ".shot-file small", ".day .names span", ".ic span",
   ".ard-appbar__title", ".ard-list-item__headline", ".ard-navdrawer__label", ".ard-searchbar__text", ".ard-combobox__input", ".ard-combobox__text",
   ".ard-acc-balance__cap", ".ard-acc-conv__top b", ".ard-acc-menu__item b", ".ard-acc-person .ard-acc-tile__cap", ".ard-acc-row__sub", ".ard-acc-row__title", ".ard-acc-thread__who b",
   ".ard-call-fav__name span", ".ard-call-recent__name", ".ard-chat-row__name", ".ard-keypad__number", ".ard-gcall-bar__name", ".ard-gcall-person__name", ".ard-gcall-tile__name",
@@ -632,7 +632,7 @@ function layers(el) {
 
 // Сначала все замеры, потом все записи: вперемешку каждый замер заставляет браузер заново считать раскладку
 function clip(list) {
-  const state = [...list].map(el => [el, !el.matches(BUTTON) && !el.closest(".btn, .icon-btn") && el.scrollWidth > el.clientWidth + 1]);
+  const state = [...list].map(el => [el, !el.matches(BUTTON) && (!el.closest(".btn, .icon-btn") || el.parentElement?.matches(".btn--nowrap")) && el.scrollWidth > el.clientWidth + 1]);
   state.forEach(([el, on]) => { if (el.classList.contains("is-clipped") !== on) el.classList.toggle("is-clipped", on); });
 }
 export function updateFades(root = document) {
@@ -1678,6 +1678,49 @@ export function dragGhost(e, el = e.currentTarget || e.target) {
   return stopDragGhost;
 }
 export function stopDragGhost() { ardGhostOff?.abort(); ardGhostOff = null; ardGhost?.remove(); ardGhost = null; }
+
+/* ======================= Перетаскивание пальцем: стопка фантомов (AR-20, Fima Space FS-129) ======================= */
+// Под пальцем — .ard-touch-stack: копия первой несомой строки (до 120 высотой), под ней до двух краёв со сдвигом 6 и счётчик.
+// Сам жест (удержание ≈150 мс, точка вставки, автопрокрутка) — у продукта; система даёт вид и состояния:
+//   const s = AtomicRD.touchStack(row, 3);   s.at(x, y, ok);   s.end(back)  // back — отмена: едет к строке и тает
+// Строки: [data-touch-lift] — палец удержал, [data-touch-carried] + html[data-touch-drag] — несётся, на месте приглушённая.
+// Копия — картинка, а не вторая строка: без адресов, по которым её найдут продукт, тесты и чтец.
+// Снимаются всегда; адреса продукта (data-task, data-note…) — третьим параметром. role снимается, кроме ролей, на которых держатся стили системы.
+const TOUCH_STRIP = ["id", "draggable", "tabindex", "aria-label", "data-touch-carried", "data-touch-lift", "data-pick", "data-pick-scope", "data-id"];
+// Только классы открытой части: drag-ghost.js входит в открытое ядро (public-export.py)
+const ROLE_STYLED = '.kpi[role="button"], .ard-promo[role="link"], [role="tab"]';
+export function touchStack(src, count = 1, attrs = []) {
+  const r = src.getBoundingClientRect(), w = Math.min(r.width, innerWidth - 32, 340), n = Math.max(1, count | 0);
+  const g = document.createElement("div"); g.className = "ard-touch-stack"; g.setAttribute("aria-hidden", "true"); g.inert = true;
+  g.style.width = `${w}px`; g.style.setProperty("--ard-touch-r", getComputedStyle(src).borderTopLeftRadius || "");
+  for (let i = Math.min(n, 3) - 1; i > 0; i--) { const e = document.createElement("div"); e.className = "ard-touch-stack__edge"; e.style.setProperty("--i", String(i)); g.append(e); }
+  const copy = src.cloneNode(true);
+  const strip = [...TOUCH_STRIP, ...(Array.isArray(attrs) ? attrs : [])], from = [src, ...src.querySelectorAll("*")], to = [copy, ...copy.querySelectorAll("*")];
+  to.forEach((x, i) => { for (const at of strip) x.removeAttribute(at); if (x.hasAttribute("role") && !from[i]?.matches(ROLE_STYLED)) x.removeAttribute("role"); });
+  let inner = copy;
+  for (let a = src.parentElement; a && a !== document.body; a = a.parentElement) {
+    if (!a.className || typeof a.className !== "string") continue;
+    const wr = document.createElement("div"); wr.className = a.className; wr.style.setProperty("display", "contents", "important"); wr.append(inner); inner = wr;
+  }
+  const top = document.createElement("div"); top.className = "ard-touch-stack__top"; top.append(inner); g.append(top);
+  if (n > 1) { const b = document.createElement("span"); b.className = "ard-touch-stack__count"; b.textContent = String(n); g.append(b); }
+  document.body.append(g); document.documentElement.setAttribute("data-touch-drag", "");
+  const h = Math.min(top.offsetHeight || r.height, 120);
+  return {
+    el: g,
+    // Над точкой вставки, по центру пальца: палец не закрывает ни линию, ни фантом
+    at(x, y, ok = true) {
+      const left = Math.max(8, Math.min(x - w / 2, innerWidth - w - 8)), tp = Math.max(8, y - h - 16);
+      g.style.transform = `translate(${Math.round(left)}px, ${Math.round(tp)}px)`; g.toggleAttribute("data-no", !ok);
+    },
+    end(back = false) {
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.documentElement.removeAttribute("data-touch-drag");
+      if (back && !calm) { g.setAttribute("data-back", ""); g.style.transform = `translate(${Math.round(r.left)}px, ${Math.round(r.top)}px)`; setTimeout(() => g.remove(), 220); }
+      else { g.setAttribute("data-gone", ""); setTimeout(() => g.remove(), calm ? 0 : 120); }
+    },
+  };
+}
 
 /* ======================= Редактор: плотные компоненты (спека Fima, docs/ARD-HANDOFF.md, 23.12.2026) ======================= */
 // Числовое поле .ard-numfield, выбор цвета .ard-color-picker, редактор градиента .ard-gradient-editor, панель инструментов .ard-toolbar,
@@ -6277,7 +6320,7 @@ export function setTheme(v) {
 // Метки ard:private-* сборка build.sh заменяет вызовами закрытой части (ИИ-чат); в открытом ядре они остаются комментариями
 export function init() { startRevealButtons(); fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); startCompare(); startCarousels(); startClamps(); startToasters(); startAutoGrow(); startEditor(); startDropZones(); startUploadPanels(); startFilterBars(); startDocTabs(); startTrees(); startNodes(); startTimelines(); startPlayers(); startSubtitles(); startAnnotations(); startDevices(); startLoginRequests(); startLoginWaits(); startSyncConflicts(); startCommentThreads(); startSettingsWindows(); /* ard:private-init */ }
 // Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
-globalThis.AtomicRD = { setIconSource, handlesEscape, ARD_ESCAPE, startRevealButtons, toggleReveal, startDevices, askDeviceSignout, cancelDeviceSignout, signOutDevice, startLoginRequests, openLoginRequest, answerLoginRequest, failLoginRequest, askLoginRequest, cancelLoginRequest, startLoginWaits, openLoginWait, setLoginWait, setLoginWaitOffline, fileKind, fimaThumb, isZip, TEXT_VIEW_MAX, startSyncConflicts, resolveSyncConflict, parseScheme, renderScheme, clusterPins, clusterView, COMMENT_PIN, startAutoGrow, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startZoom, setZoom, startPropSections, setPropSection, virtualTree, toast, startToasters, placeToasts, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, hiddenDocTabs, openDocTabsMenu, closeDocTabsMenu, openTabLauncher, closeTabLauncher, startTrees, focusTreeItem, selectTreeItem, toggleTreeItem, enhanceSelect, syncSelect, releaseSelect, nodeEdgePath, nodePortCenter, layoutNodeEdges, nodePortsCompatible, markNodeLinks, clearNodeLinks, startNodePalette, openNodePalette, closeNodePalette, filterNodePalette, startMinimaps, setMinimapView, startNodes, MONTAGE, formatTimecode, parseTimecode, timecodeWords, clipLabel, timelineScale, timelineTicks, waveformPath, setTimelineTime, refreshTimeline, startTimelines, setPlayerState, startPlayers, setSubtitlesTime, startSubtitles, startMontage, startCarousels, refreshCarousels, goCarousel, startClamps, setClamp, ANNOTATION_CATEGORIES, ANNOTATION_PROPS, annotationMarkdown, startAnnotations, startCommentThreads, openCommentThread, closeCommentThread, setCommentResolved, updateMentions, closeMentions, pickMention, placeMenuBeside, fileIcon, setTreeExpanded, startSettingsWindows, openSettings, closeSettings, showSettingsSection, backSettings, filterSettings, resetSettings, refreshSettings, /* ard:private-exports */ };
+globalThis.AtomicRD = { setIconSource, handlesEscape, ARD_ESCAPE, startRevealButtons, toggleReveal, startDevices, askDeviceSignout, cancelDeviceSignout, signOutDevice, startLoginRequests, openLoginRequest, answerLoginRequest, failLoginRequest, askLoginRequest, cancelLoginRequest, startLoginWaits, openLoginWait, setLoginWait, setLoginWaitOffline, fileKind, fimaThumb, isZip, TEXT_VIEW_MAX, startSyncConflicts, resolveSyncConflict, parseScheme, renderScheme, clusterPins, clusterView, COMMENT_PIN, startAutoGrow, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startZoom, setZoom, startPropSections, setPropSection, virtualTree, toast, startToasters, placeToasts, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, hiddenDocTabs, openDocTabsMenu, closeDocTabsMenu, openTabLauncher, closeTabLauncher, startTrees, focusTreeItem, selectTreeItem, toggleTreeItem, enhanceSelect, syncSelect, releaseSelect, nodeEdgePath, nodePortCenter, layoutNodeEdges, nodePortsCompatible, markNodeLinks, clearNodeLinks, startNodePalette, openNodePalette, closeNodePalette, filterNodePalette, startMinimaps, setMinimapView, startNodes, MONTAGE, formatTimecode, parseTimecode, timecodeWords, clipLabel, timelineScale, timelineTicks, waveformPath, setTimelineTime, refreshTimeline, startTimelines, setPlayerState, startPlayers, setSubtitlesTime, startSubtitles, startMontage, startCarousels, refreshCarousels, goCarousel, startClamps, setClamp, ANNOTATION_CATEGORIES, ANNOTATION_PROPS, annotationMarkdown, startAnnotations, startCommentThreads, openCommentThread, closeCommentThread, setCommentResolved, updateMentions, closeMentions, pickMention, placeMenuBeside, fileIcon, setTreeExpanded, startSettingsWindows, openSettings, closeSettings, showSettingsSection, backSettings, filterSettings, resetSettings, refreshSettings, touchStack, /* ard:private-exports */ };
 // Нодовый холст: клавиатура, состояние, подтверждение расхода (26.5.35.0) — отдельной строкой
 Object.assign(globalThis.AtomicRD, { nodePortLabel, labelNodePorts, startNodeKeyboard, startNodeLink, cancelNodeLink, connectNodePorts, removeNodeEdge, moveNode, setNodeState, startRunConfirms, openRunConfirm, closeRunConfirm });
 // Автозапуск. <html data-ard-manual> — ручной режим: модуль только экспортирует функции, продукт сам вызывает нужные

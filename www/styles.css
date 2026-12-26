@@ -179,6 +179,12 @@ p { margin: 0; }
 .btn.danger { background: var(--warn); color: var(--white); }
 .btn.sm { min-height: 36px; padding: 8px 14px; font-size: 12px; line-height: 16px; border-radius: var(--ard-r-full); corner-shape: round; }
 .btn.block { width: 100%; }
+/* Подпись в одну строку (AR-18, Suyber п. 70.6, решение владельца 26.12.2026): высота ровно 48 / 36, многоточие у подписи в <span>.
+   Канон — перенос: длинная подпись встаёт в две строки и кнопка растёт; --nowrap — для продукта, которому нужен ровный ряд */
+.btn.btn--nowrap { height: 48px; min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; }
+.btn.sm.btn--nowrap { height: 36px; }
+/* Не влезла — растворяется у края, как весь однострочный текст ARD (правило 02.10.2026: без многоточий); маску .is-clipped ставит fade.js */
+.btn--nowrap > span:not([data-icon], .pro-badge, .ard-badge) { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: clip; }
 /* Под пальцем зона нажатия кнопки ниже 44 (маленькая — 36) растёт до 44, вид прежний */
 @media (pointer: coarse) {
   :where(.btn) { position: relative; }

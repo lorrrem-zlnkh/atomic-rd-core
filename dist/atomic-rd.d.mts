@@ -1,4 +1,4 @@
-// Atomic RD 26.5.39.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — типы
+// Atomic RD 26.5.40.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — типы
 // Atomic RD — типы ядра (atomic-rd.js, atomic-rd-core.mjs). Точные объявления — здесь, руками; остальные экспорты сборка допишет
 // объявлениями общего вида (tools/core_types.py): так типы есть у каждого экспорта, а точные — у того, что продукты зовут из кода.
 // Fima Space, 23.12.2026: «JS только из atomic-rd-core, с типами».
@@ -169,6 +169,9 @@ export declare function setTreeExpanded(tree: HTMLElement, open: boolean): numbe
 /** Тип значка файла для .ard-tree--files (AR-11). */
 export type ArdFileIconKind = "folder" | "json" | "markdown" | "code" | "markup" | "image" | "video" | "audio" | "text" | "other";
 /** Значок файла по имени: icon — имя Lucide для data-icon, ext — для data-ext на .ard-tree__icon, tone — токен тона (имя custom property). */
+/** Стопка фантомов под пальцем (AR-20): копия строки, до двух краёв, счётчик; at — над точкой вставки, end(back) — отмена или бросок. */
+/** attrs — адреса продукта, которые копия в стопке снимает (data-task, data-note…); id, role, tabindex, aria-label, data-pick, data-id снимаются всегда */
+export declare function touchStack(src: Element, count?: number, attrs?: string[]): { el: HTMLElement; at(x: number, y: number, ok?: boolean): void; end(back?: boolean): void };
 export declare function fileIcon(name?: string, opts?: { folder?: boolean; open?: boolean }): { icon: string; ext: string; tone: string; kind: ArdFileIconKind };
 /** Детали событий дерева; id — data-id строки ("" если нет). */
 export interface ArdTreeEvents {

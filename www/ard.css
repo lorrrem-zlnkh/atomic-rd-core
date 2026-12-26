@@ -94,6 +94,25 @@
   -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--ard-shadow-3, 0 12px 32px rgb(0 0 0 / .16)); opacity: .96; }
 .ard-drag-ghost :is(.ard-tree__row, .ard-section-nav__item, .ard-menu__item) { margin: 0 !important; width: 100%; box-sizing: border-box; background: none; }
 .ard-drag-ghost [data-sort]::after { display: none; }
+/* Перетаскивание пальцем (AR-20, Fima Space FS-129): стопка фантомов под пальцем, состояния строк, касание без выноски iOS.
+   Радиус стопки — радиус строки (--ard-touch-r ставит touchStack) или --ard-touch-stack-r, тень — --ard-touch-stack-shadow */
+:root { --ard-touch-stack-shadow: 0 8px 24px rgb(0 0 0 / .18), 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); }
+@media (hover: none) { :is([draggable="true"], [data-pick]) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+[data-touch-lift] { transition: transform .12s var(--ard-ease-standard, ease), box-shadow .12s var(--ard-ease-standard, ease); transform: scale(.98); }
+html[data-touch-drag] [data-touch-carried] { opacity: .4; transform: none; scale: none; }
+html[data-touch-drag], html[data-touch-drag] * { -webkit-user-select: none; user-select: none; }
+html[data-touch-drag] .ard-drag-ghost { display: none !important; }
+html[data-touch-drag] :is(.ard-navbar, [data-ard-bottom-bar], .ard-toaster, .ard-ws-selectbar, .ard-fab, .ard-fab-app, .ard-fab-app__menu) { pointer-events: none !important; }
+.ard-touch-stack { position: fixed; z-index: 2147483000; left: 0; top: 0; pointer-events: none; transition: opacity .12s var(--ard-ease-standard, ease); will-change: transform; }
+.ard-touch-stack__top, .ard-touch-stack__edge { border-radius: var(--ard-touch-r, var(--ard-touch-stack-r, var(--ard-r-block))); background: var(--card); color: var(--ink); box-shadow: var(--ard-touch-stack-shadow); }
+.ard-touch-stack__top { position: relative; max-height: 120px; overflow: hidden; }
+.ard-touch-stack__top > * { width: 100%; }
+.ard-touch-stack__edge { position: absolute; inset: 0; transform: translate(calc(var(--i) * 6px), calc(var(--i) * 6px)); opacity: calc(1 - var(--i) * .25); }
+.ard-touch-stack__count { position: absolute; top: -10px; right: -10px; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: var(--ard-r-full); corner-shape: round;
+  background: var(--accent); color: var(--on-accent); font: 700 13px/24px var(--ard-font); text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 2px 6px rgb(0 0 0 / .2); }
+.ard-touch-stack[data-no] { opacity: .7; }
+.ard-touch-stack[data-back] { transition: transform .2s var(--ard-ease-standard, ease), opacity .2s var(--ard-ease-standard, ease); opacity: 0; }
+.ard-touch-stack[data-gone] { opacity: 0; }
 /* Маркер перетаскивания строки (текст, чек-лист, любой список) и линия места вставки — 12.12.2026, из Fima Space.
    Маркер 18×24 слева от строки: продукт ставит его к строке и даёт data-on, пока строка под курсором (на касании — у строки с курсором).
    Пока тянут — data-ard-dragging на <html> (="none" — сюда нельзя): маркеры гаснут, курсор grabbing / no-drop. Линия — 2 px цветом --plus на ширину текста. */
