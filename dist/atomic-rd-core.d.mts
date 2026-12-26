@@ -1,4 +1,4 @@
-// Atomic RD 26.5.37.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — типы
+// Atomic RD 26.5.38.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — типы
 // Atomic RD — типы ядра (atomic-rd.js, atomic-rd-core.mjs). Точные объявления — здесь, руками; остальные экспорты сборка допишет
 // объявлениями общего вида (tools/core_types.py): так типы есть у каждого экспорта, а точные — у того, что продукты зовут из кода.
 // Fima Space, 23.12.2026: «JS только из atomic-rd-core, с типами».
@@ -267,8 +267,10 @@ export declare function bindNumFieldToken(...args: any[]): any;
 export declare function calendarToday(...args: any[]): any;
 export declare function clearNodeLinks(...args: any[]): any;
 export declare function closeDocTab(...args: any[]): any;
+export declare function closeDocTabsMenu(...args: any[]): any;
 export declare function closeLightbox(...args: any[]): any;
 export declare function closeNodePalette(...args: any[]): any;
+export declare function closeTabLauncher(...args: any[]): any;
 export declare function createColorPicker(...args: any[]): any;
 export declare function createGradientEditor(...args: any[]): any;
 export declare function dragGhost(...args: any[]): any;
@@ -280,6 +282,7 @@ export declare function formatTimecode(...args: any[]): any;
 export declare function glassLevel(...args: any[]): any;
 export declare function glassTone(...args: any[]): any;
 export declare function gradientCss(...args: any[]): any;
+export declare function hiddenDocTabs(...args: any[]): any;
 export declare function keepScrollPlace(...args: any[]): any;
 export declare function layoutNodeEdges(...args: any[]): any;
 export declare const liquidBase: any;
@@ -290,8 +293,10 @@ export declare function liquidVars(...args: any[]): any;
 export declare function lockScroll(...args: any[]): any;
 export declare function markNodeLinks(...args: any[]): any;
 export declare function nodePortsCompatible(...args: any[]): any;
+export declare function openDocTabsMenu(...args: any[]): any;
 export declare function openLightbox(...args: any[]): any;
 export declare function openNodePalette(...args: any[]): any;
+export declare function openTabLauncher(...args: any[]): any;
 export declare function parseColor(...args: any[]): any;
 export declare function parseScheme(...args: any[]): any;
 export declare function parseTimecode(...args: any[]): any;

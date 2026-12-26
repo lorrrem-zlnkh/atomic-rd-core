@@ -1766,7 +1766,12 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-adaptive-calendar__ghost { position: absolute; inset: 0; pointer-events: none; }
 .ard-adaptive-calendar__handle { height: 44px; flex: none; display: grid; place-items: center; cursor: ns-resize; touch-action: none; }
 .ard-adaptive-calendar__handle > span { width: 40px; height: 5px; border-radius: 3px; background: var(--line); }
-.ard-adaptive-calendar__agenda { flex: none; transition: opacity .3s; padding: 16px; }
+/* Поле повестки (Suyber 26.12.2026): --ard-agenda-pad (16) — сверху и снизу, --ard-agenda-pad-x — по бокам (по умолчанию то же).
+   Снизу ещё высота нижней панели продукта (--ard-bottom-bar или --ard-toast-bar, их ставят navbar и toaster.js) и --ard-agenda-end
+   (свой запас продукта, например под затемнение края): последняя карточка дня не уходит под панель вкладок. Продукт задаёт на :root. */
+.ard-adaptive-calendar__agenda { flex: none; transition: opacity .3s;
+  padding: var(--ard-agenda-pad, 16px) var(--ard-agenda-pad-x, var(--ard-agenda-pad, 16px))
+    calc(var(--ard-agenda-pad, 16px) + max(var(--ard-bottom-bar, 0px), var(--ard-toast-bar, 0px)) + var(--ard-agenda-end, 0px)); }
 .ard-adaptive-calendar[data-view="full"] .ard-adaptive-calendar__agenda { opacity: 0; padding-block: 0; }
 /* Полный месяц — нижний край календаря: повестка не занимает места. .is-agenda-folded ставит JS, кроме раскладок с display: contents (широкая у продукта — свой список дня) */
 .ard-adaptive-calendar.is-agenda-folded .ard-adaptive-calendar__agenda { height: 0; overflow: hidden; }
@@ -2055,6 +2060,45 @@ span.ard-separator__label { cursor: default; }
 .ard-doc-tabs__list > .ard-icon-button { flex: none; }
 .ard-doc-tabs + .ard-doc-tabs__bar { background: var(--ard-doc-tab-fill, var(--field)); }
 @media (hover: none), (max-width: 719.98px) { .ard-doc-tabs__close { opacity: 1; } }
+
+/* Вкладки рабочей панели (Fima Code, AR-10, 26.12.2026) — вариант .ard-doc-tabs--panel, вид без него прежний.
+   Значок вкладки .ard-doc-tabs__icon (16) перед названием; «+» .ard-doc-tabs__add — сразу за последней вкладкой, при переполнении прижат справа.
+   Переполнение: ряд прокручивается без полосы, края гаснут (data-overflow="start end" ставит startDocTabs()), появляется
+   .ard-doc-tabs__more — меню со скрытыми вкладками .ard-doc-tabs__menu. Справа — действия панели .ard-doc-tabs__actions. */
+.ard-doc-tabs { --ard-doc-tab-icon: 16px; }
+.ard-doc-tabs__tab:has(> .ard-doc-tabs__icon) { padding-left: calc((var(--ard-doc-tabs-h) - var(--ard-s-1) - var(--ard-doc-tab-icon)) / 2); gap: var(--ard-s-2); }
+.ard-doc-tabs__icon { flex: none; width: var(--ard-doc-tab-icon); height: var(--ard-doc-tab-icon); color: var(--subtle); pointer-events: none; }
+.ard-doc-tabs__tab[data-active] > .ard-doc-tabs__icon { color: var(--ink); }
+.ard-doc-tabs--panel { gap: var(--ard-s-1); padding-inline-end: var(--ard-s-2); }
+.ard-doc-tabs--panel > .ard-doc-tabs__list { flex: 0 1 auto; }
+/* Вкладка панели по своему названию (до 200, не уже 72) и не сжимается: не помещаются — ряд прокручивается, а не режет названия */
+.ard-doc-tabs--panel .ard-doc-tabs__tab { flex: 0 0 auto; max-width: var(--ard-doc-tab-w); }
+.ard-doc-tabs--panel[data-overflow] > .ard-doc-tabs__list { --ard-doc-fade-l: 0px; --ard-doc-fade-r: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--ard-doc-fade-l), #000 calc(100% - var(--ard-doc-fade-r)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--ard-doc-fade-l), #000 calc(100% - var(--ard-doc-fade-r)), transparent); }
+.ard-doc-tabs--panel[data-overflow~="start"] > .ard-doc-tabs__list { --ard-doc-fade-l: var(--ard-s-6, 24px); }
+.ard-doc-tabs--panel[data-overflow~="end"] > .ard-doc-tabs__list { --ard-doc-fade-r: var(--ard-s-6, 24px); }
+.ard-doc-tabs > :is(.ard-doc-tabs__add, .ard-doc-tabs__more) { flex: none; align-self: center; margin-top: var(--ard-s-1); }
+.ard-doc-tabs:not([data-overflow]) > .ard-doc-tabs__more { display: none; }
+.ard-doc-tabs__more[aria-expanded="true"], .ard-doc-tabs__add[aria-expanded="true"] { color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.ard-doc-tabs__actions { flex: none; display: flex; align-items: center; gap: var(--ard-s-1); align-self: center; margin-top: var(--ard-s-1); margin-inline-start: auto; padding-inline-start: var(--ard-s-2); }
+.ard-menu.ard-doc-tabs__menu { position: fixed; z-index: 60; inset: auto; margin: 0; min-width: 200px; max-width: min(320px, calc(100vw - 16px)); max-height: min(360px, 60dvh); overflow-y: auto; overscroll-behavior: contain; color: var(--ink); }
+.ard-doc-tabs__menu .ard-menu__item > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* «Что открыть» — список вида вкладки по «+» или в пустой панели (Fima Code AR-10): .ard-command.ard-command--launch, заголовок
+   .ard-command__title, пункты со значком и клавишей .ard-kbd (data-key). Клавиша действует, пока список открыт и фокус не в поле;
+   недоступный пункт — aria-disabled="true", причина — data-tip. В пустой панели без стекла — .ard-command--plain */
+.ard-command--launch { --ard-r-here: var(--ard-r-surface); --ard-pad-here: var(--ard-s-2); --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  box-sizing: border-box; width: min(320px, calc(100vw - 16px)); padding: var(--ard-pad-here); color: var(--ink); }
+.ard-command--launch[hidden] { display: none; }
+.ard-command--launch[data-ard-pop] { position: fixed; z-index: 60; inset: auto; margin: 0; overflow: auto; max-height: calc(100dvh - 16px); }
+.ard-command--launch > .ard-command__group { display: grid; gap: 1px; padding: 0; }
+.ard-command__title { margin: 0; padding: var(--ard-s-2) var(--ard-s-3); font: var(--ard-label); font-size: 13px; line-height: 18px; color: var(--ink); text-align: center; }
+.ard-command--launch .ard-command__item { min-height: 36px; padding-block: 6px; border-radius: var(--ard-r-in); }
+.ard-command__item[aria-disabled="true"] { color: var(--muted); cursor: default; }
+.ard-command__item[aria-disabled="true"] .ard-kbd { opacity: .6; }
+.ard-command__item[aria-disabled="true"]:hover { background: none; }
+.ard-command--plain { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* Касание (pointer: coarse; Fima Space FS-109, Fima Code 24.12.2026): подложки мелких кнопок — до 44 (--ard-hit), вид прежний */
 @media (pointer: coarse) {

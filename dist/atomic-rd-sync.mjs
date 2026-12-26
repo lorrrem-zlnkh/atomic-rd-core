@@ -1,4 +1,4 @@
-// Atomic RD 26.5.37.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.5.38.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Sync Kit, веб-часть: знак состояния, окно состояния, «Недавно удалённое» и сообщение «Вернуть» после удаления. Одна для всех продуктов Lorrrem.
 // Дом — Atomic RD; с 23.12.2026 — и в открытом ядре (atomic-rd-core: dist/atomic-rd-sync.mjs). Экрану нужен только объект состояния ядра Sync Kit,
 // поэтому части работают и с любым другим ядром:

@@ -1,4 +1,4 @@
-// Atomic RD 26.5.37.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.5.38.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Atomic RD — типы модуля синхронизации: знак и окно состояния, «Недавно удалённое», место в хранилище (ядро — dist/atomic-rd-sync.mjs, «atomic-rd-core/sync»).
 
 export type SyncPhase = "synced" | "sending" | "waiting" | "attention";
