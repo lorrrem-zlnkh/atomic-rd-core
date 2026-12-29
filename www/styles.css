@@ -184,7 +184,7 @@ p { margin: 0; }
 .btn.btn--nowrap { height: 48px; min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; }
 .btn.sm.btn--nowrap { height: 36px; }
 /* Не влезла — растворяется у края, как весь однострочный текст ARD (правило 02.10.2026: без многоточий); маску .is-clipped ставит fade.js */
-.btn--nowrap > span:not([data-icon], .pro-badge, .ard-badge) { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+.btn--nowrap > span:not([data-icon], .pro-badge, .ard-pro-badge, .ard-badge) { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: clip; }
 /* Под пальцем зона нажатия кнопки ниже 44 (маленькая — 36) растёт до 44, вид прежний */
 @media (pointer: coarse) {
   :where(.btn) { position: relative; }
@@ -391,7 +391,7 @@ p { margin: 0; }
 @media (max-width: 520px) { .sheet.ard-sheet--glass-head { --ard-sheet-head-pad: 10px; } }
 .sheet-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 @media (min-width: 720px) {
-  .sheet { left: 50%; right: auto; bottom: auto; top: 50%; transform: translate(-50%, -50%); width: 560px; max-height: 86dvh; padding: 20px 24px 24px; animation: pop .22s ease-out; }
+  .sheet { left: 50%; right: auto; bottom: auto; top: 50%; transform: translate(-50%, -50%); width: 560px; max-height: 86dvh; padding: var(--ard-sheet-wide-t, 20px) var(--ard-sheet-wide-x, 24px) var(--ard-sheet-wide-b, 24px); animation: pop .22s ease-out; }
   .sheet .grab { display: none; }
 }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
@@ -402,8 +402,11 @@ p { margin: 0; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; font-size: 13px; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; text-align: right; }
-.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; min-width: 0; }   /* min-width: 0 — ряд в grid-карточке не распирает её (Suyber п. 72) */
 .actions .btn { flex: 1; }
+/* --nowrap в ряду (Suyber п. 72, 27.12.2026): основа — ширина подписи, поэтому кнопки, которым тесно вдвоём, переходят на новую строку,
+   а не сжимают друг друга; одна кнопка шире строки по-прежнему сжимается и растворяет подпись. min-width: fit-content не годится — он сильнее max-width */
+.actions .btn.btn--nowrap { flex: 1 1 auto; }
 
 /* Тост .toast — вид и место в ard-more.css, «Всплывающие сообщения: один вид» (25.12.2026) */
 
@@ -597,8 +600,20 @@ select.gsel-native { position: absolute !important; left: 0; top: 0; width: 1px 
 .gsel[aria-expanded="true"] svg { transform: rotate(180deg); }
 .gsel:focus-visible { outline: none; border-color: var(--control-border); box-shadow: var(--ard-focus-ring); }
 .list-tools .sort .gsel { min-width: 170px; }
+/* Размеры выбора — токены (AR-16, Suyber п. 70.4): по умолчанию прежние числа ARD, продукт задаёт свои на :root.
+   Скругление пункта — из контейнера: max(--ard-r-xs, --ard-pick-r − --ard-pick-pad). Меню — колонка, прокручивается список внутри (.gsel-list) */
+:root {
+  --ard-pick-pad: 6px;          /* поле меню вокруг списка */
+  --ard-pick-r: 18px;           /* скругление меню у поля */
+  --ard-pick-row-h: 40px;       /* высота пункта */
+  --ard-pick-row-px: 12px;      /* отступ пункта справа; слева на 4 меньше (--ard-pick-row-pl) */
+  --ard-pick-font: 14px;        /* размер шрифта пункта */
+  --ard-pick-sheet-top: 12px;   /* шторка на телефоне: просвет подложки сверху */
+  --ard-pick-sheet-r: 28px;     /* скругление шторки сверху */
+}
 .gsel-menu {
-  position: fixed; z-index: 1000; overflow-y: auto; padding: 6px; border-radius: var(--ard-r-surface);
+  position: fixed; z-index: 1000; display: flex; flex-direction: column; gap: var(--ard-pick-pad); overflow: hidden; padding: var(--ard-pick-pad); border-radius: var(--ard-pick-r);
+  --ard-r-here: var(--ard-pick-r); --ard-pad-here: var(--ard-pick-pad); --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
   background: var(--glass); border: 1px solid var(--glass-card-border);
   -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
   box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-card-border);
@@ -607,13 +622,54 @@ select.gsel-native { position: absolute !important; left: 0; top: 0; width: 1px 
 }
 .gsel-menu.up { transform-origin: bottom center; transform: translateY(4px) scale(.98); }
 .gsel-menu.on { opacity: 1; transform: none; }
-.gsel-opt { display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 8px; border-radius: var(--ard-r-block); font-size: 14px; line-height: 20px; cursor: pointer; white-space: nowrap; }
+.gsel-opt {
+  display: flex; align-items: center; gap: 8px; min-height: var(--ard-pick-row-h); padding: 0 var(--ard-pick-row-px) 0 var(--ard-pick-row-pl, calc(var(--ard-pick-row-px) - 4px));
+  border-radius: var(--ard-r-in, var(--ard-r-block)); font-size: var(--ard-pick-font); line-height: 20px; cursor: pointer; white-space: nowrap;
+}
 .gsel-opt svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; visibility: hidden; }
 .gsel-opt[aria-selected="true"] { font-weight: 700; }
 .gsel-opt[aria-selected="true"] svg { visibility: visible; }
 .gsel-opt.active, .gsel-opt:hover { background: var(--accent-band); }
 .gsel-opt[aria-disabled="true"] { opacity: .4; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .gsel-menu { transition: none; } }
+.gsel-list {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  display: flex; flex-direction: column; position: relative;
+}
+.gsel-opt[hidden] { display: none; }
+.gsel-opt > span { min-width: 0; overflow: hidden; }
+.gsel-opt span:has(+ .gsel-name) { flex: none; }
+/* Подпись пункта (data-name): серым после текста, не влезла — растворяется. Скрытая подпись кнопки .gsel (hidden) не показывается */
+.gsel-name { flex: 1 1 0; color: var(--muted); font-weight: 400; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+.gsel-tabs { flex: none; }
+.gsel-tabs[hidden] { display: none; }
+.gsel-tabs button { flex: 1 1 0; }
+.gsel-search { flex: none; margin: 0; }
+.gsel-search .field { height: 44px; margin: 0; }
+.gsel-menu .gsel-search .field { border-radius: var(--ard-r-in); }
+.gsel-search .field input:not([type="checkbox"]):not([type="file"]) { width: 100%; height: 100%; font-size: 16px; }
+.gsel-none { position: absolute; left: 16px; right: 16px; top: 50%; margin: 0; transform: translateY(-50%); text-align: center; color: var(--muted); font-size: var(--ard-pick-font); line-height: 20px; pointer-events: none; }
+.gsel-none[hidden] { display: none; }
+/* Шторка выбора на телефоне (<select data-picker="sheet">, до 719 px): на весь экран над подложкой, шапка и поиск на месте, прокручивается список */
+.gsel-scrim { position: fixed; inset: 0; z-index: 999; background: var(--scrim); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: fade .2s; }
+.gsel-sheet {
+  position: fixed; z-index: 1000; left: 0; right: 0; top: calc(var(--safe-t, 0px) + var(--ard-pick-sheet-top)); bottom: 0;
+  display: flex; flex-direction: column; gap: 8px; padding: 16px 16px calc(12px + var(--safe-b, 0px)); outline: none;
+  --ard-r-here: var(--ard-pick-sheet-r); --ard-pad-here: 16px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
+  border-radius: var(--ard-pick-sheet-r) var(--ard-pick-sheet-r) 0 0; border: 1px solid var(--glass-card-border); border-bottom: 0;
+  background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-card-border);
+  animation: up .28s cubic-bezier(.2, .8, .2, 1);
+}
+html.kb-open .gsel-sheet { bottom: auto; height: calc(var(--ard-vvh, 100dvh) - var(--safe-t, 0px) - var(--ard-pick-sheet-top)); padding-bottom: 8px; }
+.gsel-sheet-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 4px 4px; }
+.gsel-sheet-head h2 { margin: 0; font-size: 20px; line-height: 24px; font-weight: 800; }
+.gsel-close { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; corner-shape: round; border: 0; background: var(--field); color: var(--ink); cursor: pointer; }
+.gsel-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.gsel-close:focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
+.gsel-sheet .gsel-opt { min-height: calc(var(--ard-pick-row-h) + 8px); font-size: max(16px, var(--ard-pick-font)); }
+html.gsel-lock, html.gsel-lock body { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .gsel-sheet, .gsel-scrim { animation: none; } }
 
 /* ---------- чекбоксы со скруглением ---------- */
 input[type="checkbox"] {
@@ -706,11 +762,13 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--ard-focus-c, var
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
   margin-inline: -20px; padding: 8px 20px 4px;
 }
-@media (min-width: 960px) { .sheet-body { margin-inline: -24px; padding-inline: 24px; } }
+/* Окно по центру (720+) — поля токенами (AR-17, Suyber п. 70.5): --ard-sheet-wide-x (24) — сбоку у окна, тела и панели действий; --ard-sheet-wide-t (20) и
+   --ard-sheet-wide-b (24) — сверху и снизу. Продукт задаёт их на :root, правила 960 ниже берут те же токены и поля продукта не перебивают */
+@media (min-width: 960px) { .sheet-body { margin-inline: calc(-1 * var(--ard-sheet-wide-x, 24px)); padding-inline: var(--ard-sheet-wide-x, 24px); } }
 
 /* Карточка подписки: сумма и бейджи по центру */
 
-@media (min-width: 960px) { .sheet { padding-top: 14px; padding-bottom: 20px; } }
+@media (min-width: 960px) { .sheet { padding-top: var(--ard-sheet-wide-t, 20px); padding-bottom: var(--ard-sheet-wide-b, 24px); } }
 /* Без «ручки»: шторка по-прежнему смахивается вниз за заголовок */
 .sheet .grab { display: none; }
 @media (max-width: 959px) { .sheet { padding-top: 16px; } }
@@ -959,7 +1017,7 @@ svg:where([viewBox="0 0 24 24"]) { stroke-linecap: round; stroke-linejoin: round
 .sheet-bar > * { pointer-events: auto; }
 .sheet:has(> .sheet-bar) .sheet-body { padding-bottom: 120px; --fade-b: 140px; }
 @media (min-width: 720px) {
-  .sheet-bar { padding: 20px 24px; }
+  .sheet-bar { padding: 20px var(--ard-sheet-wide-x, 24px); }
   .sheet:has(> .sheet-bar) .sheet-body { padding-bottom: 92px; --fade-b: 96px; }
 }
 /* Клавиатура на телефоне (iOS не уменьшает окно): шторка встаёт над ней и сжимается до видимой части —
@@ -1041,8 +1099,8 @@ svg:where([viewBox="0 0 24 24"]) { stroke-linecap: round; stroke-linejoin: round
 .card { -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 0 0 .5px var(--ard-card-contour, transparent), 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); }
 .list { -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); box-shadow: 0 0 0 .5px var(--ard-card-contour, transparent), 0 8px 30px rgba(20, 20, 20, .06), inset 0 1px 0 var(--glass-card-border); }
 
-.gsel-menu { border-radius: 18px; }
-.gsel-opt { border-radius: 12px; }
+.gsel-menu { border-radius: var(--ard-pick-r); }
+.gsel-opt { border-radius: var(--ard-r-in, 12px); }
 .chip:not(.warn):not(.accent) { background: color-mix(in srgb, var(--ink) 8%, transparent); box-shadow: none; border-color: transparent; }
 .sheet .btn.block { border-radius: 24px; }
 .sheet-body { padding-bottom: 28px; --fade-b: 48px; --fade: linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - var(--fade-b)), rgb(0 0 0 / .85) calc(100% - var(--fade-b) * .78), rgb(0 0 0 / .55) calc(100% - var(--fade-b) * .58), rgb(0 0 0 / .22) calc(100% - var(--fade-b) * .38), rgb(0 0 0 / .05) calc(100% - var(--fade-b) * .2), transparent 100%); }
@@ -1097,9 +1155,9 @@ html.kb-open .spot-bar { padding-bottom: 10px; }
 }
 @media (min-width: 720px) {
   .spot-field { border-radius: var(--ard-r-surface); corner-shape: squircle; }
-  .sheet-bar { padding: 20px 24px 20px; }
+  .sheet-bar { padding: 20px var(--ard-sheet-wide-x, 24px) 20px; }
   /* Окно по центру: слой эталона выше прижимает .sheet к низу (left/right/bottom: 0) — на компьютере это надо вернуть, иначе окно уезжает влево за край (30.10.2026) */
-  .sheet { left: 50%; right: auto; bottom: auto; top: 50%; --ard-pad-here: 24px; padding: 20px var(--ard-pad-here) 24px; border-radius: var(--ard-r-here); border-bottom: 1px solid var(--glass-border); }
+  .sheet { left: 50%; right: auto; bottom: auto; top: 50%; --ard-pad-here: var(--ard-sheet-wide-x, 24px); padding: var(--ard-sheet-wide-t, 20px) var(--ard-pad-here) var(--ard-sheet-wide-b, 24px); border-radius: var(--ard-r-here); border-bottom: 1px solid var(--glass-border); }
 }
 @media (max-width: 719px) {
   html.kb-open .sheet { top: calc(var(--ard-vvt, 0px) + 8px); height: calc(var(--ard-vvh, 100dvh) - 8px - var(--ard-sheet-gap, 4px)); border-radius: var(--ard-r-here); }
@@ -1231,3 +1289,16 @@ html:is(.glass-nav, .glass-none, [data-glass="nav"], [data-glass="none"]) [data-
    в тёмной — обычные значения --ard-term-* */
 :root:not([data-theme="dark"]) .ard-term--follow { --ard-term-bg: #F4F4F1; --ard-term-ink: #141414; --ard-term-muted: #55554F; --ard-term-line: #D3D3CE; --ard-term-pill: #141414; --ard-term-pill-ink: #F4F4F1; --ard-term-ok: #007A42; } /* 4,9:1 на #F4F4F1 — проходит и как текст (Fima Code 23.12) */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ard-term--follow { --ard-term-bg: #0B0B0A; --ard-term-ink: #E9E9E4; --ard-term-muted: #8A8A85; --ard-term-line: rgba(255, 255, 255, .1); --ard-term-pill: #242421; --ard-term-pill-ink: #E9E9E4; --ard-term-ok: #00E676; } }
+
+/* Стекло внутри окна и у вторичных кнопок — плоско с контуром (AR-15, Suyber п. 70.1, 27.12.2026). Канон ARD — размытие; продукт
+   переключает стиль атрибутом <html data-inner-glass="flat"> (или классом .ard-inner-flat): у .btn.ghost, .icon-btn.glass, .sheet-head .icon-btn,
+   .sheet .card и .sheet .list нет размытия, линия — --control-edge, снаружи контур --glass-contour, фон кнопок — --glass-field
+   (--ard-inner-flat-field), карточек и списков в окне — 78 % --card (--ard-inner-flat-card). Специфичность — как у правил по умолчанию:
+   наведение, нажатие и режимы стекла (glass-nav, glass-none, тона) остаются за своими правилами. */
+:where(html:is([data-inner-glass="flat"], .ard-inner-flat)) :is(.btn.ghost, .icon-btn.glass, .sheet-head .icon-btn, .sheet .card, .sheet .list) {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  border-color: var(--control-edge);
+  box-shadow: 0 0 0 .5px var(--glass-contour), 0 0 0 2px transparent;
+}
+:where(html:is([data-inner-glass="flat"], .ard-inner-flat)) :is(.btn.ghost, .icon-btn.glass, .sheet-head .icon-btn) { background: var(--ard-inner-flat-field, var(--glass-field)); }
+:where(html:is([data-inner-glass="flat"], .ard-inner-flat)) :is(.sheet .card, .sheet .list) { background: var(--ard-inner-flat-card, color-mix(in srgb, var(--card) 78%, transparent)); }

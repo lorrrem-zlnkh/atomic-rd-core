@@ -447,15 +447,22 @@ html.kb-open :is(.ard-fab--app, .ard-fab-stack) { display: none; }
 /* Крестик очистки у большого поля .search (48) и у строки палитры .ard-command__input (23.12.2026, спека Fima Space Б.2).
    Образец — .ard-search-sm__clear: виден только при тексте (:placeholder-shown — у поля нужен placeholder). Круг 22, поле вокруг
    одинаковое сверху, снизу и справа: --ard-clear-gap = (высота поля − 22) / 2. Щелчок и Esc — startSearchFields() */
-:is(.search .field, .ard-command__field) { --ard-clear-gap: calc((48px - 22px) / 2); position: relative; }
+/* Размер круга — --ard-clear-size (по умолчанию 22; Suyber — 32, AR-19). Текст у кнопки растворяется — маска до левого края круга */
+:is(.search .field, .ard-command__field) { --ard-clear-gap: calc((48px - var(--ard-clear-size, 22px)) / 2); position: relative; }
+/* Сверху круг встаёт по центру и отступ от внешнего края сам равен --ard-clear-gap; справа отсчёт идёт от внутреннего края рамки — её толщину (--ard-clear-bw) вычитаем, иначе справа на 1 px больше */
+.search .field { --ard-clear-bw: 1px; }
 .ard-command__field { display: block; }
-:is(.search__clear, .ard-command__clear) { position: absolute; z-index: 3; top: 50%; right: var(--ard-clear-gap); transform: translateY(-50%); display: grid; place-items: center; width: 22px; height: 22px;
+:is(.search__clear, .ard-command__clear) { position: absolute; z-index: 3; top: 50%; right: calc(var(--ard-clear-gap) - var(--ard-clear-bw, 0px)); transform: translateY(-50%); display: grid; place-items: center; width: var(--ard-clear-size, 22px); height: var(--ard-clear-size, 22px);
   padding: 0; border: 0; border-radius: 50%; corner-shape: round; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ard-icon-muted); cursor: pointer; }
 :is(.search__clear, .ard-command__clear):hover { background: color-mix(in srgb, var(--ink) 14%, transparent); color: var(--ink); }
 :is(.search__clear, .ard-command__clear):focus-visible { outline: none; box-shadow: var(--ard-focus-ring); }
 .search .field .search__clear svg, .ard-command__clear svg { position: static; inset: auto; width: 14px; height: 14px; margin: 0; transform: none; fill: none; stroke: currentColor; stroke-width: 2; }
-.search .field:has(> .search__clear) input:not([type="checkbox"]):not([type="file"]), .ard-command__field:has(> .ard-command__clear) > .ard-command__input { padding-right: calc(22px + 2 * var(--ard-clear-gap)); }
-.search .field:has(> .search__clear) input:not([type="checkbox"]):not([type="file"]) { -webkit-mask-image: none; mask-image: none; }
+.search .field:has(> .search__clear) input:not([type="checkbox"]):not([type="file"]), .ard-command__field:has(> .ard-command__clear) > .ard-command__input { padding-right: calc(var(--ard-clear-size, 22px) + 2 * var(--ard-clear-gap)); }
+.search .field:has(> .search__clear) input:not([type="checkbox"]):not([type="file"]) {
+  --ard-clear-end: calc(100% - var(--ard-clear-size, 22px) - 2 * var(--ard-clear-gap));
+  -webkit-mask-image: linear-gradient(to right, #000 calc(var(--ard-clear-end) - var(--ard-fade-x)), rgb(0 0 0 / .4) calc(var(--ard-clear-end) - var(--ard-fade-x) * .45), transparent var(--ard-clear-end));
+  mask-image: linear-gradient(to right, #000 calc(var(--ard-clear-end) - var(--ard-fade-x)), rgb(0 0 0 / .4) calc(var(--ard-clear-end) - var(--ard-fade-x) * .45), transparent var(--ard-clear-end)); }
+.search .field:has(> .search__clear):has(input:placeholder-shown) input:not([type="checkbox"]):not([type="file"]) { -webkit-mask-image: none; mask-image: none; }
 :is(.search .field, .ard-command__field) input::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
 :is(.search .field:has(input:placeholder-shown), .ard-command__field:has(> .ard-command__input:placeholder-shown)) > :is(.search__clear, .ard-command__clear) { display: none; }
 
@@ -1553,18 +1560,34 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 
 /* ===== Эталон Suyber, P2 (14.10.2026) ===== */
 
+/* Бейдж Pro (AR-19, из Suyber: «Pro • Free» у функций с ИИ сторонних поставщиков). Цвета — токены, по умолчанию явные:
+   бейдж читается и на лимонной кнопке, и на тёмном стекле. В кнопке — после подписи; в .icon-btn — по нижнему краю значка;
+   --edge — на верхней кромке кнопки у правого края, половина над ней (у ленты — в обёртке без overflow) */
+:root { --ard-pro-bg: #141414; --ard-pro-fg: #C6F04E; --ard-pro-line: rgb(198 240 78 / .35); }
+.ard-pro-badge { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 18px; padding: 0 8px; border-radius: 9px; corner-shape: round; vertical-align: middle;
+  background: var(--ard-pro-bg); color: var(--ard-pro-fg); border: 1px solid var(--ard-pro-line); font: 800 10px/14px var(--ard-font); letter-spacing: .04em; white-space: nowrap; box-sizing: border-box; }
+.ard-pro-badge i { font-style: normal; opacity: .7; }
+.btn .ard-pro-badge { margin-left: 6px; }
+.icon-btn:has(> .ard-pro-badge) { position: relative; }
+.icon-btn > .ard-pro-badge { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); height: 14px; padding: 0 5px; border-radius: 7px; font-size: 8px; line-height: 12px; gap: 2px; pointer-events: none; }
+.ard-pro-badge--edge { position: absolute; z-index: 2; top: 0; right: 16px; transform: translateY(-50%); margin: 0; box-shadow: 0 0 0 3px var(--bg); pointer-events: none; }
+.btn:has(> .ard-pro-badge--edge) { position: relative; }
+.btn .ard-pro-badge--edge { margin-left: 0; }
+
 /* Слайдер итоговых карточек: на телефоне тянется до краёв экрана и листается по карточке, края растворяются, пока есть что листать (--fl/--fr ставит fade.js), точки следуют за карточками; шире 720 — карточки в ряд без точек */
 .ard-kpi-slider { display: grid; gap: 12px; }
 .ard-kpi-slider__track {
   --fl: 0px; --fr: 32px;
   display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
-  margin: -24px -16px; padding: 24px 16px; scroll-padding-inline: 16px; outline: none;
+  /* Поля — от поля страницы, запас сверху и снизу — под тени карточек (Suyber: 36 / 56, AR-19); касание проходит сквозь запас к соседям */
+  margin: calc(-1 * var(--ard-kpi-slider-shadow-t, 24px)) calc(-1 * var(--ard-page-x, 16px)) calc(-1 * var(--ard-kpi-slider-shadow-b, 24px));
+  padding: var(--ard-kpi-slider-shadow-t, 24px) var(--ard-page-x, 16px) var(--ard-kpi-slider-shadow-b, 24px); scroll-padding-inline: var(--ard-page-x, 16px); outline: none; pointer-events: none;
   -webkit-mask-image: linear-gradient(to right, transparent 0, rgb(0 0 0 / .35) calc(var(--fl) * .35), #000 var(--fl), #000 calc(100% - var(--fr)), rgb(0 0 0 / .35) calc(100% - var(--fr) * .35), transparent 100%);
   mask-image: linear-gradient(to right, transparent 0, rgb(0 0 0 / .35) calc(var(--fl) * .35), #000 var(--fl), #000 calc(100% - var(--fr)), rgb(0 0 0 / .35) calc(100% - var(--fr) * .35), transparent 100%);
 }
 .ard-kpi-slider__track::-webkit-scrollbar { display: none; }
-.ard-kpi-slider__track > * { flex: 0 0 min(78%, 260px); min-width: 0; scroll-snap-align: start; }
-@media (min-width: 720px) { .ard-kpi-slider__track > * { flex: 1 0 190px; } }
+.ard-kpi-slider__track > * { flex: 0 0 min(78%, 260px); min-width: 0; scroll-snap-align: start; pointer-events: auto; }
+@media (min-width: 720px) { .ard-kpi-slider__track { margin-inline: 0; padding-inline: 0; } .ard-kpi-slider__track > * { flex: 1 0 190px; } }
 .ard-kpi-slider__track:focus-visible { outline: 2px solid var(--ard-focus-c, var(--accent)); outline-offset: -2px; border-radius: 20px; }
 .ard-kpi-slider__dots { display: flex; justify-content: center; gap: 6px; }
 .ard-kpi-slider__dots i { width: 6px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 45%, transparent); transition: width .2s, background .2s; }

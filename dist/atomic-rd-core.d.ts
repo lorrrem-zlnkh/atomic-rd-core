@@ -1,4 +1,4 @@
-// Atomic RD 26.5.40.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — типы
+// Atomic RD 26.5.41.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — типы
 // Atomic RD — типы ядра (atomic-rd.js, atomic-rd-core.mjs). Точные объявления — здесь, руками; остальные экспорты сборка допишет
 // объявлениями общего вида (tools/core_types.py): так типы есть у каждого экспорта, а точные — у того, что продукты зовут из кода.
 // Fima Space, 23.12.2026: «JS только из atomic-rd-core, с типами».
@@ -172,6 +172,10 @@ export type ArdFileIconKind = "folder" | "json" | "markdown" | "code" | "markup"
 /** Стопка фантомов под пальцем (AR-20): копия строки, до двух краёв, счётчик; at — над точкой вставки, end(back) — отмена или бросок. */
 /** attrs — адреса продукта, которые копия в стопке снимает (data-task, data-note…); id, role, tabindex, aria-label, data-pick, data-id снимаются всегда */
 export declare function touchStack(src: Element, count?: number, attrs?: string[]): { el: HTMLElement; at(x: number, y: number, ok?: boolean): void; end(back?: boolean): void };
+/** Открыть выбор у <select> из кода, как нажатие на кнопку .gsel (AR-16). С data-picker="sheet" на телефоне — шторка на весь экран, с data-search — поиск. false — список не открыт (disabled, multiple, data-ard-native). */
+export declare function openSelect(select: HTMLSelectElement): boolean;
+/** Закрыть открытый выбор; фокус возвращается на кнопку .gsel. false — ничего не было открыто. */
+export declare function closeSelect(): boolean;
 export declare function fileIcon(name?: string, opts?: { folder?: boolean; open?: boolean }): { icon: string; ext: string; tone: string; kind: ArdFileIconKind };
 /** Детали событий дерева; id — data-id строки ("" если нет). */
 export interface ArdTreeEvents {

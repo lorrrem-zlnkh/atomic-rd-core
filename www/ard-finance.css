@@ -158,6 +158,11 @@ button.ard-fin-card:active { transform: scale(.98); }
 .ard-fin-op__sum small { font-size: 12px; color: var(--ard-fin-in); }
 .ard-fin-op--declined .ard-fin-op__sum b { text-decoration: line-through; color: var(--muted); }
 .ard-fin-op--declined .ard-fin-op__text small { color: var(--ard-fin-bad); }
+/* Действия строкой под текстом и суммой (AR-19, из Suyber .op-row), просроченный платёж, строка-кнопка */
+.ard-fin-op__act { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: var(--ard-s-2); padding: 4px 0; min-width: 0; }
+.ard-fin-op__act select { max-width: 100%; }
+.ard-fin-op--overdue .ard-fin-op__text b { color: var(--warn); }
+button.ard-fin-op { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ard-fin-money--in, .ard-fin-money--in.ard-fin-num { color: var(--ard-fin-in); }
 
 /* Иконка категории: цвет — данные (--hue), иконка темнее фона для контраста */

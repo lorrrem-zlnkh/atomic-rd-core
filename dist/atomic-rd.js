@@ -1,4 +1,4 @@
-// Atomic RD 26.5.40.1 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
+// Atomic RD 26.5.41.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT
 // Иконки интерфейса — набор Lucide (ISC), как в Figma «Presentation Kit → Иконки (Lucide)». Собирает ard/icons-build.py
 export const I = {
   overview: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /><path d="M21.21 15.89A10 10 0 1 1 8 2.83" /></svg>',
@@ -320,30 +320,114 @@ function enhance(sel) {
   if (lab) { const f = e => { e.preventDefault(); btn.focus(); }; lab.addEventListener("click", f); labelClicks.set(sel, [lab, f]); }
 }
 
-function show(sel, btn) {
-  close();
-  const menu = document.createElement("div");
-  menu.className = "gsel-menu";
-  menu.setAttribute("role", "listbox");
+// Выбор шторкой и поиском (AR-16, Suyber п. 70.4, 26.12.2026).
+//   <select data-picker="sheet"> — на телефоне (до 719 px) открывается шторкой на весь экран: .gsel-sheet над .gsel-scrim,
+//     прокрутка страницы заперта (html.gsel-lock); Esc, щелчок по подложке и крестик закрывают, фокус возвращается на кнопку.
+//   <select data-search="Подсказка"> — сверху поле поиска (.gsel-search), если пунктов больше GSEL_SEARCH_FROM; ищет по тексту,
+//     value, data-name и data-find; пусто — «Ничего не нашлось» (.gsel-none). Высота списка при поиске не меняется.
+//   Две и больше <optgroup> — вкладки групп (.gsel-tabs); с поиском они внизу. Нашлось только в соседней группе — она открывается сама.
+//   <option data-name="…"> — подпись серым после текста пункта (.gsel-name), не влезла — растворяется.
+const GSEL_SEARCH_FROM = 8;
+const GSEL_PHONE = "(max-width: 719px)";
+const gselNorm = (s) => String(s ?? "").toLowerCase().replace(/ё/g, "е").trim();
+const gselEn = (el) => /^en/.test(el?.closest?.("[lang]")?.getAttribute("lang") || document.documentElement.lang || "ru");
+const gselSheet = (sel) => sel.dataset.picker === "sheet" && matchMedia(GSEL_PHONE).matches;
+const GSEL_CHECK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>`;
+
+function gselFill() {
+  const { sel, menu, list } = open, groups = [...sel.querySelectorAll(":scope > optgroup")];
+  open.groups = groups.length > 1 ? groups.length : 0;
+  const tabs = menu.querySelector(".gsel-tabs");
+  tabs.textContent = ""; tabs.hidden = !open.groups;
+  if (open.groups) groups.forEach((g, gi) => { const b = document.createElement("button"); b.type = "button"; b.dataset.g = gi; b.textContent = g.label; tabs.append(b); });
+  list.textContent = "";
   [...sel.options].forEach((o, i) => {
     const it = document.createElement("div");
     it.className = "gsel-opt";
     it.setAttribute("role", "option");
     it.setAttribute("aria-selected", String(o.selected));
     it.dataset.i = i;
-    it.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span></span>`;
+    const g = groups.indexOf(o.parentElement); if (g >= 0) it.dataset.g = g;
+    it.innerHTML = `${GSEL_CHECK}<span></span>`;
     it.lastChild.textContent = o.textContent;
+    if (o.dataset.name) { const n = document.createElement("span"); n.className = "gsel-name"; n.textContent = o.dataset.name; it.append(" ", n); }
+    it._find = gselNorm([o.value, o.textContent, o.dataset.name, o.dataset.find].join(" "));
+    it._code = gselNorm(o.value);
     if (o.disabled) it.setAttribute("aria-disabled", "true");
-    menu.append(it);
+    list.append(it);
   });
+  open.home = Math.max(0, groups.indexOf(sel.selectedOptions[0]?.parentElement));
+  gselApply();
+}
+
+// Что видно: пункты группы под запрос. В выбранной группе пусто, а в соседней нашлось — открывается соседняя; вкладку выбрали руками — остаётся она
+function gselApply() {
+  const opts = [...open.list.querySelectorAll(".gsel-opt")], words = open.q.split(/\s+/).filter(Boolean);
+  const hits = opts.filter((o) => words.every((w) => o._find.includes(w))), of = (o) => +(o.dataset.g ?? 0);
+  if (open.groups) {
+    const exact = hits.filter((o) => o._code === open.q).map(of);
+    open.group = !open.q || open.pinned || (exact.length ? exact.includes(open.home) : !hits.length || hits.some((o) => of(o) === open.home)) ? open.home : exact[0] ?? of(hits[0]);
+    open.menu.querySelectorAll(".gsel-tabs button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.g === open.group)));
+  }
+  const on = new Set(hits.filter((o) => !open.groups || of(o) === open.group));
+  opts.forEach((o) => { o.hidden = !on.has(o); });
+  const none = open.menu.querySelector(".gsel-none"); if (none) none.hidden = on.size > 0;
+}
+const gselVisible = () => [...open.list.querySelectorAll(".gsel-opt:not([hidden])")].map((o) => +o.dataset.i);
+function gselReveal() {
+  const vis = gselVisible(), s = open.sel.selectedIndex;
+  open.list.scrollTop = 0;
+  highlight(vis.includes(s) ? s : vis[0] ?? -1);
+}
+function gselGroup(g) {
+  if (!open?.groups) return;
+  open.home = g; open.pinned = true;
+  gselApply(); gselReveal();
+}
+function gselMove(step) {
+  const vis = gselVisible(), at = vis.indexOf(open.active);
+  if (vis.length) highlight(vis[at < 0 ? 0 : Math.min(vis.length - 1, Math.max(0, at + step))]);
+}
+
+function show(sel, btn) {
+  close();
+  const sheet = gselSheet(sel), en = gselEn(sel), title = gselName(sel), find = sel.hasAttribute("data-search") && sel.options.length > GSEL_SEARCH_FROM;
+  const menu = document.createElement("div");
+  menu.className = (sheet ? "gsel-sheet" : "gsel-menu") + (find ? " has-search" : "");
+  const tabs = `<div class="seg gsel-tabs" role="group" hidden></div>`;
+  const head = sheet ? `<div class="gsel-sheet-head"><h2></h2><button type="button" class="gsel-close" aria-label="${en ? "Close" : "Закрыть"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>` : "";
+  const search = find ? `<div class="search gsel-search"><div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></div></div>` : "";
+  menu.innerHTML = `${head}${find ? search : tabs}<div class="gsel-list" role="listbox"></div>${find ? `<p class="gsel-none" role="status" hidden>${en ? "Nothing found" : "Ничего не нашлось"}</p>${tabs}` : ""}`;
+  const list = menu.querySelector(".gsel-list"), input = menu.querySelector(".gsel-search input");
+  if (title) list.setAttribute("aria-label", title);
+  if (input) { const ph = sel.dataset.search || (en ? "Search" : "Поиск"); input.placeholder = ph; input.setAttribute("aria-label", ph); }
+  let scrim = null;
+  if (sheet) {
+    menu.setAttribute("role", "dialog"); menu.setAttribute("aria-modal", "true"); menu.tabIndex = -1;
+    if (title) { menu.setAttribute("aria-label", title); menu.querySelector("h2").textContent = title; }
+    scrim = document.createElement("div");
+    scrim.className = "gsel-scrim";
+    scrim.addEventListener("click", () => close(true));
+    document.body.append(scrim);
+    document.documentElement.classList.add("gsel-lock");
+  }
   document.body.append(menu);
-  place(menu, btn);
   const r0 = btn.getBoundingClientRect();
-  open = { sel, btn, menu, active: sel.selectedIndex, at: { top: r0.top, left: r0.left } };
+  open = { sel, btn, menu, list, scrim, sheet, active: sel.selectedIndex, q: "", pinned: false, at: { top: r0.top, left: r0.left } };
+  gselFill();
+  if (!sheet) place(menu, btn);
   btn.setAttribute("aria-expanded", "true");
-  highlight(open.active);
-  menu.addEventListener("pointerdown", e => e.preventDefault());
-  menu.addEventListener("click", e => {
+  highlight(open.active, true);
+  // Esc в type="search" сначала закрывает меню, потом браузер сам очищает поле и шлёт input — закрытому меню он уже не нужен
+  input?.addEventListener("input", () => { if (open?.menu !== menu) return; open.q = gselNorm(input.value); open.pinned = false; gselApply(); gselReveal(); });
+  // С мышью можно сразу печатать; на телефоне клавиатура появляется, только когда нажали на поиск. Шторка берёт фокус себе
+  if (input && !sheet && matchMedia("(hover: hover)").matches) input.focus({ preventScroll: true });
+  else if (sheet) menu.focus({ preventScroll: true });
+  if (!sheet) menu.addEventListener("pointerdown", (e) => { if (!e.target.closest("input")) e.preventDefault(); }); // фокус остаётся на поле
+  menu.addEventListener("click", (e) => {
+    if (e.target.closest(".gsel-close")) return close(true);
+    const tab = e.target.closest(".gsel-tabs button");
+    if (tab) return gselGroup(+tab.dataset.g);
     const it = e.target.closest(".gsel-opt");
     if (it && it.getAttribute("aria-disabled") !== "true") pick(+it.dataset.i);
   });
@@ -352,33 +436,39 @@ function show(sel, btn) {
 
 function place(menu, btn) {
   const r = btn.getBoundingClientRect(), vh = window.innerHeight, vw = document.documentElement.clientWidth;
-  menu.style.minWidth = `${Math.min(Math.max(r.width, 200), vw - 16)}px`;
+  const find = menu.classList.contains("has-search");
+  menu.style.minWidth = `${Math.min(Math.max(r.width, find ? 300 : 200), vw - 16)}px`;
   menu.style.maxWidth = `${vw - 16}px`;
   // Ширина — настоящая: длинные варианты делают список шире кнопки, и у правого края он уходил за экран
   menu.style.left = `${Math.max(8, Math.min(r.left, vw - menu.offsetWidth - 8))}px`;
   // Высота — по месту в окне (решение Дениса 24.12.2026): помещается — весь список без прокрутки; предела 320 больше нет.
-  // Снизу тесно, а сверху места больше — меню над полем; не помещается и там — прокрутка внутри меню
-  menu.style.maxHeight = "none";
-  const h = menu.scrollHeight;
+  // Снизу тесно, а сверху места больше — меню над полем; не помещается и там — прокрутка у списка внутри меню.
+  // С поиском высота закреплена (420): сколько бы ни нашлось, меню не прыгает
+  menu.style.maxHeight = "none"; menu.style.height = "";
+  const h = find ? 420 : menu.scrollHeight;
   const below = vh - r.bottom - 8, above = r.top - 8;
   if (below >= h || below >= above) { menu.style.top = `${r.bottom + 6}px`; menu.style.maxHeight = `${Math.max(0, below - 6)}px`; }
   else { menu.style.top = `${Math.max(8, r.top - 6 - Math.min(h, above - 6))}px`; menu.style.maxHeight = `${Math.max(0, above - 6)}px`; menu.classList.add("up"); }
+  if (find) menu.style.height = `${Math.min(h, parseFloat(menu.style.maxHeight))}px`;
   if (open?.btn === btn) open.at = { top: r.top, left: r.left };
 }
 
-function highlight(i) {
+function highlight(i, center = false) {
   if (!open) return;
   open.active = i;
-  open.menu.querySelectorAll(".gsel-opt").forEach(o => o.classList.toggle("active", +o.dataset.i === i));
-  // Прокручивается только само меню: scrollIntoView двигал и страницу под ним
-  const m = open.menu, it = m.querySelector(".gsel-opt.active");
-  if (it) { const top = it.offsetTop, bottom = top + it.offsetHeight; if (top < m.scrollTop) m.scrollTop = top - 6; else if (bottom > m.scrollTop + m.clientHeight) m.scrollTop = bottom - m.clientHeight + 6; }
+  open.list.querySelectorAll(".gsel-opt").forEach(o => o.classList.toggle("active", +o.dataset.i === i));
+  // Прокручивается только сам список: scrollIntoView двигал и страницу под ним
+  const l = open.list, it = l.querySelector(".gsel-opt.active");
+  if (!it) return;
+  const top = it.getBoundingClientRect().top - l.getBoundingClientRect().top + l.scrollTop, bottom = top + it.offsetHeight;
+  if (center) { if (bottom > l.clientHeight) l.scrollTop = Math.max(0, top - (l.clientHeight - it.offsetHeight) / 2); }
+  else if (top < l.scrollTop) l.scrollTop = top - 6; else if (bottom > l.scrollTop + l.clientHeight) l.scrollTop = bottom - l.clientHeight + 6;
 }
 
 function pick(i) {
   const { sel, btn } = open;
   close();
-  btn.focus();
+  btn.focus({ preventScroll: true });
   if (sel.selectedIndex === i) return;
   sel.selectedIndex = i;
   btn.firstChild.textContent = label(sel);
@@ -386,12 +476,26 @@ function pick(i) {
   sel.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-function close() {
+function close(refocus = false) {
   if (!open) return;
-  open.btn.setAttribute("aria-expanded", "false");
-  open.menu.remove();
+  const { btn, menu, scrim } = open;
+  btn.setAttribute("aria-expanded", "false");
+  menu.remove();
+  scrim?.remove();
+  document.documentElement.classList.remove("gsel-lock");
   open = null;
+  if (refocus && btn.isConnected) btn.focus({ preventScroll: true });
 }
+
+/* Открыть и закрыть выбор из кода (AR-16): openSelect(select) — как нажатие на кнопку .gsel (шторка на телефоне, если data-picker="sheet");
+   closeSelect() — закрыть открытый, фокус возвращается на кнопку. */
+export function openSelect(sel) {
+  const btn = enhanceSelect(sel);
+  if (!btn || btn.disabled) return false;
+  show(sel, btn);
+  return true;
+}
+export function closeSelect() { if (!open) return false; close(true); return true; }
 
 // Значение могли поменять из кода (sel.value = …) — подпись сверяется после каждого действия
 function refresh() {
@@ -407,15 +511,15 @@ function listen() {
   if (listening) return;
   listening = true;
   ["click", "input", "change", "keyup"].forEach(t => document.addEventListener(t, () => queueMicrotask(refresh), true));
-  document.addEventListener("pointerdown", e => { if (open && !open.menu.contains(e.target) && !open.btn.contains(e.target)) close(); }, true);
+  document.addEventListener("pointerdown", e => { if (open && !open.sheet && !open.menu.contains(e.target) && !open.btn.contains(e.target)) close(); }, true);
   // Размер окна поменяли (поворот, клавиатура, край окна) — список остаётся открытым у своей кнопки; закрывается, только если кнопка ушла с экрана.
   // Прокрутка, которую вызвал сам новый размер, список не закрывает
-  let sized = 0;
+  let sized = -Infinity;   // не 0: иначе первые 300 мс жизни страницы прокрутка меню не закрывала
   window.addEventListener("resize", () => {
-    if (!open) return;
+    if (!open || open.sheet) return;
     sized = performance.now();
     requestAnimationFrame(() => requestAnimationFrame(() => {   // второй кадр: страница сначала возвращается на прежнее место (keepScrollPlace)
-      if (!open) return;
+      if (!open || open.sheet) return;
       const r = open.btn.getBoundingClientRect();
       if (!r.width || r.bottom < 0 || r.top > window.innerHeight) return close();
       open.menu.classList.remove("up"); place(open.menu, open.btn);
@@ -424,19 +528,27 @@ function listen() {
   // Прокрутка закрывает меню, только если поле реально уехало (сдвиг больше 2 px от места при открытии): прокрутка соседнего блока,
   // докрутка страницы на месте и прокрутка самого меню список не закрывают
   window.addEventListener("scroll", e => {
-    if (!open || open.menu.contains(e.target) || performance.now() - sized <= 300) return;
+    if (!open || open.sheet || open.menu.contains(e.target) || performance.now() - sized <= 300) return;
     const r = open.btn.getBoundingClientRect();
     if (Math.abs(r.top - open.at.top) > 2 || Math.abs(r.left - open.at.left) > 2) close();
   }, true);
   document.addEventListener("keydown", e => {
-    if (!open) return;
+    if (!open || e.isComposing) return;
     if (!open.btn.isConnected) return close();
-    const n = open.sel.options.length;
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); const b = open.btn; close(); b.focus(); }
-    else if (e.key === "ArrowDown") { e.preventDefault(); highlight(Math.min(n - 1, open.active + 1)); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); highlight(Math.max(0, open.active - 1)); }
-    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(open.active); }
-    else if (e.key === "Tab") close();
+    const typing = e.target.closest?.(".gsel-search input");
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); gselMove(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); gselMove(-1); }
+    else if (open.groups && !(typing && typing.value) && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { e.preventDefault(); gselGroup((open.group + (e.key === "ArrowRight" ? 1 : open.groups - 1)) % open.groups); }
+    else if ((e.key === "Enter" || (e.key === " " && !typing)) && !e.target.closest?.(".gsel-close, .gsel-tabs")) { e.preventDefault(); if (open.active >= 0) pick(open.active); }
+    else if (e.key === "Tab") {
+      if (!open.sheet) return close();
+      // Шторка — окно: Tab ходит по её кнопкам и полю, наружу не выходит
+      const f = [...open.menu.querySelectorAll("button:not([hidden] *), input")].filter((x) => x.getClientRects().length);
+      if (!f.length) { e.preventDefault(); return; }
+      const at = f.indexOf(document.activeElement), next = e.shiftKey ? (at <= 0 ? f.length - 1 : at - 1) : (at < 0 || at === f.length - 1 ? 0 : at + 1);
+      e.preventDefault(); f[next].focus();
+    }
   }, true);
 }
 
@@ -509,7 +621,7 @@ export function startClipFade(root = document, selector = ".gsel > span, .ard-pr
 
 // Однострочный текст компонентов: правила, где раньше стояло многоточие (text-overflow: clip в CSS)
 const TEXT = [
-  ".ard-fade-text", ".btn--nowrap > span:not([data-icon], .pro-badge, .ard-badge)", ".row .t", ".row .s", ".ard-shots__file small", ".ard-checklist__title", ".ard-checklist__sub", ".gsel span", ".leg > span:not(.bar):not(.v)", ".shot-file small", ".day .names span", ".ic span",
+  ".ard-fade-text", ".btn--nowrap > span:not([data-icon], .pro-badge, .ard-pro-badge, .ard-badge)", ".row .t", ".row .s", ".ard-shots__file small", ".ard-checklist__title", ".ard-checklist__sub", ".gsel span", ".leg > span:not(.bar):not(.v)", ".shot-file small", ".day .names span", ".ic span",
   ".ard-appbar__title", ".ard-list-item__headline", ".ard-navdrawer__label", ".ard-searchbar__text", ".ard-combobox__input", ".ard-combobox__text",
   ".ard-acc-balance__cap", ".ard-acc-conv__top b", ".ard-acc-menu__item b", ".ard-acc-person .ard-acc-tile__cap", ".ard-acc-row__sub", ".ard-acc-row__title", ".ard-acc-thread__who b",
   ".ard-call-fav__name span", ".ard-call-recent__name", ".ard-chat-row__name", ".ard-keypad__number", ".ard-gcall-bar__name", ".ard-gcall-person__name", ".ard-gcall-tile__name",
@@ -3358,7 +3470,7 @@ export function startSettingsWindows(root = document) {
     if (e.key === "Escape") {
       if (e.defaultPrevented) return;
       // Открытый выпадающий список закрывает сам себя
-      if (t?.closest('.gsel[aria-expanded="true"], .gsel-menu')) return;
+      if (t?.closest('.gsel[aria-expanded="true"], .gsel-menu, .gsel-sheet, .gsel-scrim')) return;
       const inp = stSearch(win);
       if (t === inp && inp.value) { e.preventDefault(); inp.value = ""; filterSettings(win, ""); return; }
       // Закрывает Esc только модальное окно; окно --inline в потоке страницы остаётся
@@ -6320,7 +6432,7 @@ export function setTheme(v) {
 // Метки ard:private-* сборка build.sh заменяет вызовами закрытой части (ИИ-чат); в открытом ядре они остаются комментариями
 export function init() { startRevealButtons(); fillIcons(); startGlass(); startLiquidGlass(); startGlassSelects(); startFades(); startViewport(); startAvatarLoading(); startSwipeDelete(); startSwipeAway(); startBoards(); startLightbox(); startShare(); startAdaptiveCalendars(); startTooltips(); startSheetHeads(); startClipFade(); startSearchFields(); startCompare(); startCarousels(); startClamps(); startToasters(); startAutoGrow(); startEditor(); startDropZones(); startUploadPanels(); startFilterBars(); startDocTabs(); startTrees(); startNodes(); startTimelines(); startPlayers(); startSubtitles(); startAnnotations(); startDevices(); startLoginRequests(); startLoginWaits(); startSyncConflicts(); startCommentThreads(); startSettingsWindows(); /* ard:private-init */ }
 // Метка «система загружена»: поведение секций «Сайт» (atomic-rd-site.js) тогда не рисует иконки само
-globalThis.AtomicRD = { setIconSource, handlesEscape, ARD_ESCAPE, startRevealButtons, toggleReveal, startDevices, askDeviceSignout, cancelDeviceSignout, signOutDevice, startLoginRequests, openLoginRequest, answerLoginRequest, failLoginRequest, askLoginRequest, cancelLoginRequest, startLoginWaits, openLoginWait, setLoginWait, setLoginWaitOffline, fileKind, fimaThumb, isZip, TEXT_VIEW_MAX, startSyncConflicts, resolveSyncConflict, parseScheme, renderScheme, clusterPins, clusterView, COMMENT_PIN, startAutoGrow, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startZoom, setZoom, startPropSections, setPropSection, virtualTree, toast, startToasters, placeToasts, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, hiddenDocTabs, openDocTabsMenu, closeDocTabsMenu, openTabLauncher, closeTabLauncher, startTrees, focusTreeItem, selectTreeItem, toggleTreeItem, enhanceSelect, syncSelect, releaseSelect, nodeEdgePath, nodePortCenter, layoutNodeEdges, nodePortsCompatible, markNodeLinks, clearNodeLinks, startNodePalette, openNodePalette, closeNodePalette, filterNodePalette, startMinimaps, setMinimapView, startNodes, MONTAGE, formatTimecode, parseTimecode, timecodeWords, clipLabel, timelineScale, timelineTicks, waveformPath, setTimelineTime, refreshTimeline, startTimelines, setPlayerState, startPlayers, setSubtitlesTime, startSubtitles, startMontage, startCarousels, refreshCarousels, goCarousel, startClamps, setClamp, ANNOTATION_CATEGORIES, ANNOTATION_PROPS, annotationMarkdown, startAnnotations, startCommentThreads, openCommentThread, closeCommentThread, setCommentResolved, updateMentions, closeMentions, pickMention, placeMenuBeside, fileIcon, setTreeExpanded, startSettingsWindows, openSettings, closeSettings, showSettingsSection, backSettings, filterSettings, resetSettings, refreshSettings, touchStack, /* ard:private-exports */ };
+globalThis.AtomicRD = { setIconSource, handlesEscape, ARD_ESCAPE, startRevealButtons, toggleReveal, startDevices, askDeviceSignout, cancelDeviceSignout, signOutDevice, startLoginRequests, openLoginRequest, answerLoginRequest, failLoginRequest, askLoginRequest, cancelLoginRequest, startLoginWaits, openLoginWait, setLoginWait, setLoginWaitOffline, fileKind, fimaThumb, isZip, TEXT_VIEW_MAX, startSyncConflicts, resolveSyncConflict, parseScheme, renderScheme, clusterPins, clusterView, COMMENT_PIN, startAutoGrow, startPageScrollbar, startAdaptiveCalendars, startEditor, startNumFields, setNumFieldValue, bindNumFieldToken, evalExpression, createColorPicker, startColorPickers, parseColor, formatColor, createGradientEditor, startGradientEditors, gradientCss, startToolbars, startZoom, setZoom, startPropSections, setPropSection, virtualTree, toast, startToasters, placeToasts, startTooltips, dragGhost, stopDragGhost, startSheetHeads, startClipFade, startSearchFields, startRefresh, startMacWindow, startCompare, setMacFullscreen, fillIcons, setTheme, showToast, hideToast, lockScroll, unlockScroll, openLightbox, closeLightbox, glassLevel, setGlassLevel, autoGlassLevel, refreshLiquidGlass, setGlassStyle, liquidVars, LIQUID_PRESETS, startDropZones, startUploadPanels, startFilterBars, startDocTabs, selectDocTab, closeDocTab, hiddenDocTabs, openDocTabsMenu, closeDocTabsMenu, openTabLauncher, closeTabLauncher, startTrees, focusTreeItem, selectTreeItem, toggleTreeItem, enhanceSelect, syncSelect, releaseSelect, nodeEdgePath, nodePortCenter, layoutNodeEdges, nodePortsCompatible, markNodeLinks, clearNodeLinks, startNodePalette, openNodePalette, closeNodePalette, filterNodePalette, startMinimaps, setMinimapView, startNodes, MONTAGE, formatTimecode, parseTimecode, timecodeWords, clipLabel, timelineScale, timelineTicks, waveformPath, setTimelineTime, refreshTimeline, startTimelines, setPlayerState, startPlayers, setSubtitlesTime, startSubtitles, startMontage, startCarousels, refreshCarousels, goCarousel, startClamps, setClamp, ANNOTATION_CATEGORIES, ANNOTATION_PROPS, annotationMarkdown, startAnnotations, startCommentThreads, openCommentThread, closeCommentThread, setCommentResolved, updateMentions, closeMentions, pickMention, placeMenuBeside, fileIcon, setTreeExpanded, startSettingsWindows, openSettings, closeSettings, showSettingsSection, backSettings, filterSettings, resetSettings, refreshSettings, touchStack, openSelect, closeSelect, /* ard:private-exports */ };
 // Нодовый холст: клавиатура, состояние, подтверждение расхода (26.5.35.0) — отдельной строкой
 Object.assign(globalThis.AtomicRD, { nodePortLabel, labelNodePorts, startNodeKeyboard, startNodeLink, cancelNodeLink, connectNodePorts, removeNodeEdge, moveNode, setNodeState, startRunConfirms, openRunConfirm, closeRunConfirm });
 // Автозапуск. <html data-ard-manual> — ручной режим: модуль только экспортирует функции, продукт сам вызывает нужные

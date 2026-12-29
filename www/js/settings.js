@@ -205,7 +205,7 @@ export function startSettingsWindows(root = document) {
     if (e.key === "Escape") {
       if (e.defaultPrevented) return;
       // Открытый выпадающий список закрывает сам себя
-      if (t?.closest('.gsel[aria-expanded="true"], .gsel-menu')) return;
+      if (t?.closest('.gsel[aria-expanded="true"], .gsel-menu, .gsel-sheet, .gsel-scrim')) return;
       const inp = stSearch(win);
       if (t === inp && inp.value) { e.preventDefault(); inp.value = ""; filterSettings(win, ""); return; }
       // Закрывает Esc только модальное окно; окно --inline в потоке страницы остаётся
