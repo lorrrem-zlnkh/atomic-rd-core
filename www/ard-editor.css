@@ -162,7 +162,7 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
 /* ======================= Панель инструментов холста .ard-toolbar ======================= */
 /* role="toolbar", roving tabindex стрелками. Группа: инструмент + стрелка раскрытия + меню; выбранный из меню встаёт на место группы. */
 .ard-toolbar { --ard-r-here: var(--ard-r-row); --ard-pad-here: 4px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
-  position: relative; display: inline-flex; align-items: center; gap: 2px; padding: var(--ard-pad-here); border-radius: var(--ard-r-here);
+  position: relative; display: inline-flex; align-items: center; gap: 2px; max-width: 100%; box-sizing: border-box; padding: var(--ard-pad-here); border-radius: var(--ard-r-here);   /* не шире контейнера: в узкой колонке название .ard-run-op сжимается с многоточием, цена видна (AR-22, 29.12.2026; Flutter — ArdRunOpButton, Flexible) */
   background: var(--card); border: 1px solid var(--ard-hairline); box-shadow: 0 4px 16px rgb(0 0 0 / .08); color: var(--ink); }
 .ard-toolbar[aria-orientation="vertical"] { flex-direction: column; }
 .ard-toolbar__tool, .ard-toolbar__more { display: grid; place-items: center; flex: none; height: 32px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer;

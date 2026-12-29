@@ -1,4 +1,4 @@
-/* Atomic RD 26.5.41.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — в слое @layer ard */
+/* Atomic RD 26.5.42.0 — открытое ядро (https://github.com/lorrrem-zlnkh/atomic-rd-core), MIT — в слое @layer ard */
 @property --vt-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --ard-liquid-filter { syntax: "*"; inherits: false; }
 @layer ard {
@@ -1790,6 +1790,7 @@ html[data-ard-dragging="none"], html[data-ard-dragging="none"] * { cursor: no-dr
 }
 .ard-sidesheet[hidden] { display: none; }
 .ard-sidesheet__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 16px 8px 20px; }
+.ard-sidesheet__head > :first-child { min-width: 0; }   /* название сжимается, кнопки справа не уходят за край узкой панели (AR-25, 29.12.2026) */
 .ard-sidesheet__title { margin: 0; font-size: 18px; line-height: 24px; font-weight: 800; }
 .ard-sidesheet__body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 16px; padding: 16px 20px 40px;
   -webkit-mask-image: linear-gradient(transparent, var(--black) 24px, var(--black) calc(100% - 64px), transparent); mask-image: linear-gradient(transparent, var(--black) 24px, var(--black) calc(100% - 64px), transparent); }
@@ -2371,13 +2372,22 @@ html:is([data-glass-tone="light"]):not(.glass-nav, .glass-none, [data-glass="nav
   -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); box-shadow: var(--glass-shadow), var(--glass-hl); }
 /* Подпись не шире своей ячейки: пять разделов на 320 — кегль меньше, соседние названия не слипаются */
 .ard-navbar__item { container-type: inline-size; }
+/* Значок 56 не шире ячейки: в ячейке 48 он растягивал дорожку сетки, и подпись съезжала вправо. Flutter так же — 56 в Expanded сжимается до ячейки */
+.ard-navbar__item { grid-template-columns: minmax(0, 1fr); }
+.ard-navbar__icon { max-width: 100%; }
 /* 14 % ширины ячейки: на телефоне (5 разделов на 393) — 10 px, как в iOS, «Календарь» целиком; от ячейки 86 px — 12 px */
-.ard-navbar__label { font-size: clamp(9px, 14cqi, 12px); }
+/* Пять разделов на 320 (ячейка 48): с полом 9 px «Календарь» и «Документы» налезали друг на друга — пол 8 px, как FittedBox во Flutter (AR-23, 29.12.2026) */
+.ard-navbar__label { font-size: clamp(9px, 14cqi, 12px); white-space: nowrap; }
+/* Пол 8 — только в ячейке уже 52 (320 и меньше): на 393 (ячейка 58) FS-109 держит подпись не мельче 9 */
+@container (max-width: 52px) { .ard-navbar__label { font-size: clamp(8px, 14cqi, 12px); } }
 /* Компактная высота — ландшафт телефона (Fima Space FS-109): значок и подпись в строку, панель 54, пункт 44 */
 .ard-navbar--compact { height: 54px; padding: 5px 6px; }
 .ard-navbar--compact .ard-navbar__item { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; }
 .ard-navbar--compact .ard-navbar__icon { width: 40px; height: 28px; flex: none; }
 .ard-navbar--compact .ard-navbar__label { font-size: 12px; white-space: nowrap; }
+/* Ячейка уже 96 (пять разделов на портретном экране): значок и подпись в строку не помещаются — остаётся значок,
+   подпись скрыта только визуально и остаётся именем пункта (AR-23, 29.12.2026). Ландшафт от 568 — ячейка ~109, подписи видны */
+@container (max-width: 95px) { .ard-navbar--compact .ard-navbar__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 @media (max-height: 500px) and (orientation: landscape) { .ard-navbar--auto-compact { height: 54px; padding: 5px 6px; }
   .ard-navbar--auto-compact .ard-navbar__item { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; }
   .ard-navbar--auto-compact .ard-navbar__icon { width: 40px; height: 28px; flex: none; }
@@ -3286,6 +3296,8 @@ html.kb-open[data-ard-toasts="narrow"] :is(.ard-toaster, .toast, .ard-snackbar--
 .ard-toaster__toast:has(> .ard-toaster__text, > .ard-toaster__progress) { grid-template-rows: auto auto; }
 .ard-toaster__toast:has(> .ard-toaster__text):has(> .ard-toaster__progress) { grid-template-rows: auto auto auto; }
 .ard-toaster__toast > :is(.ard-toaster__icon, .ard-toaster__action, .ard-toaster__copy, .ard-toaster__close) { grid-row: 1 / -1; align-self: center; }
+/* Телефон уже 360: кнопка действия под текстом — рядом она сжимала заголовок до столбика букв (разбор responsive 29.12.2026; Flutter — ArdToastSurface, тот же порог; 390 и шире — прежняя строка) */
+@media (max-width: 359px) { .ard-toaster__toast > .ard-toaster__action { grid-row: auto; grid-column: 2; justify-self: start; margin-top: 4px; } }
 .ard-toaster__toast:nth-child(n + 4) { opacity: 0; pointer-events: none; }
 .ard-toaster:hover .ard-toaster__toast, .ard-toaster:focus-within .ard-toaster__toast, .ard-toaster--expanded .ard-toaster__toast {
   transform: translateY(calc(var(--y, calc(var(--i) * (100% + 8px))) * -1)); opacity: 1; pointer-events: auto; }
@@ -3994,6 +4006,8 @@ input.ard-list-item__switch:focus-visible { outline: none; box-shadow: var(--ard
 .ard-doc-share { flex: none; gap: 6px; padding-left: 12px; white-space: nowrap; }
 .ard-doc-share svg { width: 16px; height: 16px; }
 @container ard-doc-head (max-width: 480px) { .ard-doc-share { width: 36px; padding: 0; } .ard-doc-share__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+/* Телефон 320: соавторы, масштаб и «Поделиться» не влезали в шапку на 12 px — остаётся первый соавтор, остальные в подписи группы (29.12.2026) */
+@container ard-doc-head (max-width: 300px) { .ard-doc-actions .ard-avatar-group > :nth-child(n+2) { display: none; } }
 /* Под пальцем у кнопки-иконки 36 зона растёт до 44 и по ширине (у .btn — только по высоте) */
 @media (pointer: coarse) { .ard-doc-share::after { inset: min(0px, calc((100% - var(--ard-hit, 44px)) / 2)); } }
 
@@ -4266,7 +4280,7 @@ html[data-pointer-away] .ard-edge-back:hover .ard-edge-back__btn:not(:focus-visi
 .ard-upload { --ard-r-here: var(--ard-r-lg); --ard-pad-here: var(--ard-s-2); position: fixed; z-index: 62; left: 50%; bottom: calc(var(--ard-upload-edge, 16px) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
   display: grid; gap: var(--ard-s-1); box-sizing: border-box; width: min(440px, calc(100vw - 2 * var(--ard-upload-edge, 16px))); padding: var(--ard-pad-here) var(--ard-pad-here) var(--ard-pad-here) var(--ard-s-3);
   border-radius: var(--ard-r-here); background: var(--glass-strong); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-blur-strong); backdrop-filter: var(--glass-blur-strong); }
-.ard-upload--inline { position: relative; left: auto; bottom: auto; transform: none; z-index: auto; }
+.ard-upload--inline { position: relative; left: auto; bottom: auto; transform: none; z-index: auto; max-width: 100%; }   /* в потоке ширина от окна не должна выходить за контейнер */
 .ard-upload__head { display: flex; align-items: center; gap: var(--ard-s-2); min-width: 0; }
 .ard-upload__text { display: grid; flex: 1; min-width: 0; }
 .ard-upload__title { font: var(--ard-label); font-size: 13px; color: var(--ink); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -8937,7 +8951,7 @@ html[data-ard-scrubbing], html[data-ard-scrubbing] * { cursor: ew-resize !import
 /* ======================= Панель инструментов холста .ard-toolbar ======================= */
 /* role="toolbar", roving tabindex стрелками. Группа: инструмент + стрелка раскрытия + меню; выбранный из меню встаёт на место группы. */
 .ard-toolbar { --ard-r-here: var(--ard-r-row); --ard-pad-here: 4px; --ard-r-in: max(var(--ard-r-xs), calc(var(--ard-r-here) - var(--ard-pad-here)));
-  position: relative; display: inline-flex; align-items: center; gap: 2px; padding: var(--ard-pad-here); border-radius: var(--ard-r-here);
+  position: relative; display: inline-flex; align-items: center; gap: 2px; max-width: 100%; box-sizing: border-box; padding: var(--ard-pad-here); border-radius: var(--ard-r-here);   /* не шире контейнера: в узкой колонке название .ard-run-op сжимается с многоточием, цена видна (AR-22, 29.12.2026; Flutter — ArdRunOpButton, Flexible) */
   background: var(--card); border: 1px solid var(--ard-hairline); box-shadow: 0 4px 16px rgb(0 0 0 / .08); color: var(--ink); }
 .ard-toolbar[aria-orientation="vertical"] { flex-direction: column; }
 .ard-toolbar__tool, .ard-toolbar__more { display: grid; place-items: center; flex: none; height: 32px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer;

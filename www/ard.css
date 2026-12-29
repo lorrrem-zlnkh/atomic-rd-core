@@ -481,6 +481,7 @@ html[data-ard-dragging="none"], html[data-ard-dragging="none"] * { cursor: no-dr
 }
 .ard-sidesheet[hidden] { display: none; }
 .ard-sidesheet__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 16px 8px 20px; }
+.ard-sidesheet__head > :first-child { min-width: 0; }   /* название сжимается, кнопки справа не уходят за край узкой панели (AR-25, 29.12.2026) */
 .ard-sidesheet__title { margin: 0; font-size: 18px; line-height: 24px; font-weight: 800; }
 .ard-sidesheet__body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 16px; padding: 16px 20px 40px;
   -webkit-mask-image: linear-gradient(transparent, var(--black) 24px, var(--black) calc(100% - 64px), transparent); mask-image: linear-gradient(transparent, var(--black) 24px, var(--black) calc(100% - 64px), transparent); }
