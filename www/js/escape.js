@@ -9,7 +9,7 @@ export const ARD_ESCAPE = [
   ".ard-login-request[data-state=\"pending\"]",          // «Новый вход»: Esc — «Запретить» или отмена второго шага
   ".ard-device[data-confirm]", ".ard-devices__foot[data-confirm]",
   ".ard-ws-notice[data-confirm]",                        // «Ключ изменился»: Esc — «Отмена»
-  ".dialog-root[data-ai-dialog]", ".ard-ai-models:not([hidden])", ".ard-node-palette",
+  ".dialog-root[data-ai-dialog]", ".dialog-root[data-ard-confirm]", ".ard-ai-models:not([hidden])", ".ard-node-palette",
   ".ard-upload:not([data-collapsed])", ".ard-annotation-editor .ard-menu:not([hidden])",
   ".ard-comment-thread:not([hidden])", ".ard-mention-list:not([hidden])",   // тред комментария и список «@»
   ".ard-node-canvas[data-linking]", ".ard-run-confirm:not([hidden])",     // связь портов с клавиатуры и подтверждение расхода (нодовый холст)

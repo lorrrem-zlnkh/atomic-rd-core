@@ -42,6 +42,37 @@ export function startSwipeAway() {
     if (el) { e.preventDefault(); away(el, -1); }
   });
 }
+/* Окно подтверждения системы (.dialog-root / .dialog из styles.css, правила — страница «Диалог»): ardConfirm({ title, text, ok, cancel, danger }) → Promise<boolean>.
+   Системные window.confirm/alert/prompt в библиотеке запрещены (tools/no-native-dialogs.py): в Tauri плагин диалогов подменяет confirm асинхронным,
+   он отдаёт Promise, и `if (confirm(…))` всегда истинно (Fima 0.1.28, 30.12.2026: строка удалялась без ответа).
+   Фокус — на «Оставить», Tab ходит по двум кнопкам, Esc и щелчок по фону — отмена, после закрытия фокус возвращается туда, откуда открыли */
+export function ardConfirm({ title, text = '', ok, cancel, danger = true } = {}) {
+  const en = document.documentElement.lang === 'en';
+  const back = document.activeElement;
+  const root = document.createElement('div');
+  root.className = 'dialog-root'; root.setAttribute('data-ard-confirm', '');
+  root.innerHTML = '<div class="dialog-scrim"></div><div class="dialog glass" role="alertdialog" aria-modal="true"><h2></h2><p></p><div class="dialog-actions"><button type="button" class="btn ghost" data-no></button><button type="button" class="btn" data-yes></button></div></div>';
+  const box = root.querySelector('.dialog'), h = root.querySelector('h2'), p = root.querySelector('p');
+  const no = root.querySelector('[data-no]'), yes = root.querySelector('[data-yes]');
+  const id = `ard-confirm-${Math.random().toString(36).slice(2, 8)}`;
+  h.id = id; h.textContent = title ?? (en ? 'Are you sure?' : 'Точно?'); box.setAttribute('aria-labelledby', id);
+  if (text) { p.id = id + '-d'; p.textContent = text; box.setAttribute('aria-describedby', p.id); } else p.remove();
+  no.textContent = cancel ?? (en ? 'Keep' : 'Оставить');
+  yes.textContent = ok ?? (danger ? (en ? 'Delete' : 'Удалить') : (en ? 'OK' : 'Да'));
+  yes.classList.add(danger ? 'danger' : 'accent');
+  document.body.append(root); no.focus({ preventScroll: true });
+  return new Promise(resolve => {
+    const done = v => { root.removeEventListener('keydown', key, true); root.remove(); if (back?.isConnected) back.focus?.({ preventScroll: true }); resolve(v); };
+    const key = e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); }
+      else if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === no ? yes : no).focus(); }
+    };
+    root.addEventListener('keydown', key, true);
+    root.querySelector('.dialog-scrim').addEventListener('click', () => done(false));
+    no.addEventListener('click', () => done(false));
+    yes.addEventListener('click', () => done(true));
+  });
+}
 // Delegated handlers also cover catalogue fragments mounted after startup.
 export function startSwipeDelete() {
   if (document.documentElement.dataset.ardSwipeReady) return;
@@ -80,10 +111,17 @@ export function startSwipeDelete() {
     const el=e.target.closest('.ard-swipe'); if(!el)return;
     if(suppress===el){e.preventDefault();e.stopImmediatePropagation();return;}
     if(e.target.closest('.ard-swipe__under')) {
+      // ard:swipe-confirm (отменяемое) — до вопроса: preventDefault(), и спрашивает приложение само, а строку убирает своим кодом.
+      // Иначе — окно системы ardConfirm; пока оно открыто, повторное нажатие корзины второй вопрос не открывает
+      if(el.hasAttribute('data-ard-asking'))return;
       const en=document.documentElement.lang==='en', name=el.querySelector('.t')?.textContent || '';
-      if(window.confirm(en ? `Delete “${name}”?` : `Удалить «${name}»?`)) {
-        if(el.dispatchEvent(new CustomEvent('ard:swipe-delete',{bubbles:true,cancelable:true})))el.remove();
-      }
+      if(!el.dispatchEvent(new CustomEvent('ard:swipe-confirm',{bubbles:true,cancelable:true,detail:{name}})))return;
+      el.setAttribute('data-ard-asking','');
+      ardConfirm({title: en ? `Delete “${name}”?` : `Удалить «${name}»?`, text: en ? 'This can’t be undone.' : 'Вернуть не получится.'}).then(yes => {
+        el.removeAttribute('data-ard-asking');
+        if(!yes) { setOpen(el,false); el.querySelector('.ard-swipe__row')?.focus({preventScroll:true}); return; }
+        if(el.isConnected && el.dispatchEvent(new CustomEvent('ard:swipe-delete',{bubbles:true,cancelable:true})))el.remove();
+      });
     } else if (!e.target.closest('button,a,input,select,textarea')) setOpen(el,!el.classList.contains('ard-swipe--open'));
   });
   document.addEventListener('keydown',e=>{
