@@ -1,4 +1,4 @@
-// Atomic RD 26.5.34.0 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
+// Atomic RD 26.5.44.0 — СГЕНЕРИРОВАНО tools/tokens.py из tokens/tokens.json. Руками не править.
 import SwiftUI
 
 /// Цвет токена для светлой и тёмной темы.
@@ -25,6 +25,7 @@ public enum ArdTokens {
   public static let heroText = ArdColorPair(light: rgba(244, 244, 241, 1), dark: rgba(237, 237, 237, 1))
   public static let heroMuted = ArdColorPair(light: rgba(168, 168, 162, 1), dark: rgba(138, 138, 133, 1))
   public static let warn = ArdColorPair(light: rgba(195, 58, 22, 1), dark: rgba(255, 122, 82, 1))
+  public static let onWarn = ArdColorPair(light: rgba(255, 255, 255, 1), dark: rgba(27, 27, 25, 1))
   public static let warnBg = ArdColorPair(light: rgba(255, 90, 44, 0.12), dark: rgba(255, 90, 44, 0.16))
   public static let ok = ArdColorPair(light: rgba(99, 128, 27, 1), dark: rgba(169, 214, 47, 1))
   public static let scrim = ArdColorPair(light: rgba(14, 14, 14, 0.28), dark: rgba(0, 0, 0, 0.5))

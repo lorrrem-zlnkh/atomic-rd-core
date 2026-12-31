@@ -428,7 +428,7 @@ html:is(.glass-none, [data-glass="none"]) .ard-svc-top:has(+ .ard-svc-screen__sc
 .ard-svc-action { display: grid; justify-items: center; gap: 4px; min-height: 60px; padding: 10px 4px; border-radius: var(--ard-r-block); background: var(--field); font-size: 12px; line-height: 16px; font-weight: 700; text-align: center; }
 .ard-svc-action svg { width: 20px; height: 20px; }
 .ard-svc-action--danger { color: var(--warn); }
-.ard-svc-sos { background: var(--warn) !important; border-color: transparent !important; color: var(--white); font-weight: 800; font-size: 12px; letter-spacing: .04em; }
+.ard-svc-sos { background: var(--warn) !important; border-color: transparent !important; color: var(--on-warn); font-weight: 800; font-size: 12px; letter-spacing: .04em; }
 .ard-svc-trip { display: grid; gap: 10px; }
 .ard-svc-trip__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .ard-svc-trip__head b { font-size: 20px; line-height: 26px; font-weight: 800; }

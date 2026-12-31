@@ -269,7 +269,7 @@ svg.ard-acc-verified { fill: color-mix(in srgb, var(--ard-acc-verified) 22%, tra
 .ard-acc-cta:hover { filter: brightness(.92); }
 .ard-acc-cta:active { transform: scale(.99); }
 .ard-acc-cta--tonal { background: var(--ard-acc-soft); color: var(--ink); }
-.ard-acc-cta--danger { background: var(--warn); color: var(--white); }
+.ard-acc-cta--danger { background: var(--warn); color: var(--on-warn); }
 .ard-acc-pillbtn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: var(--ard-r-full); corner-shape: round; background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 800; white-space: nowrap; }
 .ard-acc-pillbtn:hover { filter: brightness(.92); }
 .ard-acc-pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--ard-r-full); corner-shape: round; border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); font-size: 12px; font-weight: 700; white-space: nowrap; }

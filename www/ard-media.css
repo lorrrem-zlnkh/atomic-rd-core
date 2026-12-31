@@ -14,6 +14,7 @@
   --ard-media-ring: linear-gradient(45deg, var(--accent) 0%, var(--c-home) 55%, var(--c-charity) 100%);
   --ard-media-ring-seen: var(--line);
   --ard-media-live: var(--warn);
+  --ard-media-live-ink: var(--on-warn);   /* надпись «В эфире» на --ard-media-live (AR-29); свой красный продукта — свой цвет надписи */
   /* Тёмная сцена плеера — одинаковая в обеих темах */
   --ard-media-stage: var(--hero-bg);
   --ard-media-on-stage: #FFFFFF;
@@ -62,7 +63,7 @@
 .ard-media-icon:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
 .ard-media-icon--sm { width: 32px; height: 32px; }
 .ard-media-icon--sm svg { width: 18px; height: 18px; }
-.ard-media-icon__badge { position: absolute; top: 5px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--ard-r-full); corner-shape: round; background: var(--warn); color: var(--white); font-size: 11px; line-height: 18px; font-weight: 800; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
+.ard-media-icon__badge { position: absolute; top: 5px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--ard-r-full); corner-shape: round; background: var(--warn); color: var(--on-warn); font-size: 11px; line-height: 18px; font-weight: 800; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
 .ard-media-icon__dot { position: absolute; top: 9px; right: 9px; width: 9px; height: 9px; border-radius: 50%; corner-shape: round; background: var(--warn); box-shadow: 0 0 0 2px var(--bg); }
 
 /* Нижняя навигация — стекло; «+» по центру — тёмная кнопка создания */
@@ -137,7 +138,7 @@ html:is(.glass-none, [data-glass="none"]) .ard-media-top:has(+ .ard-media-scroll
 .ard-media-thumb > img { position: absolute; inset: 8% 0 0; width: 100%; height: 92%; object-fit: contain; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .25)); }
 .ard-media-thumb--cover > img { inset: 0; height: 100%; object-fit: cover; filter: none; }
 .ard-media-thumb__time { position: absolute; right: 8px; bottom: 8px; padding: 2px 6px; border-radius: var(--ard-r-xs); background: rgba(0, 0, 0, .78); color: var(--white); font-size: 12px; line-height: 16px; font-weight: 700; }
-.ard-media-thumb__time--live { background: var(--ard-media-live); text-transform: uppercase; letter-spacing: .04em; }
+.ard-media-thumb__time--live { background: var(--ard-media-live); color: var(--ard-media-live-ink); text-transform: uppercase; letter-spacing: .04em; }
 .ard-media-thumb__progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .45); }
 .ard-media-thumb__progress::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--accent); }
 .ard-media-thumb__progress:not([style*="--p"])::after { width: 0; }
@@ -381,7 +382,7 @@ html:is(.glass-none, [data-glass="none"]) .ard-media-top:has(+ .ard-media-scroll
 .ard-media-rail__item img { width: 24px; height: 24px; border-radius: 50%; corner-shape: round; object-fit: cover; }
 .ard-media-rail__item svg { width: 22px; height: 22px; }
 .ard-media-rail__live { width: 8px; height: 8px; margin-left: auto; border-radius: 50%; corner-shape: round; background: var(--ard-media-live); }
-.ard-media-rail__badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--ard-r-sm); background: var(--warn); color: var(--white); font-size: 11px; line-height: 20px; font-weight: 800; text-align: center; }
+.ard-media-rail__badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--ard-r-sm); background: var(--warn); color: var(--on-warn); font-size: 11px; line-height: 20px; font-weight: 800; text-align: center; }
 .ard-media-rail__sep { height: 1px; margin: 10px 12px; border: 0; background: var(--line-soft); }
 .ard-media-rail__head { padding: 4px 12px; font-size: 15px; font-weight: 800; }
 .ard-media-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 16px; }

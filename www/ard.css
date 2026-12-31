@@ -593,7 +593,7 @@ button.ard-status { cursor: pointer; font-family: inherit; }
 
 /* ---------- Смахивание влево — удаление с подтверждением ---------- */
 .ard-swipe { position: relative; border-radius: var(--ard-r-surface); overflow: hidden; }
-.ard-swipe__under { position: absolute; inset: 0 0 0 auto; width: calc(88px + var(--ard-r-surface)); display: flex; align-items: center; justify-content: flex-end; padding-right: 24px; border-radius: 0 var(--ard-r-surface) var(--ard-r-surface) 0; background: var(--warn); color: var(--white); }
+.ard-swipe__under { position: absolute; inset: 0 0 0 auto; width: calc(88px + var(--ard-r-surface)); display: flex; align-items: center; justify-content: flex-end; padding-right: 24px; border-radius: 0 var(--ard-r-surface) var(--ard-r-surface) 0; background: var(--warn); color: var(--on-warn); }
 .ard-swipe__under svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; }
 .ard-swipe__row { position: relative; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
 .ard-swipe--open .ard-swipe__row { transform: translateX(-88px); }

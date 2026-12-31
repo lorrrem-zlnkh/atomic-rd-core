@@ -19,7 +19,7 @@ OUT = {
     "kotlin": ROOT / "packages/compose/atomic-rd/src/main/kotlin/ru/lorrrem/ard/ArdTokens.kt",
 }
 COLORS = ["bg", "card", "field", "ink", "subtle", "muted", "line", "line-soft", "accent", "on-accent", "accent-band", "plus",
-          "hero-bg", "hero-text", "hero-muted", "warn", "warn-bg", "ok", "scrim", "ctl", "ctl-fg", "ctl-border",
+          "hero-bg", "hero-text", "hero-muted", "warn", "on-warn", "warn-bg", "ok", "scrim", "ctl", "ctl-fg", "ctl-border",
           "glass", "glass-strong", "glass-card", "glass-card-border", "glass-field", "glass-border", "glass-contour", "seg-on", "seg-on-border", "control-border",
           "c-work", "c-tel", "c-media", "c-bank", "c-web", "c-charity", "c-other", "c-tax", "c-reserve", "c-home",
           # Тона статуса ИИ и тема Terminal итога (спека Fima Code 23.12.2026)
